@@ -480,22 +480,110 @@ pub enum ChannelFileRead {
 
 /// The input Work starts with: what they typed, then what each voice said,
 /// then each file (its text, or just its name). Empty when nothing is left.
+/// The same as [`compose_channel_parts`]'s [`ChannelInput::whole`].
 pub fn compose_channel_input(
     content: &str,
     voices: &[Option<String>],
     files: &[(ChannelFileRef, ChannelFileRead)],
 ) -> String {
-    let mut parts = Vec::new();
+    compose_channel_parts(content, voices, files).whole()
+}
+
+/// A private message read in: what they said themselves, and what the
+/// files they sent say. A file's text is the file's, not their words.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ChannelInput {
+    /// What they typed, then what each voice said, then each file named.
+    pub said: String,
+    /// Each file read as text, in the order sent.
+    pub attached: Vec<ChannelAttached>,
+    /// The whole, in the order it was composed.
+    whole: Vec<ChannelPart>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ChannelPart {
+    Said(String),
+    Attached(usize),
+}
+
+/// One file they sent, read as text: its name and what it says, cut to
+/// [`CHANNEL_TEXT_FILE_CHARS`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChannelAttached {
+    pub name: String,
+    pub text: String,
+}
+
+impl ChannelAttached {
+    /// As it stands in the whole ([`compose_channel_input`]).
+    pub fn block(&self) -> String {
+        format!("（附件「{}」）\n{}", self.name, self.text)
+    }
+
+    /// As it stands in what they said: only named.
+    pub fn named(&self) -> String {
+        format!("（发来文件「{}」）", self.name)
+    }
+}
+
+impl ChannelInput {
+    /// Where each of [`Self::attached`] stands in [`Self::whole`] (byte
+    /// ranges of its [`ChannelAttached::block`]), in the same order: so a host
+    /// takes a file's text out where it is, never by looking for its words.
+    pub fn attached_at(&self) -> Vec<std::ops::Range<usize>> {
+        let mut at = 0;
+        let mut ranges = Vec::new();
+        for (nth, part) in self.whole.iter().enumerate() {
+            if nth > 0 {
+                at += "\n\n".len();
+            }
+            let len = match part {
+                ChannelPart::Said(said) => said.len(),
+                ChannelPart::Attached(one) => {
+                    let len = self.attached[*one].block().len();
+                    ranges.push(at..at + len);
+                    len
+                }
+            };
+            at += len;
+        }
+        ranges
+    }
+
+    /// All of it in one text, each file with its text: what Work starts with.
+    pub fn whole(&self) -> String {
+        self.whole
+            .iter()
+            .map(|part| match part {
+                ChannelPart::Said(said) => said.clone(),
+                ChannelPart::Attached(at) => self.attached[*at].block(),
+            })
+            .collect::<Vec<_>>()
+            .join("\n\n")
+    }
+}
+
+/// [`compose_channel_input`] in its parts: what they said, and the text of
+/// each file apart from it.
+pub fn compose_channel_parts(
+    content: &str,
+    voices: &[Option<String>],
+    files: &[(ChannelFileRef, ChannelFileRead)],
+) -> ChannelInput {
+    let mut input = ChannelInput::default();
+    let mut said = Vec::new();
     let typed = content.trim();
     if !typed.is_empty() {
-        parts.push(typed.to_string());
+        said.push(typed.to_string());
     }
-    for said in voices {
-        match said.as_deref().map(str::trim) {
-            Some(said) if !said.is_empty() => parts.push(format!("（语音）{said}")),
-            _ => parts.push("（发来一条语音，没能转成文字）".to_string()),
+    for one in voices {
+        match one.as_deref().map(str::trim) {
+            Some(one) if !one.is_empty() => said.push(format!("（语音）{one}")),
+            _ => said.push("（发来一条语音，没能转成文字）".to_string()),
         }
     }
+    input.whole = said.iter().cloned().map(ChannelPart::Said).collect();
     for (file, read) in files {
         let name: String = file.name.trim().chars().take(120).collect();
         let name = if name.is_empty() {
@@ -506,12 +594,23 @@ pub fn compose_channel_input(
         match read {
             ChannelFileRead::Text(text) => {
                 let text: String = text.chars().take(CHANNEL_TEXT_FILE_CHARS).collect();
-                parts.push(format!("（附件「{name}」）\n{}", text.trim_end()));
+                let attached = ChannelAttached {
+                    name,
+                    text: text.trim_end().to_string(),
+                };
+                said.push(attached.named());
+                input.whole.push(ChannelPart::Attached(input.attached.len()));
+                input.attached.push(attached);
             }
-            ChannelFileRead::Named => parts.push(format!("（发来文件「{name}」，内容未读取）")),
+            ChannelFileRead::Named => {
+                let named = format!("（发来文件「{name}」，内容未读取）");
+                said.push(named.clone());
+                input.whole.push(ChannelPart::Said(named));
+            }
         }
     }
-    parts.join("\n\n")
+    input.said = said.join("\n\n");
+    input
 }
 
 /// Whether this openid already maps to a Myriad user. Lookup itself is I/O;
@@ -1875,6 +1974,18 @@ pub struct TelegramPrivateText {
     pub images: Vec<ChannelImageRef>,
     pub voices: Vec<ChannelVoiceRef>,
     pub files: Vec<ChannelFileRef>,
+    /// Forwarded from someone else: their words, passed on, not the
+    /// sender's. None for the sender's own words, and for a message of
+    /// their own they forwarded.
+    pub forwarded: Option<ChannelForward>,
+}
+
+/// Where a forwarded message came from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChannelForward {
+    /// Who wrote it, as the platform names them (a person, or a group's or
+    /// channel's title), at most 120 characters; empty when it names no one.
+    pub from: String,
 }
 
 /// Private-chat inline-button press. `data` is raw `callback_data`.
@@ -2712,6 +2823,63 @@ fn telegram_private_text_from_update(update: &serde_json::Value) -> Option<Teleg
         images,
         voices,
         files,
+        forwarded: telegram_forwarded(message, from_id),
+    })
+}
+
+/// Where a forwarded message came from (`forward_origin`, or before Bot API
+/// 7.0 `forward_from`, `forward_sender_name` and `forward_from_chat`); None
+/// when it was not forwarded, or is one of the sender's own (`from_id`).
+/// One whose sender is hidden cannot be told to be the sender's own: it is
+/// passed on.
+fn telegram_forwarded(message: &serde_json::Value, from_id: i64) -> Option<ChannelForward> {
+    let user = |user: &serde_json::Value| -> Option<String> {
+        if user.get("id").and_then(json_i64) == Some(from_id) {
+            return None;
+        }
+        let part = |key: &str| user.get(key).and_then(|value| value.as_str()).map(str::trim);
+        Some(
+            [part("first_name"), part("last_name")]
+                .into_iter()
+                .flatten()
+                .filter(|part| !part.is_empty())
+                .collect::<Vec<_>>()
+                .join(" "),
+        )
+    };
+    let title = |chat: Option<&serde_json::Value>| {
+        chat.and_then(|chat| chat.get("title"))
+            .and_then(|title| title.as_str())
+            .unwrap_or("")
+            .to_string()
+    };
+    let text = |key: &str| {
+        message
+            .get(key)
+            .and_then(|value| value.as_str())
+            .map(str::to_string)
+    };
+    let from = if let Some(origin) = message.get("forward_origin") {
+        match origin.get("type").and_then(|kind| kind.as_str()) {
+            Some("user") => origin.get("sender_user").map_or(Some(String::new()), user)?,
+            Some("hidden_user") => origin
+                .get("sender_user_name")
+                .and_then(|name| name.as_str())
+                .unwrap_or("")
+                .to_string(),
+            Some("chat") => title(origin.get("sender_chat")),
+            Some("channel") => title(origin.get("chat")),
+            _ => String::new(),
+        }
+    } else if let Some(sender) = message.get("forward_from") {
+        user(sender)?
+    } else if let Some(name) = text("forward_sender_name") {
+        name
+    } else {
+        title(Some(message.get("forward_from_chat")?))
+    };
+    Some(ChannelForward {
+        from: from.trim().chars().take(120).collect(),
     })
 }
 

@@ -123,6 +123,53 @@ pub enum Who {
     Passed,
 }
 
+/// `text` in its parts, in order: each passed on (`true`, within `passed`:
+/// byte ranges of a message of theirs where the words they passed on are, a
+/// message forwarded from someone else, as the host recorded them when the
+/// message was put together) or theirs; none empty, nothing left out. A
+/// range that does
+/// not fall on characters of `text`, or comes before the one before it, is
+/// taken for none.
+pub fn passed_parts<'a>(
+    text: &'a str,
+    passed: &[std::ops::Range<usize>],
+) -> Vec<(bool, &'a str)> {
+    let mut parts = Vec::new();
+    let mut at = 0;
+    for range in passed {
+        if range.start < at
+            || range.end <= range.start
+            || !text.is_char_boundary(range.start)
+            || !text.is_char_boundary(range.end)
+            || range.end > text.len()
+        {
+            continue;
+        }
+        if range.start > at {
+            parts.push((false, &text[at..range.start]));
+        }
+        parts.push((true, &text[range.clone()]));
+        at = range.end;
+    }
+    if at < text.len() {
+        parts.push((false, &text[at..]));
+    }
+    parts
+}
+
+/// What of `text` is their own words: its parts not passed on
+/// ([`passed_parts`]), each trimmed, those with nothing in them left out,
+/// one a line. Empty when all of it was passed on.
+pub fn own_words(text: &str, passed: &[std::ops::Range<usize>]) -> String {
+    passed_parts(text, passed)
+        .into_iter()
+        .filter(|(passed, _)| !passed)
+        .map(|(_, part)| part.trim())
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// One line of the talk as it is gone over.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Line<'a> {
@@ -765,6 +812,21 @@ pub fn parse_raw_settle(
         .collect();
     let_go.sort();
     let_go.dedup();
+    // letGo names no line doing the letting go. With words they passed on
+    // in the stretch (a message forwarded from someone else), a line of
+    // theirs is let go only when what comes next of theirs or passed on
+    // (her lines aside) is a line of theirs: their own correction right
+    // after it, as ever. One with a forward next, or nothing after it, is
+    // not let go (its facts stay, nothing is lost for good).
+    let any_passed = lines.iter().any(|line| line.who == Who::Passed);
+    if any_passed {
+        let_go.retain(|index| {
+            lines[index + 1..]
+                .iter()
+                .find(|line| line.who != Who::You)
+                .is_some_and(|line| line.who == Who::Them)
+        });
+    }
     // A fact the answer takes from lines it lets go all the same, quoting only
     // a part of them, may be something else they said there: kept after the
     // rest, for the host to look at again ([`RawSettled::doubted`]). One
@@ -815,6 +877,17 @@ pub fn parse_raw_settle(
             .any(|fact| fact.from.contains(index) && beside(fact, *index))
     });
     let mut settled = read.settled();
+    // Taking back is theirs to do. With words they passed on in the stretch
+    // (a message forwarded from someone else), what is taken back is taken
+    // back only in a line of theirs ([`own_line`]): not in no line, in hers,
+    // out of the stretch, or in their words beside a forward in one message.
+    if any_passed {
+        let before = settled.took_back.len();
+        settled
+            .took_back
+            .retain(|one| one.said.is_some_and(|said| own_line(lines, &said_by_them, said)));
+        settled.unkept_replaces += before - settled.took_back.len();
+    }
     // What they took back in part, by a fact not kept after all, is taken
     // back: only what a kept fact replaces is not.
     settled
@@ -936,6 +1009,18 @@ pub fn parse_raw_settle(
         doubted,
         dropped,
     })
+}
+
+/// Whether line `index` is theirs alone: one of their lines (not one gone
+/// over, not of a game) of a message with nothing passed on in it. A line
+/// whose message the host does not name is a message of its own.
+fn own_line(lines: &[Line], said_by_them: &[bool], index: usize) -> bool {
+    said_by_them.get(index) == Some(&true)
+        && lines[index].message.is_none_or(|message| {
+            !lines
+                .iter()
+                .any(|line| line.who == Who::Passed && line.message == Some(message))
+        })
 }
 
 fn left_out(
