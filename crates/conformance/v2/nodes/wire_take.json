@@ -3782,14 +3782,14 @@
               "dseq": 1,
               "hlc": "001760000000001-000000-dev_mac",
               "id": "p-1",
-              "kind": "node.from_a_newer_core",
+              "kind": "node.noted",
               "object": "node:a",
               "origin": "dev_mac",
               "payload": {
                 "ref": "doc:p-1"
               },
               "replicate": "shared",
-              "version": 1
+              "version": 2
             },
             {
               "audience": "personal:partner_0199d5c0b00044444444444444444444",
@@ -3813,7 +3813,7 @@
         "now": 1760000100000000,
         "peer": "partner_0199d5c0b00044444444444444444444"
       },
-      "name": "a row refused for good is taken as its place, its body left behind; the row past it is taken",
+      "name": "a row refused for good (a known kind in a newer row version) is taken as its place, its body left behind; the row past it is taken",
       "output": {
         "accepted": [
           {
@@ -3845,7 +3845,7 @@
         "ledger": [],
         "refused": [
           {
-            "detail": "kind \"node.from_a_newer_core\" is not one the log holds",
+            "detail": "row version 2 is not one this core reads (1 to 1)",
             "id": "p-1",
             "placed": true,
             "reason": "envelope"

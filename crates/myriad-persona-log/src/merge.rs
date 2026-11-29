@@ -6,7 +6,8 @@
 //! place (`log.refused`, [`crate::admit`]) never stands in for the row: a
 //! place that comes for a row held is a duplicate, and the row coming to a
 //! place held takes it up (`filled`), so a side that takes the row ends
-//! with the row whichever came first.
+//! with the row whichever came first. A forgotten place is a stub: it beats
+//! the row both ways, which then stands as the row's own stub.
 
 use std::collections::BTreeMap;
 
@@ -157,11 +158,18 @@ pub fn merge(input: MergeInput) -> Result<Merged, LogError> {
                 }
             } else if row.is_place_of(held) {
                 // The place another side keeps of a row refused there: the
-                // row stays here.
+                // row stays here; forgotten there, it is forgotten here too
+                // (a stub beats the row it was), as the row's own stub.
                 duplicates += 1;
+                if row.forgotten && !held.forgotten && !home {
+                    let stub = held.stub();
+                    by_id.insert(stub.id.clone(), stub);
+                }
             } else if held.is_place_of(&row) {
                 // A row refused here before (another core, or its place
-                // from another side), taken now: it takes its own place.
+                // from another side), taken now: it takes its own place;
+                // the place forgotten, only as the row's stub.
+                let row = if held.forgotten && !home { row.stub() } else { row };
                 placed_whole.push(row.id.clone());
                 by_id.insert(row.id.clone(), row);
             } else if held.forgotten

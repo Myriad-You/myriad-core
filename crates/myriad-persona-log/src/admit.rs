@@ -6,26 +6,29 @@
 //! taken or refused on its own. A row already forgotten here is taken as a
 //! stub, so the vector still fills.
 //!
-//! **Refused for good, or for now.** A row refused for its envelope (it
-//! does not read here: a kind or a version of a newer core, a field this
-//! core holds wrong) is refused the same however often it is sent
-//! ([`Reason::lasting`]), and would keep this side's count of its side
-//! short for ever: the side would ask for it again on every link, hold
-//! every later row past a gap, and never be seen to keep up. Such a row is
-//! taken as its place instead ([`Row::place_of_refused`], kind
-//! `log.refused`): its id, side, count, clock and audience, nothing it
-//! said. The refusal is still listed, marked `placed`, for the host to
-//! count and warn of. The place is a function of the row alone, so every
-//! side that refuses it holds the same one; it goes on like any shared
-//! row, so a side that gets it from here keeps up too; and a side that
-//! takes the row itself keeps the row ([`crate::merge`]).
+//! **Refused for good, or for now.** A row refused for its envelope is
+//! refused the same however often it is sent ([`Reason::lasting`]), and
+//! would keep this side's count of its side short for ever: the side would
+//! ask for it again on every link, hold every later row past a gap, and
+//! never be seen to keep up. When it is of a kind this core knows to say
+//! only what it says (an event or a value of its object, naming no other
+//! node: [`Row::may_place`]), and only then, it is taken as its place
+//! instead ([`Row::place_of_refused`], kind `log.refused`): its id, side,
+//! count, clock and audience, nothing it said. That is a row of a known
+//! kind in a newer row version, or with a field its writer got wrong. The
+//! refusal is still listed, marked `placed`, for the host to count and warn
+//! of. The place is a function of the row alone, so every side that
+//! refuses it holds the same one; it goes on like any shared row, so a side
+//! that gets it from here keeps up too; a side that takes the row itself
+//! keeps the row, and a forgotten place forgets it ([`crate::merge`]).
 //!
-//! A row that may forget or reach other rows (a forget, a retract, a kind
-//! named like one, a row about a subject or one row, a row naming another
-//! node or listing rows) is never placed: its place would let every count
-//! move past what it forgets, and whatever it forgets would read back for
-//! good. It stays a gap and is asked for again, until a core that reads it
-//! takes it. A row refused for what this side is told or what came first
+//! Every other row refused for its envelope stays a gap and is asked for
+//! again, until a core that reads it takes it: a kind this core does not
+//! know (it may forget, retire or reach other rows in a way this core
+//! cannot tell, whatever it is named), and a forget, a retract or anything
+//! else that may forget or reach other rows ([`Row::may_forget`]). A place
+//! would let every count move past it, and what it forgets would read back
+//! for good. A row refused for what this side is told or what came first
 //! (`audience_changed`: which audience an object is in is the first row's,
 //! and a group's members may not be given; `epoch_back`, `not_a_member`,
 //! `not_held`) takes no place either and still holds the count: two sides
@@ -143,8 +146,8 @@ pub enum Reason {
 impl Reason {
     /// Whether the row is refused however often it comes, and whichever
     /// side refuses it: its envelope, which this core reads or not. Such a
-    /// row is taken as its place, unless it may forget
-    /// ([`Row::place_of_refused`]). The others hang on what this side is
+    /// row is taken as its place when its kind is known here to say only
+    /// what it says ([`Row::may_place`]). The others hang on what this side is
     /// told (known audiences and which row came first, epochs, members, its
     /// own id), which may change or differ from side to side.
     pub fn lasting(self) -> bool {

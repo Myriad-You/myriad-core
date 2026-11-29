@@ -262,18 +262,6 @@
           {
             "audience": "personal:o1",
             "author": "owner",
-            "dseq": 3,
-            "hlc": "001760000000015-000000-dev_mac",
-            "id": "d-6",
-            "kind": "log.refused",
-            "object": "refused:d-6",
-            "origin": "dev_mac",
-            "replicate": "shared",
-            "version": 1
-          },
-          {
-            "audience": "personal:o1",
-            "author": "owner",
             "dseq": 4,
             "forgotten": true,
             "hlc": "001760000000016-000000-dev_mac",
@@ -347,7 +335,6 @@
           {
             "detail": "kind \"node.whispered\" is not one the log holds",
             "id": "d-6",
-            "placed": true,
             "reason": "envelope"
           }
         ]
@@ -3504,14 +3491,14 @@
             "dseq": 1,
             "hlc": "001760000000001-000000-dev_mac",
             "id": "p-1",
-            "kind": "node.from_a_newer_core",
+            "kind": "node.noted",
             "object": "node:a",
             "origin": "dev_mac",
             "payload": {
               "ref": "blob:p-1"
             },
             "replicate": "shared",
-            "version": 1
+            "version": 2
           },
           {
             "audience": "personal:partner_0199d5c0b00044444444444444444444",
@@ -3545,7 +3532,7 @@
           }
         ]
       },
-      "name": "a row refused for good is taken as its place (log.refused, placed): a kind this core does not read; the rows past it are taken; an object in another audience takes none (audience_changed is the first row's)",
+      "name": "a row refused for good is taken as its place (log.refused, placed): a known kind in a newer row version; the rows past it are taken; an object in another audience takes none (audience_changed is the first row's)",
       "output": {
         "accepted": [
           {
@@ -3580,7 +3567,7 @@
         "ledger": [],
         "refused": [
           {
-            "detail": "kind \"node.from_a_newer_core\" is not one the log holds",
+            "detail": "row version 2 is not one this core reads (1 to 1)",
             "id": "p-1",
             "placed": true,
             "reason": "envelope"
@@ -3702,14 +3689,14 @@
             "dseq": 1,
             "hlc": "001760000000001-000000-dev_mac",
             "id": "g-1",
-            "kind": "node.from_a_newer_core",
+            "kind": "node.noted",
             "object": "node:g",
             "origin": "dev_mac",
             "payload": {
               "ref": "blob:g-1"
             },
             "replicate": "shared",
-            "version": 1
+            "version": 2
           }
         ]
       },
@@ -3720,7 +3707,7 @@
         "ledger": [],
         "refused": [
           {
-            "detail": "kind \"node.from_a_newer_core\" is not one the log holds",
+            "detail": "row version 2 is not one this core reads (1 to 1)",
             "id": "g-1",
             "reason": "envelope"
           }
@@ -3828,6 +3815,75 @@
           {
             "detail": "kind \"retract_all\" is not one the log holds",
             "id": "r-3",
+            "reason": "envelope"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "holder": {
+          "core": "server",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "now": 1760000100000000,
+        "peer": "partner_0199d5c0b00044444444444444444444",
+        "rows": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "owner",
+            "dseq": 1,
+            "hlc": "001760000000001-000000-dev_mac",
+            "id": "u-1",
+            "kind": "memory.purge",
+            "object": "memory:x",
+            "origin": "dev_mac",
+            "replicate": "shared",
+            "version": 1
+          },
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "owner",
+            "dseq": 2,
+            "hlc": "001760000000002-000000-dev_mac",
+            "id": "u-2",
+            "kind": "node.noted",
+            "object": "node:a",
+            "origin": "dev_mac",
+            "payload": {
+              "ref": "blob:u-2"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "a kind this core does not know takes no place, whatever it is named: it may forget or retire in a way this core cannot tell; it stays a gap and is asked for again",
+      "output": {
+        "accepted": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "owner",
+            "dseq": 2,
+            "hlc": "001760000000002-000000-dev_mac",
+            "id": "u-2",
+            "kind": "node.noted",
+            "object": "node:a",
+            "origin": "dev_mac",
+            "payload": {
+              "ref": "blob:u-2"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ],
+        "epochs": {},
+        "ledger": [],
+        "refused": [
+          {
+            "detail": "kind \"memory.purge\" is not one the log holds",
+            "id": "u-1",
             "reason": "envelope"
           }
         ]

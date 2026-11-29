@@ -483,9 +483,10 @@ impl Row {
     /// else that side holds. `None` when the row holds no place to keep (a
     /// local row, no count, a side or clock that does not read), when its
     /// place would not pass [`Row::check`] (an id too long to name it), and
-    /// when the row may forget or reach other rows ([`Row::may_forget`]).
+    /// unless the row is of a kind this core knows to say only what it
+    /// says ([`Row::may_place`]).
     pub fn place_of_refused(&self) -> Option<Self> {
-        if self.replicate != Replicate::Shared || self.may_forget() {
+        if self.replicate != Replicate::Shared || !self.may_place() {
             return None;
         }
         let place = Self {
@@ -534,6 +535,22 @@ impl Row {
             || object == Some(kinds::ROW)
             || self.to.is_some()
             || !self.takes.is_empty()
+    }
+
+    /// Whether a refused row may be taken as its place: an allow-list. Its
+    /// kind is one this core holds ([`kinds::rule`]) that only adds to its
+    /// object (`Event`) or sets a value of it (`Latest`), names no other
+    /// node, and nothing else about it may forget ([`Row::may_forget`]). A
+    /// kind this core does not know is never placed, whatever it is named:
+    /// it may forget, retire or reach other rows in a way this core cannot
+    /// tell, and a place would let every count move past it for good. What
+    /// is placed is a row of a kind known here whose envelope this core
+    /// refuses (a newer row version, a field a writer got wrong).
+    pub fn may_place(&self) -> bool {
+        matches!(kinds::rule(&self.kind), Some(Rule::Event | Rule::Latest))
+            && kinds::names(&self.kind) == kinds::Names::None
+            && self.kind != kinds::PLACE
+            && !self.may_forget()
     }
 
     /// Whether this is the place of `other`, refused

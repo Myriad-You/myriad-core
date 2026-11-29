@@ -46,8 +46,12 @@ fn row(id: &str, dseq: u64, object: &str, kind: &str) -> Row {
     }
 }
 
+/// A row of a kind this core knows, in a row version only a newer core
+/// reads.
 fn newer() -> Row {
-    row("m1", 1, "node:a", "node.from_a_newer_core")
+    let mut one = row("m1", 1, "node:a", "node.noted");
+    one.version = LOG_VERSION + 1;
+    one
 }
 
 fn admit_as(rows: Vec<Row>, holder: Holder, known: BTreeMap<String, String>) -> Admitted {
@@ -118,7 +122,7 @@ fn a_row_refused_for_good_is_taken_as_its_place_and_still_listed() {
     // Its object in another audience of the same partner: which audience is
     // the first row's, so no place.
     let mut moved = newer();
-    moved.kind = "node.noted".into();
+    moved.version = LOG_VERSION;
     let known = BTreeMap::from([("node:a".to_string(), "own:".to_string())]);
     let admitted = admit_as(vec![moved], holder(Core::Server), known);
     assert_eq!(admitted.refused[0].reason, Reason::AudienceChanged);
@@ -165,6 +169,30 @@ fn a_row_that_may_forget_is_never_placed() {
     // A kind that only begins like one is not taken for it.
     assert!(!row("g1", 1, "node:a", "forgetful.node").may_forget());
     assert!(!newer().may_forget());
+}
+
+#[test]
+fn only_a_known_kind_that_says_only_what_it_says_is_placed() {
+    assert!(newer().may_place());
+    let mut latest = row("v1", 1, "node:a", "node.view_changed");
+    latest.version = LOG_VERSION + 1;
+    assert!(latest.may_place() && latest.place_of_refused().is_some());
+    // Not known here: never, whatever it is named or is about.
+    for kind in ["memory.purge", "node.from_a_newer_core", "persona.cleared"] {
+        let mut one = row("u1", 1, "memory:x", kind);
+        one.object = format!("{}:x", kind.split('.').next().unwrap());
+        assert!(!one.may_forget(), "{kind}");
+        assert!(!one.may_place() && one.place_of_refused().is_none(), "{kind}");
+        let admitted = admit_as(vec![one], holder(Core::Server), BTreeMap::new());
+        assert!(admitted.accepted.is_empty(), "{kind}: {:?}", admitted.accepted);
+        assert!(!admitted.refused[0].placed);
+    }
+    // Known, but retiring, restoring, naming another node or forgetting.
+    for kind in ["memory.retire", "memory.restore", "node.absorbed", "node.split_off", "forget"] {
+        let mut one = row("k1", 1, "memory:x", kind);
+        one.version = LOG_VERSION + 1;
+        assert!(!one.may_place() && one.place_of_refused().is_none(), "{kind}");
+    }
 }
 
 #[test]
@@ -260,7 +288,7 @@ fn every_side_ends_with_the_same_log_whatever_order_the_rows_came_in() {
 fn a_side_that_takes_the_row_keeps_the_row_whichever_came_first() {
     // A side whose core reads the row: as another kind it knows.
     let mut readable = newer();
-    readable.kind = "node.noted".into();
+    readable.version = LOG_VERSION;
     let place = readable.place_of_refused().unwrap();
 
     // The row first, then the place another side kept: a duplicate.
@@ -275,13 +303,37 @@ fn a_side_that_takes_the_row_keeps_the_row_whichever_came_first() {
     assert_eq!(then.filled, vec!["m1".to_string()]);
     assert!(then.conflicts.is_empty() && then.added.is_empty());
 
-    // A forgotten place and the row whole, or the place and the row's
-    // stub: still one row, the row.
-    let stubbed = merged(vec![place.stub()], vec![readable.clone()]);
-    assert_eq!(stubbed.log, vec![readable.clone()]);
-    let both = merged(vec![place], vec![readable.stub()]);
+    // The place and the row's stub: the row's stub.
+    let both = merged(vec![place.clone()], vec![readable.stub()]);
     assert_eq!(both.log, vec![readable.stub()]);
     assert!(both.conflicts.is_empty());
+}
+
+#[test]
+fn a_forgotten_place_beats_the_row_both_ways_as_a_stub_does() {
+    let mut readable = newer();
+    readable.version = LOG_VERSION;
+    let forgotten = readable.place_of_refused().unwrap().stub();
+    assert!(forgotten.is_place_of(&readable) && forgotten.forgotten);
+
+    // The row held whole, the forgotten place comes: the row's stub, its
+    // payload gone.
+    let first = merged(vec![readable.clone()], vec![forgotten.clone()]);
+    assert_eq!(first.log, vec![readable.stub()]);
+    assert_eq!(first.stubbed, vec!["m1".to_string()]);
+    assert!(first.filled.is_empty() && first.conflicts.is_empty());
+
+    // The forgotten place held, the row comes whole: the row's stub, no
+    // payload stored (its envelope only, `relabelled`).
+    let then = merged(vec![forgotten.clone()], vec![readable.clone()]);
+    assert_eq!(then.log, vec![readable.stub()]);
+    assert!(then.filled.is_empty(), "{:?}", then.filled);
+    assert_eq!(then.relabelled, vec!["m1".to_string()]);
+    assert!(then.conflicts.is_empty() && then.added.is_empty());
+
+    // Either way, and with the row's own stub: the same log.
+    let stubs = merged(vec![forgotten], vec![readable.stub()]);
+    assert_eq!(stubs.log, vec![readable.stub()]);
 }
 
 #[test]

@@ -50,10 +50,18 @@ fn row(id: &str, dseq: u64, object: &str, kind: &str) -> Row {
     }
 }
 
-/// The Mac's rows: the first of a kind only a newer core reads.
+/// A row of a kind this core knows, in a row version only a newer core
+/// reads.
+fn newer_version(id: &str, dseq: u64) -> Row {
+    let mut one = row(id, dseq, "node:a", "node.noted");
+    one.version = LOG_VERSION + 1;
+    one
+}
+
+/// The Mac's rows: the first in a row version only a newer core reads.
 fn mac() -> Vec<Row> {
     vec![
-        row("m1", 1, "node:a", "node.from_a_newer_core"),
+        newer_version("m1", 1),
         row("m2", 2, "node:a", "node.noted"),
         row("m3", 3, "node:b", "node.noted"),
     ]
@@ -104,7 +112,8 @@ fn rounds(mac: &[Row], known: &BTreeMap<String, String>) -> (Vec<usize>, Vec<Row
 
 #[test]
 fn a_row_refused_for_good_keeps_its_sides_count_whole() {
-    // A kind this core does not read: refused however often it comes.
+    // A known kind in a row version this core does not read: refused
+    // however often it comes.
     let (sent, site) = rounds(&mac(), &BTreeMap::new());
     let held = holdings(&site).unwrap();
     assert_eq!(held.vector, Vector::from([("dev_mac".into(), 3)]), "{site:?}");
@@ -114,12 +123,26 @@ fn a_row_refused_for_good_keeps_its_sides_count_whole() {
 }
 
 #[test]
+fn a_kind_this_core_does_not_know_stays_a_gap_and_is_asked_for_again() {
+    // Whatever it is named, it may forget or retire (a newer
+    // `memory.purge`): no place.
+    let mut rows = mac();
+    rows[0] = row("m1", 1, "memory:x", "memory.purge");
+    let (sent, site) = rounds(&rows, &BTreeMap::new());
+    let held = holdings(&site).unwrap();
+    assert!(held.vector.is_empty(), "{site:?}");
+    assert_eq!(held.beyond, BTreeMap::from([("dev_mac".to_string(), vec![2, 3])]));
+    assert_eq!(sent, vec![3, 3, 3, 3], "asked for again");
+    assert!(site.iter().all(|row| row.id != "m1"), "{site:?}");
+}
+
+#[test]
 fn a_row_refused_for_what_came_first_still_holds_the_count() {
     // Its object already in another audience of the same partner: which
     // audience is the first row's, so two sides may refuse different rows.
     // No place: it is sent again, and the count stays short of it.
     let mut moved = mac();
-    moved[0].kind = "node.noted".into();
+    moved[0].version = LOG_VERSION;
     let known = BTreeMap::from([("node:a".to_string(), "own:".to_string())]);
     let (sent, site) = rounds(&moved[..1], &known);
     let held = holdings(&site).unwrap();
