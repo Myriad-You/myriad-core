@@ -123,6 +123,69 @@ pub enum Who {
     Passed,
 }
 
+/// Of a message of theirs, where the words in it they passed on are (each
+/// of `passed`, a message forwarded from someone else as it stands in it):
+/// byte ranges, in order, each found after the one before it. One not
+/// found there, or empty, is in none.
+pub fn passed_in(text: &str, passed: &[&str]) -> Vec<std::ops::Range<usize>> {
+    let mut ranges = Vec::new();
+    let mut from = 0;
+    for one in passed.iter().map(|one| one.trim()) {
+        if one.is_empty() {
+            continue;
+        }
+        if let Some(at) = text[from..].find(one) {
+            ranges.push(from + at..from + at + one.len());
+            from += at + one.len();
+        }
+    }
+    ranges
+}
+
+/// `text` in its parts, in order: each passed on (`true`, within `passed`,
+/// [`passed_in`]) or theirs; none empty, nothing left out. A range that does
+/// not fall on characters of `text`, or comes before the one before it, is
+/// taken for none.
+pub fn passed_parts<'a>(
+    text: &'a str,
+    passed: &[std::ops::Range<usize>],
+) -> Vec<(bool, &'a str)> {
+    let mut parts = Vec::new();
+    let mut at = 0;
+    for range in passed {
+        if range.start < at
+            || range.end <= range.start
+            || !text.is_char_boundary(range.start)
+            || !text.is_char_boundary(range.end)
+            || range.end > text.len()
+        {
+            continue;
+        }
+        if range.start > at {
+            parts.push((false, &text[at..range.start]));
+        }
+        parts.push((true, &text[range.clone()]));
+        at = range.end;
+    }
+    if at < text.len() {
+        parts.push((false, &text[at..]));
+    }
+    parts
+}
+
+/// What of `text` is their own words: its parts not passed on
+/// ([`passed_parts`]), each trimmed, those with nothing in them left out,
+/// one a line. Empty when all of it was passed on.
+pub fn own_words(text: &str, passed: &[std::ops::Range<usize>]) -> String {
+    passed_parts(text, passed)
+        .into_iter()
+        .filter(|(passed, _)| !passed)
+        .map(|(_, part)| part.trim())
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// One line of the talk as it is gone over.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Line<'a> {

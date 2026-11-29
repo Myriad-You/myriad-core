@@ -1394,3 +1394,38 @@ fn words_passed_on_take_room_in_a_pass_but_are_not_theirs() {
     assert_eq!(input["conversation"][1]["who"], "passed");
     assert_eq!(input["conversation"][1]["text"], long);
 }
+
+/// A message of theirs with words they passed on in it (a forward read
+/// with what they typed around it) parts into theirs and what was passed
+/// on, nothing left out; what is theirs is what is left.
+#[test]
+fn a_message_parts_into_their_words_and_words_passed_on() {
+    let text = "我妈刚发来的\n下周三我去上海\n你爸膝盖又疼了\n你看看";
+    let passed = passed_in(text, &["下周三我去上海\n你爸膝盖又疼了", "不在里面", " "]);
+    assert_eq!(passed.len(), 1);
+    let parts = passed_parts(text, &passed);
+    assert_eq!(
+        parts,
+        [
+            (false, "我妈刚发来的\n"),
+            (true, "下周三我去上海\n你爸膝盖又疼了"),
+            (false, "\n你看看"),
+        ]
+    );
+    assert_eq!(parts.iter().map(|(_, part)| *part).collect::<String>(), text);
+    assert_eq!(own_words(text, &passed), "我妈刚发来的\n你看看");
+    // All of it passed on: nothing of theirs.
+    let all = passed_in("转发的", &["转发的"]);
+    assert_eq!(passed_parts("转发的", &all), [(true, "转发的")]);
+    assert_eq!(own_words("转发的", &all), "");
+    // Nothing passed on: all theirs.
+    assert_eq!(passed_parts("我的话", &[]), [(false, "我的话")]);
+    assert_eq!(own_words(" 我的话 ", &[]), "我的话");
+    // The same words twice are found in order, the second after the first.
+    let twice = passed_in("甲乙甲", &["甲", "甲"]);
+    assert_eq!(twice, [0..3, 6..9]);
+    // A range not on its characters, or out of order, is none.
+    assert_eq!(passed_parts("我的话", std::slice::from_ref(&(1..3))), [(false, "我的话")]);
+    assert_eq!(passed_parts("甲乙", &[3..6, 0..3]), [(false, "甲"), (true, "乙")]);
+    assert_eq!(passed_parts("甲", std::slice::from_ref(&(0..9))), [(false, "甲")]);
+}
