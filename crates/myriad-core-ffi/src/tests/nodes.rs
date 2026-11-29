@@ -51,6 +51,7 @@ pub(super) const TESTED: &[&str] = &[
     "nodes.session_rows",
     "nodes.sort_input",
     "nodes.sort_read",
+    "nodes.sources",
     "nodes.standing_read",
     "nodes.stands_build_due",
     "nodes.stands_build_input",

@@ -363,6 +363,17 @@ pub(super) fn list(raw: &[u8]) -> Result<Value, Failure> {
     answer(&listing::list(quiet_input(raw)?).map_err(refused)?)
 }
 
+/// `{}` → `{thirdParty}`: the words for where a memory came from that are
+/// no one's word to her (`myriad_nodes::tags::THIRD_PARTY_SOURCES`). An end
+/// taking in a memory another end wrote keeps these as they are.
+pub(super) fn sources(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {}
+    let In {} = quiet_input(raw)?;
+    Ok(json!({ "thirdParty": myriad_nodes::tags::THIRD_PARTY_SOURCES }))
+}
+
 /// `{items: [{saidBy, provenance?, aboutPartner?}]}` → `{tiers}`: each
 /// piece's tier (`seen`, `heard`, `counts`; `null`: void, the person
 /// denied it), from who said it and where it came from, never from its

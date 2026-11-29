@@ -1,0 +1,27 @@
+{
+  "call": "nodes.sources",
+  "cases": [
+    {
+      "input": {},
+      "name": "the words for where a memory came from that are no one's word to her",
+      "output": {
+        "thirdParty": [
+          "import",
+          "lookup",
+          "passed",
+          "screen"
+        ]
+      }
+    },
+    {
+      "input": {
+        "x": 1
+      },
+      "name": "takes nothing",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

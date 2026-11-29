@@ -56,17 +56,26 @@ pub enum SaidBy {
     ThirdParty,
 }
 
+/// Where a remembered thing came from when it is no one's word to her,
+/// however its speaker was kept: brought in from somewhere else (`import`:
+/// another assistant's notes, an export), looked up (`lookup`), words the
+/// person passed on that are not their own (`passed`: a message forwarded
+/// from someone else) or seen on a screen (`screen`). Sorted. An end taking
+/// in a memory another end wrote keeps these words as they are, though it
+/// never wrote one itself: any other word it does not know becomes `sync`,
+/// which is the person's or hers ([`said_by_of`]).
+pub const THIRD_PARTY_SOURCES: [&str; 4] = ["import", "lookup", "passed", "screen"];
+
 /// Who said a remembered thing, from who the end kept as its speaker
 /// (`agent` is her, `user` the person she talks with) and where it came
 /// from (its `source`). Only what was said in talk with her (`chat`, or a
-/// side of hers syncing it, `sync`) is the person's or hers: anything
-/// brought in from somewhere else (`import`: another assistant's notes, an
-/// export), looked up, seen on a screen, or from a source this does not
-/// know is a third party's however its speaker was kept, so it is never a
-/// fact they told her and never counts.
+/// side of hers syncing it, `sync`) is the person's or hers: anything from
+/// one of [`THIRD_PARTY_SOURCES`], or from a source this does not know, is
+/// a third party's however its speaker was kept, so it is never a fact they
+/// told her and never counts.
 pub fn said_by_of(speaker: &str, source: &str) -> SaidBy {
     match (speaker, source) {
-        (_, "import" | "lookup" | "screen") => SaidBy::ThirdParty,
+        (_, source) if THIRD_PARTY_SOURCES.contains(&source) => SaidBy::ThirdParty,
         ("agent", _) => SaidBy::Her,
         ("user", "chat" | "sync") => SaidBy::Partner,
         _ => SaidBy::ThirdParty,
@@ -178,5 +187,27 @@ mod said_by_tests {
         assert_eq!(said_by_of("user", "import"), SaidBy::ThirdParty);
         assert_eq!(said_by_of("user", "lookup"), SaidBy::ThirdParty);
         assert_eq!(said_by_of("user", "screen"), SaidBy::ThirdParty);
+    }
+
+    /// Words passed on are no one's word to her, whoever was kept as their
+    /// speaker; and every word for somewhere else is one an end keeps as it
+    /// is when it takes the memory in.
+    #[test]
+    fn what_was_passed_on_is_a_third_partys() {
+        assert_eq!(said_by_of("user", "passed"), SaidBy::ThirdParty);
+        assert_eq!(said_by_of("agent", "passed"), SaidBy::ThirdParty);
+        let mut sorted = THIRD_PARTY_SOURCES;
+        sorted.sort_unstable();
+        assert_eq!(sorted, THIRD_PARTY_SOURCES);
+        for source in THIRD_PARTY_SOURCES {
+            assert_eq!(said_by_of("user", source), SaidBy::ThirdParty);
+            assert_eq!(said_by_of("agent", source), SaidBy::ThirdParty);
+            assert!(
+                (1..=32).contains(&source.len())
+                    && source.bytes().all(|byte| byte.is_ascii_lowercase() || byte == b'_'),
+                "{source}"
+            );
+            assert_ne!(source, "sync");
+        }
     }
 }
