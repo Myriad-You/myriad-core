@@ -1481,11 +1481,27 @@ fn with_words_passed_on_only_a_line_of_theirs_alone_takes_back() {
     assert_eq!(got.settled.took_back.len(), 1);
 }
 
-/// letGo names no line doing the letting go: with words they passed on in
-/// the stretch, none of their lines is let go, and what was kept of them
-/// stays.
+/// letGo names no line doing the letting go: with words passed on in the
+/// stretch, a line of theirs is let go when their own line comes next (their
+/// correction), and not when a forward does (it may be what did it): what
+/// was kept of it stays.
 #[test]
-fn with_words_passed_on_nothing_is_let_go() {
+fn only_words_passed_on_after_a_line_keep_it_from_being_let_go() {
+    // Their own correction next, a forward after that: their line is let go.
+    let corrected = [
+        them("我被裁员了"),
+        them("刚才那句打错了，别当真"),
+        passed("周日回家吃饭"),
+    ];
+    let raw = answer(
+        serde_json::json!([]),
+        serde_json::json!({"letGo": [0], "moment": [1]}),
+    );
+    let got = parse_raw_settle(&raw, &corrected, &[], &[], 0, None).unwrap();
+    assert_eq!(got.let_go, [0]);
+    assert!(got.left.is_empty(), "{:?}", got.left);
+    // A forward next after their line: nothing of it is let go, its fact
+    // stays; and her line between changes nothing.
     let lines = [
         them("我下个月去东京出差"),
         passed("出差的事别记了"),
@@ -1498,6 +1514,13 @@ fn with_words_passed_on_nothing_is_let_go() {
     let got = parse_raw_settle(&raw, &lines, &[], &[], 0, None).unwrap();
     assert!(got.let_go.is_empty());
     assert_eq!(got.settled.lasting.len(), 1);
+    let hers_between = [lines[0], you("好的"), lines[1], lines[2]];
+    let raw_between = answer(
+        serde_json::json!([fact("下个月去东京出差", "我下个月去东京出差", &[0])]),
+        serde_json::json!({"letGo": [0], "moment": [3]}),
+    );
+    let got = parse_raw_settle(&raw_between, &hers_between, &[], &[], 0, None).unwrap();
+    assert!(got.let_go.is_empty());
     // Without them, as ever.
     let plain = [lines[0], them("出差的事别记了"), lines[2]];
     let got = parse_raw_settle(&raw, &plain, &[], &[], 0, None).unwrap();

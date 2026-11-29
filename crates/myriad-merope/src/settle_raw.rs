@@ -812,13 +812,20 @@ pub fn parse_raw_settle(
         .collect();
     let_go.sort();
     let_go.dedup();
-    // With words they passed on in the stretch, a taking back must be theirs
-    // beyond doubt: letGo names no line doing the letting go, so it may be
-    // the words passed on that did; none is let go (the facts stay, nothing
-    // is lost for good).
+    // letGo names no line doing the letting go. With words they passed on
+    // in the stretch (a message forwarded from someone else), a line of
+    // theirs is let go only when what comes next of theirs or passed on
+    // (her lines aside) is a line of theirs: their own correction right
+    // after it, as ever. One with a forward next, or nothing after it, is
+    // not let go (its facts stay, nothing is lost for good).
     let any_passed = lines.iter().any(|line| line.who == Who::Passed);
     if any_passed {
-        let_go.clear();
+        let_go.retain(|index| {
+            lines[index + 1..]
+                .iter()
+                .find(|line| line.who != Who::You)
+                .is_some_and(|line| line.who == Who::Them)
+        });
     }
     // A fact the answer takes from lines it lets go all the same, quoting only
     // a part of them, may be something else they said there: kept after the
