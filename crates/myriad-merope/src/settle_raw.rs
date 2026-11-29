@@ -815,6 +815,13 @@ pub fn parse_raw_settle(
             .any(|fact| fact.from.contains(index) && beside(fact, *index))
     });
     let mut settled = read.settled();
+    // Taking back is theirs to do: what the answer has taken back only in
+    // words they passed on (a message forwarded from someone else) is not.
+    let before = settled.took_back.len();
+    settled
+        .took_back
+        .retain(|one| one.said.is_some() || !taken_back_in_passed(&answer, lines, &one.entry));
+    settled.unkept_replaces += before - settled.took_back.len();
     // What they took back in part, by a fact not kept after all, is taken
     // back: only what a kept fact replaces is not.
     settled
@@ -936,6 +943,22 @@ pub fn parse_raw_settle(
         doubted,
         dropped,
     })
+}
+
+/// Whether the answer takes `entry` back in lines they passed on, and in no
+/// other line.
+fn taken_back_in_passed(answer: &serde_json::Value, lines: &[Line], entry: &str) -> bool {
+    let mut saids = (answer.get("tookBack").and_then(serde_json::Value::as_array))
+        .into_iter()
+        .flatten()
+        .filter(|one| one.get("entry").and_then(serde_json::Value::as_str) == Some(entry))
+        .map(|one| one.get("said").and_then(serde_json::Value::as_u64))
+        .peekable();
+    saids.peek().is_some()
+        && saids.all(|said| {
+            said.and_then(|index| lines.get(index as usize))
+                .is_some_and(|line| line.who == Who::Passed)
+        })
 }
 
 fn left_out(

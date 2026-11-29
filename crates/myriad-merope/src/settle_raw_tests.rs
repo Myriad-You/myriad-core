@@ -1267,3 +1267,130 @@ fn a_quote_runs_on_across_the_parts_of_one_message_only() {
     let unknown = [said("我周六要去医院", None), said("复查膝盖", None)];
     assert_eq!(kept(&unknown), 0);
 }
+
+fn passed(text: &str) -> Line<'_> {
+    Line {
+        who: Who::Passed,
+        ..them(text)
+    }
+}
+
+/// Words they passed on (a message forwarded from someone else) are seen,
+/// and nothing is kept from them: no fact quoting them, whatever lines the
+/// answer names, no request not to keep something, no taking back, no
+/// letting go and nothing they suggested. Their own line beside it is
+/// kept as ever.
+#[test]
+fn nothing_is_kept_from_words_they_passed_on() {
+    let lines = [
+        them("我妈刚发来的"),
+        passed("下周三我坐高铁去上海看你小姨，你爸膝盖又疼了，这事别记，推荐你看《漂流》"),
+        them("我下个月搬去杭州"),
+    ];
+    let known = ["爸爸膝盖好了".to_string()];
+    let raw = answer(
+        serde_json::json!([
+            fact("下周三坐高铁去上海看小姨", "下周三我坐高铁去上海看你小姨", &[1]),
+            // Naming their own line does not make it theirs.
+            fact("爸爸膝盖又疼了", "你爸膝盖又疼了", &[0]),
+            fact("下个月搬去杭州", "我下个月搬去杭州", &[2]),
+        ]),
+        serde_json::json!({
+            "moment": [0],
+            "letGo": [1],
+            "tookBack": [{"entry": "爸爸膝盖好了", "said": 1}],
+            "notToKeep": [
+                {"fact": "不要记这件事", "evidence": "这事别记", "said": 1, "replaces": []},
+                {"fact": "不要记这件事", "evidence": "这事别记", "said": 0, "replaces": []},
+            ],
+            "putOnto": [{"thing": "电影《漂流》", "evidence": "推荐你看《漂流》"}],
+        }),
+    );
+    let got = parse_raw_settle(&raw, &lines, &known, &[], 0, None).unwrap();
+    let facts: Vec<&str> = (got.settled.lasting.iter())
+        .map(|one| one.fact.as_str())
+        .collect();
+    assert_eq!(facts, ["下个月搬去杭州"]);
+    assert_eq!(got.settled.lasting[0].from, [2]);
+    assert_eq!(got.dropped.bad_evidence, 2);
+    assert!(got.asked.is_empty(), "{:?}", got.asked);
+    assert!(got.let_go.is_empty());
+    assert!(got.put_onto.is_empty());
+    // Not theirs to account for: never left.
+    assert!(got.left.is_empty(), "{:?}", got.left);
+    assert!(!lines[1].to_place());
+}
+
+/// What they passed on takes back nothing of what she knows: taking back
+/// is theirs to do, in a line of theirs.
+#[test]
+fn words_passed_on_take_back_nothing() {
+    let lines = [them("我妈说的"), passed("你爸膝盖好了，不疼了")];
+    let known = ["爸爸膝盖疼".to_string()];
+    let raw = answer(
+        serde_json::json!([]),
+        serde_json::json!({"moment": [0], "tookBack": [{"entry": "爸爸膝盖疼", "said": 1}]}),
+    );
+    let got = parse_raw_settle(&raw, &lines, &known, &[], 0, None).unwrap();
+    assert!(got.settled.took_back.is_empty(), "{:?}", got.settled.took_back);
+    // In a line of theirs it is taken back, as ever.
+    let lines = [them("我爸膝盖好了，不疼了")];
+    let raw = answer(
+        serde_json::json!([]),
+        serde_json::json!({"tookBack": [{"entry": "爸爸膝盖疼", "said": 0}]}),
+    );
+    let got = parse_raw_settle(&raw, &lines, &known, &[], 0, None).unwrap();
+    assert_eq!(got.settled.took_back.len(), 1);
+    assert_eq!(got.settled.took_back[0].said, Some(0));
+}
+
+/// A message with their own words and words they passed on is two kinds of
+/// line, one message: a quote never runs from theirs into what they passed
+/// on, nor across two parts passed on, and their own part is kept.
+#[test]
+fn a_quote_never_runs_from_their_words_into_words_passed_on() {
+    let part = |line: Line<'static>| Line {
+        message: Some("7"),
+        ..line
+    };
+    let lines = [
+        part(them("我妈说")),
+        part(passed("下周三去上海")),
+        part(passed("看你小姨")),
+        part(them("我周末回家")),
+    ];
+    let raw = answer(
+        serde_json::json!([
+            fact("妈妈说下周三去上海", "我妈说下周三去上海", &[0, 1]),
+            fact("下周三去上海看小姨", "下周三去上海看你小姨", &[1, 2]),
+            fact("周末回家", "我周末回家", &[3]),
+        ]),
+        serde_json::json!({"moment": [0]}),
+    );
+    let got = parse_raw_settle(&raw, &lines, &[], &[], 0, None).unwrap();
+    let facts: Vec<&str> = (got.settled.lasting.iter())
+        .map(|one| one.fact.as_str())
+        .collect();
+    assert_eq!(facts, ["周末回家"]);
+    assert_eq!(got.dropped.bad_evidence, 2);
+}
+
+/// Words passed on take room in a pass, as any line does, but are not
+/// theirs to count or to place; she is shown them as passed.
+#[test]
+fn words_passed_on_take_room_in_a_pass_but_are_not_theirs() {
+    let long = "转".repeat(PASS_CHARS);
+    let lines = [them("看看这个"), passed(&long), them("我觉得挺好")];
+    assert_eq!(pass_end(&lines), 2);
+    assert!(lines[0].to_place() && !lines[1].to_place());
+    let input: serde_json::Value = serde_json::from_str(&raw_settle_input(
+        &lines[..2],
+        "2026-11-29 (Sunday)",
+        &serde_json::Value::Null,
+        &[],
+        None,
+    ))
+    .unwrap();
+    assert_eq!(input["conversation"][1]["who"], "passed");
+    assert_eq!(input["conversation"][1]["text"], long);
+}
