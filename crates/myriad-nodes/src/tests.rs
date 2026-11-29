@@ -70,6 +70,13 @@ fn run(call: &str, raw: Value) -> Result<Value, NodeError> {
             let In { remote } = input(raw)?;
             json!({ "key": repo_key(&remote)? })
         }
+        "nodes.sources" => {
+            #[derive(Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct In {}
+            let In {} = input(raw)?;
+            json!({ "thirdParty": crate::tags::THIRD_PARTY_SOURCES })
+        }
         "nodes.limits" => {
             #[derive(Deserialize)]
             #[serde(deny_unknown_fields)]
@@ -153,7 +160,7 @@ fn case_files() -> Vec<PathBuf> {
 #[test]
 fn every_conformance_case_answers_as_recorded() {
     let files = case_files();
-    assert_eq!(files.len(), 54, "{files:?}");
+    assert_eq!(files.len(), 55, "{files:?}");
     for path in files {
         let mut file: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
         assert_eq!(file["version"], 1, "{}", path.display());
@@ -749,6 +756,8 @@ fn every_refused_case_is_refused_for_its_own_reason() {
             "no session of the repository was told",
         ),
         ("her line is empty", "her line on the repository is empty"),
+        // nodes.sources
+        ("takes nothing", "unknown field"),
     ];
     let mut seen = 0;
     for path in case_files() {

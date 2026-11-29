@@ -716,6 +716,7 @@ func step(_ event: JSON) throws {
 
 规则写的东西从来不是她的看法，也不能当她改看法的依据（整理里规则写的经历、条目不算算数）。`nodes.trust_tier` 的每一项可以带 `author`（那一行的作者）：`rule` 的在本人回答之前一律只是看到，本人确认了才算数、否认了作废。一件事的「现在」（`node.standing`）也这样按作者和 `saidBy` 算。能不能在私聊里用（`nodes.usable_in_private`）只看在哪说的，不看谁记的。
 
+- **记忆从哪来**（`myriad_nodes::tags::said_by_of`，`nodes.sources`）：一行记忆的 `saidBy` 由它的说话人和来源 `source` 定。只有聊天里说的（`chat`，或别的端同步来的 `sync`）是本人或她的；`THIRD_PARTY_SOURCES` 里的（`import` 别处带进来的、`lookup` 查到的、`passed` 本人转来的别人的话、`screen` 屏幕上看到的）和不认识的来源一律是 `third_party`，不管说话人记成谁。一端收别的端写的记忆时，这几个词原样留着，哪怕自己从没写过它：换成 `sync` 就成了本人或她的话。
 - 几方一起说的按最低的那一方；`saidBy` 是空的只算看到过（哪怕 `typed`）。本人回了「不是」（`answer: denied`）的作废（`null`），之后再也不取。
 - **宿主要给的**：每一条的来历 `provenance`（`together`、`typed`、`verified`、`answer`，不写就是否；出处的文字、回答的时间、问过没有这些留在宿主）；依据 id 的归属 `known`（`partner`：本人在自己私聊里说的话；`her`：她在那里说的；`typed`；`verified`：真实跑过的结果；不在里面的都算看到过；群里的消息永远不算本人的）。
 - **进不进私聊**（`usable_in_private`）：`private` 必须是一个人的私聊受众（`personal:<一个人>`，不是就 `bad_input`）。含 `other_person` 的、作废的、别人私聊里的都不能用；本人私聊里的和她自己受众（`own:`）里的可以；本人在群里说的、只有 `partner` 的可以。网站上每个账号都按自己的 `personal:<账号>` 问。
@@ -766,6 +767,7 @@ func step(_ event: JSON) throws {
 | `nodes.retract` | `{audience, node, rows, bodies?, ledger, forget?}` → `{takes: [[id]]}`：伙伴撤回 `node` 时，这一端的折叠放在它里面的、别的节点的行（`local` 的不列：它不离开这一端，别的端的折叠够不到它；`forget: true` 时照列这一端留着的 `local` 行，它们在这里也要拿走；所以家里写的忘掉的 `takes` 会带出 `local` 行的 id，只有 id、从不带内容：id 只是一行的标识，不含它写了什么，别的端没有这些行，id 在那里什么都够不到，而少了它们，家自己的忘掉就拿不走伙伴看到的那些行），排好序，每份最多 256 个，一份写一行 `retract`（至少一份，可以是空的）；`forget: true` 是伙伴在家里忘掉 `node` 时：只列其中这一端留着的行，一份写一行 `forget`；`node` 不在给的行里是 `bad_input` |
 | `nodes.sort_input` | `{topics?: [{id, name, aliases?, holds?}], facts: [{id, text, said?}], today?}` → `{system, schema, input, offered: [id], taken}` |
 | `nodes.sort_read` | `{output, offered?: [id], facts: [id], known?: [{id, name, aliases?}]}` → `{facts: [{fact, to, …, happened?, state?, open?}], unreadable?}` |
+| `nodes.sources` | `{}` → `{thirdParty}`：记忆的来源里不是谁对她说的话的那几个词（`myriad_nodes::tags::THIRD_PARTY_SOURCES`：`import`、`lookup`、`passed`、`screen`），见下「可信三档」 |
 | `nodes.standing_read` | `{item}` → `{happened?, state?, open?}`：整理回答里一条事实的发生时间和状态 |
 | `nodes.stands_step_input` | `{fact: {memory, text, happened?, learned?, replaced?, on?: [node]}, known?: [{text, on?}], nodes?: [{id, name?, kind?, folded}], people?: [{name, aliases?}]}` → `{skip?, system, schema, input}`：她刚记下的一条事实对「现在」做了什么，要问什么（见下「现在」）；`happened` 是 `happened.from` 那个日子字符串，不是整个对象 |
 | `nodes.stands_step_read` | `{output, sync, <stands_step_input 的输入>}` → `{rows: [{id, node, kind, body}], left: [{item, itemWhose, factWhose}], setAside, unreadable?, stillSo?: [{node, item}]}`；核心规则不收的一项（文字里有控制字符、id 太长）算进 `setAside`，别的照写；`stillSo` 是给模型看过、看完仍成立的项：在事实自己所在的节点上、属于回答说的那个人、没被改也没被结束（也没被点名要改），宿主可以记下「到听说这条事实那天仍成立」；回答没说是谁的、读不懂、点名的项对不上列表里的序号、或这条事实顶替了旧的、回答却没改也没结束它节点上原有的任何一项（只起了新项，或核心自己按事实原话起一项）时为空，空时不写出 |

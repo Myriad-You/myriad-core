@@ -279,6 +279,7 @@ const CALLS: &[(&str, Call)] = &[
     ("nodes.session_rows", nodes::session_rows),
     ("nodes.sort_input", nodes::sort_input),
     ("nodes.sort_read", nodes::sort_read),
+    ("nodes.sources", nodes::sources),
     ("nodes.standing_read", nodes::standing_read),
     ("nodes.stands_build_due", nodes::stands_build_due),
     ("nodes.stands_build_input", nodes::stands_build_input),
