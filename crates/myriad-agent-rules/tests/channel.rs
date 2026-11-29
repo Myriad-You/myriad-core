@@ -3313,8 +3313,9 @@ fn what_a_group_said_while_she_was_away_is_read_back_in_order_hers_included() {
 /// Voices and files read into the text Work starts with.
 mod channel_input {
     use myriad_agent_rules::channel::{
-        CHANNEL_TEXT_FILE_BYTES, CHANNEL_TEXT_FILE_CHARS, ChannelFileRead, ChannelFileRef,
-        channel_file_is_text, channel_voice_format, compose_channel_input, sniff_voice_format,
+        CHANNEL_TEXT_FILE_BYTES, CHANNEL_TEXT_FILE_CHARS, ChannelAttached, ChannelFileRead,
+        ChannelFileRef, channel_file_is_text, channel_voice_format, compose_channel_input,
+        compose_channel_parts, said_of, sniff_voice_format,
     };
 
     fn file(name: &str) -> ChannelFileRef {
@@ -3344,6 +3345,72 @@ mod channel_input {
     #[test]
     fn nothing_composes_to_empty() {
         assert_eq!(compose_channel_input("  ", &[], &[]), "");
+        assert_eq!(compose_channel_parts("  ", &[], &[]).said, "");
+    }
+
+    /// What they typed and said is theirs; what a file they sent says is the
+    /// file's. Composed apart, the whole is what Work starts with as ever,
+    /// and what they said is the whole with each file's text taken out and
+    /// the file named in its place.
+    #[test]
+    fn what_they_said_is_apart_from_what_their_files_say() {
+        let typed = " 这是我妈写的，你帮我看看 ";
+        let voices = [Some("我下周三去体检".into())];
+        let files = [
+            (file("妈妈的信.txt"), ChannelFileRead::Text("下周三我去上海看你小姨\n".into())),
+            (file("b.zip"), ChannelFileRead::Named),
+            (file(" "), ChannelFileRead::Text("第二份".into())),
+        ];
+        let parts = compose_channel_parts(typed, &voices, &files);
+        assert_eq!(parts.whole(), compose_channel_input(typed, &voices, &files));
+        assert_eq!(
+            parts.said,
+            "这是我妈写的，你帮我看看\n\n（语音）我下周三去体检\n\n（发来文件「妈妈的信.txt」）\n\n（发来文件「b.zip」，内容未读取）\n\n（发来文件「文件」）"
+        );
+        assert_eq!(
+            parts.attached,
+            [
+                ChannelAttached {
+                    name: "妈妈的信.txt".into(),
+                    text: "下周三我去上海看你小姨".into(),
+                },
+                ChannelAttached {
+                    name: "文件".into(),
+                    text: "第二份".into(),
+                },
+            ]
+        );
+        // From the whole, as it stands among other messages read with it.
+        let whole = format!("在吗\n{}\n好了", parts.whole());
+        assert_eq!(
+            said_of(&whole, &parts.attached),
+            format!("在吗\n{}\n好了", parts.said)
+        );
+        // Nothing attached: the whole is what they said.
+        let plain = compose_channel_parts("你好", &[], &[]);
+        assert!(plain.attached.is_empty());
+        assert_eq!(plain.whole(), plain.said);
+        assert_eq!(said_of("你好", &[]), "你好");
+    }
+
+    #[test]
+    fn a_file_with_nothing_in_it_is_only_named() {
+        let files = [(file("空.txt"), ChannelFileRead::Text(" \n".into()))];
+        let parts = compose_channel_parts("", &[], &files);
+        assert_eq!(parts.whole(), compose_channel_input("", &[], &files));
+        assert_eq!(said_of(&parts.whole(), &parts.attached), parts.said);
+        assert_eq!(parts.said, "（发来文件「空.txt」）");
+        assert_eq!(parts.attached[0].text, "");
+    }
+
+    /// A file cut to so many characters is taken out whole, cut as it was.
+    #[test]
+    fn a_long_file_is_taken_out_as_it_was_cut() {
+        let long = "字".repeat(CHANNEL_TEXT_FILE_CHARS + 50);
+        let files = [(file("x.txt"), ChannelFileRead::Text(long))];
+        let parts = compose_channel_parts("看", &[], &files);
+        assert_eq!(parts.attached[0].text.chars().count(), CHANNEL_TEXT_FILE_CHARS);
+        assert_eq!(said_of(&parts.whole(), &parts.attached), "看\n\n（发来文件「x.txt」）");
     }
 
     #[test]
@@ -3526,5 +3593,103 @@ mod private_attachments {
         assert_eq!(inbound.files[0].url, "tg:D1");
         assert_eq!(inbound.files[0].name, "a.txt");
         assert_eq!(inbound.files[0].size, 12);
+    }
+}
+
+/// A message they forwarded on Telegram is someone else's words, passed on:
+/// it says whom from. One of their own they forward is theirs.
+mod forwarded {
+    use myriad_agent_rules::channel::{ChannelForward, parse_telegram_private_texts};
+
+    fn forwarded(origin: serde_json::Value) -> Option<ChannelForward> {
+        let mut message = serde_json::json!({
+            "message_id": 7,
+            "from": {"id": 1001, "first_name": "瞳"},
+            "chat": {"id": 1001, "type": "private"},
+            "text": "下周三我坐高铁去上海看你小姨"
+        });
+        for (key, value) in origin.as_object().unwrap() {
+            message[key] = value.clone();
+        }
+        let body = serde_json::json!({"ok": true, "result": [{"update_id": 30, "message": message}]});
+        let texts = parse_telegram_private_texts(200, &body.to_string()).expect("updates");
+        assert_eq!(texts.len(), 1);
+        assert_eq!(texts[0].text, "下周三我坐高铁去上海看你小姨");
+        texts[0].forwarded.clone()
+    }
+
+    fn from(name: &str) -> Option<ChannelForward> {
+        Some(ChannelForward { from: name.into() })
+    }
+
+    #[test]
+    fn a_message_they_wrote_is_no_forward() {
+        assert_eq!(forwarded(serde_json::json!({})), None);
+    }
+
+    #[test]
+    fn a_forward_says_whom_it_is_from() {
+        let user = serde_json::json!({"forward_origin": {
+            "type": "user", "date": 1,
+            "sender_user": {"id": 2002, "is_bot": false, "first_name": "妈妈"}
+        }});
+        assert_eq!(forwarded(user), from("妈妈"));
+        let both = serde_json::json!({"forward_origin": {
+            "type": "user", "date": 1,
+            "sender_user": {"id": 2002, "is_bot": false, "first_name": "Ann", "last_name": "Lee"}
+        }});
+        assert_eq!(forwarded(both), from("Ann Lee"));
+        let hidden = serde_json::json!({"forward_origin": {
+            "type": "hidden_user", "date": 1, "sender_user_name": "王老师"
+        }});
+        assert_eq!(forwarded(hidden), from("王老师"));
+        let group = serde_json::json!({"forward_origin": {
+            "type": "chat", "date": 1,
+            "sender_chat": {"id": -100, "type": "supergroup", "title": "家庭群"}
+        }});
+        assert_eq!(forwarded(group), from("家庭群"));
+        let channel = serde_json::json!({"forward_origin": {
+            "type": "channel", "date": 1, "message_id": 3,
+            "chat": {"id": -200, "type": "channel", "title": "新闻"}
+        }});
+        assert_eq!(forwarded(channel), from("新闻"));
+        // A kind not known yet, or one naming no one, is still passed on.
+        let unknown = serde_json::json!({"forward_origin": {"type": "story", "date": 1}});
+        assert_eq!(forwarded(unknown), from(""));
+    }
+
+    /// Before Bot API 7.0 a forward said where it came from in fields of
+    /// its own; read the same way.
+    #[test]
+    fn an_older_forward_is_read_the_same() {
+        let user = serde_json::json!({
+            "forward_from": {"id": 2002, "is_bot": false, "first_name": "妈妈"}, "forward_date": 1
+        });
+        assert_eq!(forwarded(user), from("妈妈"));
+        let hidden = serde_json::json!({"forward_sender_name": "王老师", "forward_date": 1});
+        assert_eq!(forwarded(hidden), from("王老师"));
+        let chat = serde_json::json!({
+            "forward_from_chat": {"id": -200, "type": "channel", "title": "新闻"}, "forward_date": 1
+        });
+        assert_eq!(forwarded(chat), from("新闻"));
+        let own = serde_json::json!({
+            "forward_from": {"id": 1001, "is_bot": false, "first_name": "瞳"}, "forward_date": 1
+        });
+        assert_eq!(forwarded(own), None);
+    }
+
+    /// One of their own messages forwarded back to her is still theirs. One
+    /// whose sender hid who they are cannot be told to be theirs: passed on.
+    #[test]
+    fn their_own_message_forwarded_is_theirs() {
+        let own = serde_json::json!({"forward_origin": {
+            "type": "user", "date": 1,
+            "sender_user": {"id": 1001, "is_bot": false, "first_name": "瞳"}
+        }});
+        assert_eq!(forwarded(own), None);
+        let hidden_own_name = serde_json::json!({"forward_origin": {
+            "type": "hidden_user", "date": 1, "sender_user_name": "瞳"
+        }});
+        assert_eq!(forwarded(hidden_own_name), from("瞳"));
     }
 }
