@@ -3315,8 +3315,17 @@ mod channel_input {
     use myriad_agent_rules::channel::{
         CHANNEL_TEXT_FILE_BYTES, CHANNEL_TEXT_FILE_CHARS, ChannelAttached, ChannelFileRead,
         ChannelFileRef, channel_file_is_text, channel_voice_format, compose_channel_input,
-        compose_channel_parts, said_of, sniff_voice_format,
+        ChannelInput, compose_channel_parts, sniff_voice_format,
     };
+
+    /// The whole with each file taken out where it stands and named.
+    fn named_out(parts: &ChannelInput) -> String {
+        let mut said = parts.whole();
+        for (range, file) in parts.attached_at().into_iter().zip(&parts.attached).rev() {
+            said.replace_range(range, &file.named());
+        }
+        said
+    }
 
     fn file(name: &str) -> ChannelFileRef {
         ChannelFileRef {
@@ -3380,17 +3389,20 @@ mod channel_input {
                 },
             ]
         );
-        // From the whole, as it stands among other messages read with it.
-        let whole = format!("在吗\n{}\n好了", parts.whole());
-        assert_eq!(
-            said_of(&whole, &parts.attached),
-            format!("在吗\n{}\n好了", parts.said)
-        );
+        // Where each file stands in the whole, by place, not by its words.
+        let whole = parts.whole();
+        let at = parts.attached_at();
+        assert_eq!(at.len(), 2);
+        for (range, file) in at.iter().zip(&parts.attached) {
+            assert_eq!(&whole[range.clone()], file.block());
+        }
+        // Taken out where they stand, what is left is what they said.
+        assert_eq!(named_out(&parts), parts.said);
         // Nothing attached: the whole is what they said.
         let plain = compose_channel_parts("你好", &[], &[]);
         assert!(plain.attached.is_empty());
         assert_eq!(plain.whole(), plain.said);
-        assert_eq!(said_of("你好", &[]), "你好");
+        assert_eq!(named_out(&plain), "你好");
     }
 
     #[test]
@@ -3398,9 +3410,20 @@ mod channel_input {
         let files = [(file("空.txt"), ChannelFileRead::Text(" \n".into()))];
         let parts = compose_channel_parts("", &[], &files);
         assert_eq!(parts.whole(), compose_channel_input("", &[], &files));
-        assert_eq!(said_of(&parts.whole(), &parts.attached), parts.said);
+        assert_eq!(named_out(&parts), parts.said);
         assert_eq!(parts.said, "（发来文件「空.txt」）");
         assert_eq!(parts.attached[0].text, "");
+    }
+
+    /// What they typed may read like a file's place; the file is where it
+    /// was put, not where its words are first found.
+    #[test]
+    fn a_file_is_where_it_was_put() {
+        let typed = "（附件「a.txt」）\nx";
+        let parts = compose_channel_parts(typed, &[], &[(file("a.txt"), ChannelFileRead::Text("x".into()))]);
+        let whole = parts.whole();
+        let at = whole.len() - parts.attached[0].block().len()..whole.len();
+        assert_eq!(parts.attached_at(), [at]);
     }
 
     /// A file cut to so many characters is taken out whole, cut as it was.
@@ -3410,7 +3433,7 @@ mod channel_input {
         let files = [(file("x.txt"), ChannelFileRead::Text(long))];
         let parts = compose_channel_parts("看", &[], &files);
         assert_eq!(parts.attached[0].text.chars().count(), CHANNEL_TEXT_FILE_CHARS);
-        assert_eq!(said_of(&parts.whole(), &parts.attached), "看\n\n（发来文件「x.txt」）");
+        assert_eq!(named_out(&parts), "看\n\n（发来文件「x.txt」）");
     }
 
     #[test]

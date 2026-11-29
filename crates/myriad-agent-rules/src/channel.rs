@@ -528,6 +528,29 @@ impl ChannelAttached {
 }
 
 impl ChannelInput {
+    /// Where each of [`Self::attached`] stands in [`Self::whole`] (byte
+    /// ranges of its [`ChannelAttached::block`]), in the same order: so a host
+    /// takes a file's text out where it is, never by looking for its words.
+    pub fn attached_at(&self) -> Vec<std::ops::Range<usize>> {
+        let mut at = 0;
+        let mut ranges = Vec::new();
+        for (nth, part) in self.whole.iter().enumerate() {
+            if nth > 0 {
+                at += "\n\n".len();
+            }
+            let len = match part {
+                ChannelPart::Said(said) => said.len(),
+                ChannelPart::Attached(one) => {
+                    let len = self.attached[*one].block().len();
+                    ranges.push(at..at + len);
+                    len
+                }
+            };
+            at += len;
+        }
+        ranges
+    }
+
     /// All of it in one text, each file with its text: what Work starts with.
     pub fn whole(&self) -> String {
         self.whole
@@ -588,17 +611,6 @@ pub fn compose_channel_parts(
     }
     input.said = said.join("\n\n");
     input
-}
-
-/// Of `whole` (one or more messages' [`ChannelInput::whole`], as read
-/// together), what they said: each of `attached` taken out and named in its
-/// place. One no longer found as it was is left as it is.
-pub fn said_of(whole: &str, attached: &[ChannelAttached]) -> String {
-    let mut said = whole.to_string();
-    for one in attached {
-        said = said.replacen(&one.block(), &one.named(), 1);
-    }
-    said
 }
 
 /// Whether this openid already maps to a Myriad user. Lookup itself is I/O;

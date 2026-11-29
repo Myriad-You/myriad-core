@@ -123,27 +123,11 @@ pub enum Who {
     Passed,
 }
 
-/// Of a message of theirs, where the words in it they passed on are (each
-/// of `passed`, a message forwarded from someone else as it stands in it):
-/// byte ranges, in order, each found after the one before it. One not
-/// found there, or empty, is in none.
-pub fn passed_in(text: &str, passed: &[&str]) -> Vec<std::ops::Range<usize>> {
-    let mut ranges = Vec::new();
-    let mut from = 0;
-    for one in passed.iter().map(|one| one.trim()) {
-        if one.is_empty() {
-            continue;
-        }
-        if let Some(at) = text[from..].find(one) {
-            ranges.push(from + at..from + at + one.len());
-            from += at + one.len();
-        }
-    }
-    ranges
-}
-
-/// `text` in its parts, in order: each passed on (`true`, within `passed`,
-/// [`passed_in`]) or theirs; none empty, nothing left out. A range that does
+/// `text` in its parts, in order: each passed on (`true`, within `passed`:
+/// byte ranges of a message of theirs where the words they passed on are, a
+/// message forwarded from someone else, as the host recorded them when the
+/// message was put together) or theirs; none empty, nothing left out. A
+/// range that does
 /// not fall on characters of `text`, or comes before the one before it, is
 /// taken for none.
 pub fn passed_parts<'a>(
@@ -828,6 +812,14 @@ pub fn parse_raw_settle(
         .collect();
     let_go.sort();
     let_go.dedup();
+    // With words they passed on in the stretch, a taking back must be theirs
+    // beyond doubt: letGo names no line doing the letting go, so it may be
+    // the words passed on that did; none is let go (the facts stay, nothing
+    // is lost for good).
+    let any_passed = lines.iter().any(|line| line.who == Who::Passed);
+    if any_passed {
+        let_go.clear();
+    }
     // A fact the answer takes from lines it lets go all the same, quoting only
     // a part of them, may be something else they said there: kept after the
     // rest, for the host to look at again ([`RawSettled::doubted`]). One
@@ -878,13 +870,17 @@ pub fn parse_raw_settle(
             .any(|fact| fact.from.contains(index) && beside(fact, *index))
     });
     let mut settled = read.settled();
-    // Taking back is theirs to do: what the answer has taken back only in
-    // words they passed on (a message forwarded from someone else) is not.
-    let before = settled.took_back.len();
-    settled
-        .took_back
-        .retain(|one| one.said.is_some() || !taken_back_in_passed(&answer, lines, &one.entry));
-    settled.unkept_replaces += before - settled.took_back.len();
+    // Taking back is theirs to do. With words they passed on in the stretch
+    // (a message forwarded from someone else), what is taken back is taken
+    // back only in a line of theirs ([`own_line`]): not in no line, in hers,
+    // out of the stretch, or in their words beside a forward in one message.
+    if any_passed {
+        let before = settled.took_back.len();
+        settled
+            .took_back
+            .retain(|one| one.said.is_some_and(|said| own_line(lines, &said_by_them, said)));
+        settled.unkept_replaces += before - settled.took_back.len();
+    }
     // What they took back in part, by a fact not kept after all, is taken
     // back: only what a kept fact replaces is not.
     settled
@@ -1008,19 +1004,15 @@ pub fn parse_raw_settle(
     })
 }
 
-/// Whether the answer takes `entry` back in lines they passed on, and in no
-/// other line.
-fn taken_back_in_passed(answer: &serde_json::Value, lines: &[Line], entry: &str) -> bool {
-    let mut saids = (answer.get("tookBack").and_then(serde_json::Value::as_array))
-        .into_iter()
-        .flatten()
-        .filter(|one| one.get("entry").and_then(serde_json::Value::as_str) == Some(entry))
-        .map(|one| one.get("said").and_then(serde_json::Value::as_u64))
-        .peekable();
-    saids.peek().is_some()
-        && saids.all(|said| {
-            said.and_then(|index| lines.get(index as usize))
-                .is_some_and(|line| line.who == Who::Passed)
+/// Whether line `index` is theirs alone: one of their lines (not one gone
+/// over, not of a game) of a message with nothing passed on in it. A line
+/// whose message the host does not name is a message of its own.
+fn own_line(lines: &[Line], said_by_them: &[bool], index: usize) -> bool {
+    said_by_them.get(index) == Some(&true)
+        && lines[index].message.is_none_or(|message| {
+            !lines
+                .iter()
+                .any(|line| line.who == Who::Passed && line.message == Some(message))
         })
 }
 

@@ -1396,13 +1396,15 @@ fn words_passed_on_take_room_in_a_pass_but_are_not_theirs() {
 }
 
 /// A message of theirs with words they passed on in it (a forward read
-/// with what they typed around it) parts into theirs and what was passed
-/// on, nothing left out; what is theirs is what is left.
+/// with what they typed around it, where the host put it) parts into theirs
+/// and what was passed on, nothing left out; what is theirs is what is left.
 #[test]
 fn a_message_parts_into_their_words_and_words_passed_on() {
     let text = "我妈刚发来的\n下周三我去上海\n你爸膝盖又疼了\n你看看";
-    let passed = passed_in(text, &["下周三我去上海\n你爸膝盖又疼了", "不在里面", " "]);
-    assert_eq!(passed.len(), 1);
+    let start = text.find("下周三").unwrap();
+    let end = text.find("\n你看看").unwrap();
+    let range = start..end;
+    let passed = [range];
     let parts = passed_parts(text, &passed);
     assert_eq!(
         parts,
@@ -1415,17 +1417,90 @@ fn a_message_parts_into_their_words_and_words_passed_on() {
     assert_eq!(parts.iter().map(|(_, part)| *part).collect::<String>(), text);
     assert_eq!(own_words(text, &passed), "我妈刚发来的\n你看看");
     // All of it passed on: nothing of theirs.
-    let all = passed_in("转发的", &["转发的"]);
+    let range = 0.."转发的".len();
+    let all = [range];
     assert_eq!(passed_parts("转发的", &all), [(true, "转发的")]);
     assert_eq!(own_words("转发的", &all), "");
     // Nothing passed on: all theirs.
     assert_eq!(passed_parts("我的话", &[]), [(false, "我的话")]);
     assert_eq!(own_words(" 我的话 ", &[]), "我的话");
-    // The same words twice are found in order, the second after the first.
-    let twice = passed_in("甲乙甲", &["甲", "甲"]);
-    assert_eq!(twice, [0..3, 6..9]);
+    // The same words their comment quotes stay theirs: only where the host
+    // put the forward is passed on.
+    let text = "她说明天不来了，你怎么看\n明天不来了";
+    let range = text.rfind("明天不来了").unwrap()..text.len();
+    let forward = [range];
+    assert_eq!(own_words(text, &forward), "她说明天不来了，你怎么看");
     // A range not on its characters, or out of order, is none.
     assert_eq!(passed_parts("我的话", std::slice::from_ref(&(1..3))), [(false, "我的话")]);
     assert_eq!(passed_parts("甲乙", &[3..6, 0..3]), [(false, "甲"), (true, "乙")]);
     assert_eq!(passed_parts("甲", std::slice::from_ref(&(0..9))), [(false, "甲")]);
+}
+
+/// With words they passed on in the stretch, nothing is taken back but in a
+/// line of theirs that is theirs alone: not with no line, not in hers, not
+/// out of the stretch, not in their words beside the forward in one
+/// message. In a message of theirs alone it is taken back as ever.
+#[test]
+fn with_words_passed_on_only_a_line_of_theirs_alone_takes_back() {
+    let part = |line: Line<'static>, message| Line {
+        message: Some(message),
+        ..line
+    };
+    let lines = [
+        part(them("我妈说的"), "7"),
+        part(passed("你爸膝盖好了，不疼了"), "7"),
+        part(you("那太好了"), "8"),
+        part(them("我不养猫了"), "9"),
+    ];
+    let known = ["爸爸膝盖疼".to_string(), "养了一只猫".to_string()];
+    let took = |took: serde_json::Value| {
+        let raw = answer(serde_json::json!([]), serde_json::json!({"moment": [0], "tookBack": took}));
+        let got = parse_raw_settle(&raw, &lines, &known, &[], 0, None).unwrap();
+        (got.settled.took_back.iter())
+            .map(|one| one.entry.clone())
+            .collect::<Vec<_>>()
+    };
+    for bypass in [
+        serde_json::json!(["爸爸膝盖疼"]),
+        serde_json::json!([{"entry": "爸爸膝盖疼"}]),
+        serde_json::json!([{"entry": "爸爸膝盖疼", "said": 2}]),
+        serde_json::json!([{"entry": "爸爸膝盖疼", "said": 99}]),
+        serde_json::json!([{"entry": "爸爸膝盖疼", "said": 1}]),
+        serde_json::json!([{"entry": "爸爸膝盖疼", "said": 0}]),
+    ] {
+        assert!(took(bypass.clone()).is_empty(), "{bypass}");
+    }
+    assert_eq!(
+        took(serde_json::json!([{"entry": "养了一只猫", "said": 3}])),
+        ["养了一只猫"]
+    );
+    // Without words passed on, as ever: an entry alone is taken back.
+    let plain = [them("我爸膝盖好了")];
+    let raw = answer(serde_json::json!([]), serde_json::json!({"tookBack": ["爸爸膝盖疼"]}));
+    let got = parse_raw_settle(&raw, &plain, &known, &[], 0, None).unwrap();
+    assert_eq!(got.settled.took_back.len(), 1);
+}
+
+/// letGo names no line doing the letting go: with words they passed on in
+/// the stretch, none of their lines is let go, and what was kept of them
+/// stays.
+#[test]
+fn with_words_passed_on_nothing_is_let_go() {
+    let lines = [
+        them("我下个月去东京出差"),
+        passed("出差的事别记了"),
+        them("我最近在学做面包"),
+    ];
+    let raw = answer(
+        serde_json::json!([fact("下个月去东京出差", "我下个月去东京出差", &[0])]),
+        serde_json::json!({"letGo": [0], "moment": [2]}),
+    );
+    let got = parse_raw_settle(&raw, &lines, &[], &[], 0, None).unwrap();
+    assert!(got.let_go.is_empty());
+    assert_eq!(got.settled.lasting.len(), 1);
+    // Without them, as ever.
+    let plain = [lines[0], them("出差的事别记了"), lines[2]];
+    let got = parse_raw_settle(&raw, &plain, &[], &[], 0, None).unwrap();
+    assert_eq!(got.let_go, [0]);
+    assert!(got.settled.lasting.is_empty());
 }
