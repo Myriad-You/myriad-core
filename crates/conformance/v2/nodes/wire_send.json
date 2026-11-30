@@ -8694,6 +8694,346 @@
           }
         ]
       }
+    },
+    {
+      "input": {
+        "audience": "personal:partner_0199d5c0b00044444444444444444444",
+        "bodies": {
+          "l1": {
+            "at": 1760000000000,
+            "line": "81",
+            "passed": [
+              {
+                "end": 30,
+                "from": "妈妈",
+                "start": 12
+              }
+            ],
+            "text": "看这个：明天三点见。"
+          }
+        },
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 6,
+        "rows": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "owner",
+            "dseq": 1,
+            "hlc": "001760000000000-000000-dev_mac",
+            "id": "l1",
+            "kind": "segment.line",
+            "object": "segment:s1",
+            "origin": "dev_mac",
+            "payload": {
+              "ref": "doc:l1"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "a side whose core is ABI 6 gets nothing while a line that says what in it was passed on would go to it",
+      "output": {
+        "batches": [],
+        "tooOld": true
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:partner_0199d5c0b00044444444444444444444",
+        "bodies": {
+          "l1": {
+            "at": 1760000000000,
+            "line": "81",
+            "passed": [
+              {
+                "end": 30,
+                "from": "妈妈",
+                "start": 12
+              }
+            ],
+            "text": "看这个：明天三点见。"
+          },
+          "l2": {
+            "at": 1760000000001,
+            "line": "82",
+            "text": "好的"
+          }
+        },
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 7,
+        "rows": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "owner",
+            "dseq": 1,
+            "hlc": "001760000000000-000000-dev_mac",
+            "id": "l1",
+            "kind": "segment.line",
+            "object": "segment:s1",
+            "origin": "dev_mac",
+            "payload": {
+              "ref": "doc:l1"
+            },
+            "replicate": "shared",
+            "version": 1
+          },
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "owner",
+            "dseq": 2,
+            "hlc": "001760000000001-000000-dev_mac",
+            "id": "l2",
+            "kind": "segment.line",
+            "object": "segment:s1",
+            "origin": "dev_mac",
+            "payload": {
+              "ref": "doc:l2"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "once that side reads ABI 7 the line that says what in it was passed on goes, and a line without it as ever",
+      "output": {
+        "batches": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "payloads": [
+              {
+                "data": "eyJhdCI6MTc2MDAwMDAwMDAwMCwibGluZSI6IjgxIiwicGFzc2VkIjpbeyJlbmQiOjMwLCJmcm9tIjoi5aaI5aaIIiwic3RhcnQiOjEyfV0sInRleHQiOiLnnIvov5nkuKrvvJrmmI7lpKnkuInngrnop4HjgIIifQ==",
+                "ref": "doc:l1"
+              },
+              {
+                "data": "eyJhdCI6MTc2MDAwMDAwMDAwMSwibGluZSI6IjgyIiwidGV4dCI6IuWlveeahCJ9",
+                "ref": "doc:l2"
+              }
+            ],
+            "rows": [
+              {
+                "audience": "personal:partner_0199d5c0b00044444444444444444444",
+                "author": "owner",
+                "dseq": 1,
+                "hlc": "001760000000000-000000-dev_mac",
+                "id": "l1",
+                "kind": "segment.line",
+                "object": "segment:s1",
+                "origin": "dev_mac",
+                "payload": {
+                  "ref": "doc:l1"
+                },
+                "replicate": "shared",
+                "version": 1
+              },
+              {
+                "audience": "personal:partner_0199d5c0b00044444444444444444444",
+                "author": "owner",
+                "dseq": 2,
+                "hlc": "001760000000001-000000-dev_mac",
+                "id": "l2",
+                "kind": "segment.line",
+                "object": "segment:s1",
+                "origin": "dev_mac",
+                "payload": {
+                  "ref": "doc:l2"
+                },
+                "replicate": "shared",
+                "version": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:partner_0199d5c0b00044444444444444444444",
+        "bodies": {
+          "l1": {
+            "at": 1760000000000,
+            "line": "81",
+            "passed": [
+              {
+                "end": 30,
+                "from": "妈妈",
+                "start": 12
+              }
+            ],
+            "text": "看这个：明天三点见。"
+          },
+          "l2": {
+            "at": 1760000000001,
+            "line": "82",
+            "text": "好的"
+          }
+        },
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 6,
+        "rows": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "owner",
+            "dseq": 1,
+            "forgotten": true,
+            "hlc": "001760000000000-000000-dev_mac",
+            "id": "l1",
+            "kind": "segment.line",
+            "object": "segment:s1",
+            "origin": "dev_mac",
+            "replicate": "shared",
+            "version": 1
+          },
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "owner",
+            "dseq": 2,
+            "hlc": "001760000000001-000000-dev_mac",
+            "id": "l2",
+            "kind": "segment.line",
+            "object": "segment:s1",
+            "origin": "dev_mac",
+            "payload": {
+              "ref": "doc:l2"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "a forgotten line that said what in it was passed on goes to a side of ABI 6 as a stub: its body is not sent, so it is not weighed",
+      "output": {
+        "batches": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "payloads": [
+              {
+                "data": "eyJhdCI6MTc2MDAwMDAwMDAwMSwibGluZSI6IjgyIiwidGV4dCI6IuWlveeahCJ9",
+                "ref": "doc:l2"
+              }
+            ],
+            "rows": [
+              {
+                "audience": "personal:partner_0199d5c0b00044444444444444444444",
+                "author": "owner",
+                "dseq": 1,
+                "forgotten": true,
+                "hlc": "001760000000000-000000-dev_mac",
+                "id": "l1",
+                "kind": "segment.line",
+                "object": "segment:s1",
+                "origin": "dev_mac",
+                "replicate": "shared",
+                "version": 1
+              },
+              {
+                "audience": "personal:partner_0199d5c0b00044444444444444444444",
+                "author": "owner",
+                "dseq": 2,
+                "hlc": "001760000000001-000000-dev_mac",
+                "id": "l2",
+                "kind": "segment.line",
+                "object": "segment:s1",
+                "origin": "dev_mac",
+                "payload": {
+                  "ref": "doc:l2"
+                },
+                "replicate": "shared",
+                "version": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:partner_0199d5c0b00044444444444444444444",
+        "bodies": {
+          "l1": {
+            "at": 1760000000000,
+            "line": "83",
+            "passed": [
+              {
+                "end": 31,
+                "from": "妈妈",
+                "start": 12
+              }
+            ],
+            "text": "看这个：明天三点见。"
+          }
+        },
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 7,
+        "rows": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "owner",
+            "dseq": 1,
+            "hlc": "001760000000000-000000-dev_mac",
+            "id": "l1",
+            "kind": "segment.line",
+            "object": "segment:s1",
+            "origin": "dev_mac",
+            "payload": {
+              "ref": "doc:l1"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "a line whose passed words do not stand in its text keeps its body home",
+      "output": {
+        "batches": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "rows": [
+              {
+                "audience": "personal:partner_0199d5c0b00044444444444444444444",
+                "author": "owner",
+                "dseq": 1,
+                "hlc": "001760000000000-000000-dev_mac",
+                "id": "l1",
+                "kind": "segment.line",
+                "object": "segment:s1",
+                "origin": "dev_mac",
+                "payload": {
+                  "ref": "doc:l1"
+                },
+                "replicate": "shared",
+                "version": 1
+              }
+            ],
+            "withheld": [
+              {
+                "id": "l1",
+                "why": "bad_body"
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "version": 1
