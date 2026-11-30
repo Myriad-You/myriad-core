@@ -24,6 +24,10 @@ url = "2"
 # A seat game with private seats and nothing else, for tests of how a game she
 # hosts reaches its players (the group recordings turn it on).
 test-games = []
+# Going over a private talk without the evidence gate
+# (`settle_raw::parse_raw_settle_without_evidence_gate`), for the site's memory
+# bench only: its dev-dependencies turn it on, so no build of a host has it.
+test-ablation = []
 
 [build-dependencies]
 serde_json = "1"

@@ -742,6 +742,44 @@ pub fn parse_raw_settle(
     offered: usize,
     only: Option<&[usize]>,
 ) -> Option<RawSettled> {
+    parse(raw, lines, known, asked_before, offered, only, Gate::Held)
+}
+
+/// [`parse_raw_settle`] without the evidence gate: a lasting fact is kept
+/// whether or not its evidence is found in their words, and all else is read
+/// as ever. What keeps nothing whatever its evidence still keeps nothing
+/// ([`not_theirs_to_keep`]): words they passed on ([`Who::Passed`]) and their
+/// moves in a game. Only for the memory bench, to see what the gate buys:
+/// it is compiled for this crate's tests and with `test-ablation`, which the
+/// site turns on for its tests alone.
+#[cfg(any(test, feature = "test-ablation"))]
+pub fn parse_raw_settle_without_evidence_gate(
+    raw: &str,
+    lines: &[Line],
+    known: &[String],
+    asked_before: &[String],
+    offered: usize,
+    only: Option<&[usize]>,
+) -> Option<RawSettled> {
+    parse(raw, lines, known, asked_before, offered, only, Gate::Off)
+}
+
+/// Whether a lasting fact must quote their words to be kept.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Gate {
+    Held,
+    Off,
+}
+
+fn parse(
+    raw: &str,
+    lines: &[Line],
+    known: &[String],
+    asked_before: &[String],
+    offered: usize,
+    only: Option<&[usize]>,
+    gate: Gate,
+) -> Option<RawSettled> {
     // A line of a game says nothing of them.
     let theirs_now: Vec<Line> = lines
         .iter()
@@ -769,6 +807,7 @@ pub fn parse_raw_settle(
         |evidence, from| {
             settle_evidence_holds(evidence, &theirs)
                 || quotes_lines(evidence, lines, &of_theirs(from))
+                || (gate == Gate::Off && !not_theirs_to_keep(evidence, from, lines))
         },
     )?;
     let mut dropped = RawDropped {
@@ -1008,6 +1047,66 @@ pub fn parse_raw_settle(
         let_go,
         doubted,
         dropped,
+    })
+}
+
+/// Whether a line keeps nothing whatever is said of it: words they passed on,
+/// or a move of theirs in a game.
+fn of_no_fact(line: &Line) -> bool {
+    line.who == Who::Passed || (line.who == Who::Them && line.in_game)
+}
+
+/// Without the evidence gate, whether a fact is still not kept: what it says
+/// it is from is only lines that keep nothing ([`of_no_fact`]), or a part of
+/// its evidence is of such a line and not of theirs (in one, holding one
+/// whole, or run from one line into the next of one message, as
+/// [`quotes_lines`] reads a quote).
+fn not_theirs_to_keep(evidence: &str, from: &[usize], lines: &[Line]) -> bool {
+    if !from.is_empty() && from.iter().all(|index| lines.get(*index).is_some_and(of_no_fact)) {
+        return true;
+    }
+    let theirs: Vec<usize> = (0..lines.len())
+        .filter(|index| {
+            let line = &lines[*index];
+            line.who == Who::Them && !line.before && !line.in_game
+        })
+        .collect();
+    // Those lines read as if they were theirs, beside their own.
+    let widened: Vec<Line> = lines
+        .iter()
+        .map(|line| {
+            if of_no_fact(line) {
+                Line {
+                    who: Who::Them,
+                    in_game: false,
+                    before: false,
+                    ..*line
+                }
+            } else {
+                *line
+            }
+        })
+        .collect();
+    let all_widened: Vec<usize> = (0..lines.len())
+        .filter(|index| theirs.contains(index) || of_no_fact(&lines[*index]))
+        .collect();
+    let elsewhere: Vec<String> = (lines.iter())
+        .filter(|line| of_no_fact(line))
+        .map(|line| fold_evidence(line.text))
+        .filter(|line| letters(line) >= 2)
+        .collect();
+    let own: Vec<String> = (theirs.iter())
+        .map(|index| fold_evidence(lines[*index].text))
+        .collect();
+    evidence_parts(evidence).into_iter().any(|part| {
+        let folded = fold_evidence(part);
+        if letters(&folded) < 2 || own.iter().any(|line| line.contains(&folded)) {
+            return false;
+        }
+        elsewhere
+            .iter()
+            .any(|line| line.contains(&folded) || folded.contains(line.as_str()))
+            || (quotes_lines(part, &widened, &all_widened) && !quotes_lines(part, lines, &theirs))
     })
 }
 
