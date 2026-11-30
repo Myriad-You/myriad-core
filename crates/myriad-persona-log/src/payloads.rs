@@ -71,6 +71,43 @@ pub struct SegmentLine {
     /// the card are one message. A line of a card only has no `text`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub card: Option<String>,
+    /// Where in `text` stand words someone else wrote, that the one who
+    /// said the line passed on (a message they forwarded): byte offsets of
+    /// `text`, in order, none over another. Those words are not the
+    /// author's: a side reads them as passed on, never as what the author
+    /// said of themselves. A file that came with the line is named in
+    /// `text`, never held in it. A core below ABI 7 takes no such field (it
+    /// would withhold the line's body), so the line goes with it only to a
+    /// side of 7 (`myriad_nodes::wire`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub passed: Vec<PassedOn>,
+}
+
+/// Words in a line that its author passed on ([`SegmentLine::passed`]):
+/// `text[start..end]`, and whom they came from as the place it was said
+/// named them (empty when it named no one).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PassedOn {
+    pub start: usize,
+    pub end: usize,
+    #[serde(default)]
+    pub from: String,
+}
+
+/// Whether each of `passed` stands in `text`: not empty, within it, on its
+/// characters, each after the one before.
+fn passed_stand(text: &str, passed: &[PassedOn]) -> bool {
+    let mut at = 0;
+    passed.iter().all(|one| {
+        let stands = one.start >= at
+            && one.start < one.end
+            && one.end <= text.len()
+            && text.is_char_boundary(one.start)
+            && text.is_char_boundary(one.end);
+        at = one.end;
+        stands
+    })
 }
 
 /// One card as it stands now (`card.version`): a thing put before the
@@ -636,6 +673,11 @@ pub fn check(kind: &str, payload: &Value) -> Result<bool, LogError> {
             if line.pictures.is_none() && line.card.is_none() {
                 check_text(kind, &line.text)?;
             }
+            if !passed_stand(&line.text, &line.passed) {
+                return Err(LogError::new(
+                    "a segment.line payload passes on words that do not stand in its text",
+                ));
+            }
         }
         "segment.close" => {
             read::<SegmentClose>(kind, payload)?;
@@ -809,6 +851,11 @@ mod tests {
                 "segment.line",
                 json!({"at": 2, "text": "早", "line": "m_1", "later": true}),
             ),
+            (
+                "segment.line",
+                json!({"at": 2, "text": "看这个：明天见。好", "line": "m_2",
+                    "passed": [{"start": 12, "end": 24, "from": "妈妈"}, {"start": 24, "end": 27}]}),
+            ),
             ("segment.close", json!({"at": 3})),
             (
                 "memory.write",
@@ -845,6 +892,44 @@ mod tests {
         assert_eq!(check("node.noted", &json!({"anything": 1})), Ok(false));
     }
 
+    /// A line keeps where in it words passed on stand, by that name and
+    /// shape; a line with none is written as before, byte for byte.
+    #[test]
+    fn a_line_says_what_in_it_was_passed_on_and_one_without_is_as_before() {
+        let line = SegmentLine {
+            at: 1,
+            text: "看这个：明天见。".into(),
+            line: Some("m_1".into()),
+            reply_to: None,
+            pictures: None,
+            card: None,
+            passed: vec![PassedOn {
+                start: 12,
+                end: 24,
+                from: "妈妈".into(),
+            }],
+        };
+        let written = serde_json::to_value(&line).unwrap();
+        assert_eq!(
+            written["passed"],
+            json!([{"start": 12, "end": 24, "from": "妈妈"}])
+        );
+        assert_eq!(serde_json::from_value::<SegmentLine>(written).unwrap(), line);
+        let plain = SegmentLine {
+            passed: Vec::new(),
+            ..line
+        };
+        assert_eq!(
+            serde_json::to_value(&plain).unwrap(),
+            json!({"at": 1, "text": "看这个：明天见。", "line": "m_1"})
+        );
+        let unnamed: SegmentLine = serde_json::from_value(
+            json!({"at": 1, "text": "明天见", "passed": [{"start": 0, "end": 9}]}),
+        )
+        .unwrap();
+        assert_eq!(unnamed.passed[0].from, "");
+    }
+
     #[test]
     fn speech_sources_are_sorted_and_unique() {
         assert!(SPEECH_SOURCES.windows(2).all(|pair| pair[0] < pair[1]));
@@ -856,6 +941,30 @@ mod tests {
             ("segment.open", json!({"at": 1, "place": ""})),
             ("segment.line", json!({"at": 2, "text": "  "})),
             ("segment.line", json!({"text": "no time"})),
+            (
+                "segment.line",
+                json!({"at": 2, "text": "看", "passed": [{"start": 0, "end": 4}]}),
+            ),
+            (
+                "segment.line",
+                json!({"at": 2, "text": "看看", "passed": [{"start": 0, "end": 2}]}),
+            ),
+            (
+                "segment.line",
+                json!({"at": 2, "text": "看看", "passed": [{"start": 3, "end": 3}]}),
+            ),
+            (
+                "segment.line",
+                json!({"at": 2, "text": "ab cd", "passed": [{"start": 3, "end": 5}, {"start": 0, "end": 2}]}),
+            ),
+            (
+                "segment.line",
+                json!({"at": 2, "text": "ab cd", "passed": [{"start": 0, "end": 3}, {"start": 2, "end": 5}]}),
+            ),
+            (
+                "segment.line",
+                json!({"at": 2, "text": "ab", "passed": [{"end": 2}]}),
+            ),
             (
                 "memory.write",
                 json!({"at": 4, "text": "x", "kind": "fact", "replaces": ["node:a"]}),

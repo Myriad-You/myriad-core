@@ -153,6 +153,8 @@ pub const RULES: &[Rule] = &[
     bare("log5", Kind::Fields),
     // A card's `effects`, `undo`, `icon` and `idle`: a core below 6 refuses the whole card.
     bare("log6", Kind::Fields),
+    // A `segment.line`'s `passed`: a core below 7 withholds the line's body.
+    bare("log7", Kind::Fields),
     frames("moments", &[], &["moment"], &["moment.taken"]),
     frames("nodes", &[], &["node.forget"], &["nodes"]),
     frames("notify", &[], &[], &["notice"]),
