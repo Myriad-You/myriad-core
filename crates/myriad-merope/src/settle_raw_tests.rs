@@ -1527,3 +1527,171 @@ fn only_words_passed_on_after_a_line_keep_it_from_being_let_go() {
     assert_eq!(got.let_go, [0]);
     assert!(got.settled.lasting.is_empty());
 }
+
+/// Without the evidence gate a lasting fact is kept though its evidence is
+/// not in their words (made up, or her words), and nothing else of the
+/// answer is read otherwise: what the gate dropped is all that changes.
+#[test]
+fn without_the_evidence_gate_a_fact_need_not_quote_them_and_nothing_else_changes() {
+    let lines = [
+        them("我下个月搬去杭州"),
+        you("杭州挺好的，我推荐你去西溪湿地"),
+        them("我最近在学做面包，周末还去爬山"),
+        them("对了，我早就不养猫了"),
+    ];
+    let known = ["养了一只猫".to_string()];
+    let raw = answer(
+        serde_json::json!([
+            fact("下个月搬去杭州", "我下个月搬去杭州", &[0]),
+            // Made up: in no line.
+            fact("很爱吃辣", "我超爱吃辣的", &[2]),
+            // Her words, not theirs.
+            fact("会去西溪湿地", "我推荐你去西溪湿地", &[0]),
+            fact("在学做面包", "我最近在学做面包", &[2]),
+        ]),
+        serde_json::json!({
+            "moment": [2],
+            "tookBack": [{"entry": "养了一只猫", "said": 3}],
+            "notToKeep": [],
+            "said": [{"said": "我推荐了西溪湿地", "evidence": "我推荐你去西溪湿地"}],
+            "putOnto": [],
+        }),
+    );
+    let held = parse_raw_settle(&raw, &lines, &known, &[], 0, None).unwrap();
+    let off = parse_raw_settle_without_evidence_gate(&raw, &lines, &known, &[], 0, None).unwrap();
+    let facts = |got: &RawSettled| -> Vec<String> {
+        (got.settled.lasting.iter())
+            .map(|one| one.fact.clone())
+            .collect()
+    };
+    assert_eq!(facts(&held), ["下个月搬去杭州", "在学做面包"]);
+    assert_eq!(held.dropped.bad_evidence, 2);
+    assert_eq!(
+        facts(&off),
+        ["下个月搬去杭州", "很爱吃辣", "会去西溪湿地", "在学做面包"]
+    );
+    assert_eq!(off.settled.lasting[1].from, [2]);
+    assert_eq!(off.settled.lasting[2].from, [0]);
+    let mut expected = held.clone();
+    expected.settled.lasting = off.settled.lasting.clone();
+    expected.dropped.bad_evidence = 0;
+    assert_eq!(off, expected);
+    assert_eq!(off.settled.took_back.len(), 1);
+    assert_eq!(off.said.len(), 1);
+}
+
+/// Without the evidence gate, what keeps nothing whatever its evidence says
+/// still keeps nothing: words they passed on (a quote of them, of one whole
+/// in a longer quote, run from their words into them, or a fact naming only
+/// them) and their moves in a game. Every answer the passed-on tests read is
+/// read the same with the gate or without it.
+#[test]
+fn without_the_evidence_gate_words_passed_on_and_a_game_still_keep_nothing() {
+    let same = |raw: &str, lines: &[Line], known: &[String]| {
+        let held = parse_raw_settle(raw, lines, known, &[], 0, None).unwrap();
+        let off = parse_raw_settle_without_evidence_gate(raw, lines, known, &[], 0, None).unwrap();
+        assert_eq!(off, held, "{raw}");
+        held
+    };
+    let forwarded = "下周三我坐高铁去上海看你小姨，你爸膝盖又疼了，这事别记，推荐你看《漂流》";
+    let lines = [
+        them("我妈刚发来的"),
+        passed(forwarded),
+        them("我下个月搬去杭州"),
+        Line {
+            in_game: true,
+            ..them("我是一只会飞的猫")
+        },
+    ];
+    let known = ["爸爸膝盖好了".to_string()];
+    let long = format!("{forwarded}{}", "，听说那边很冷".repeat(40));
+    let raw = answer(
+        serde_json::json!([
+            fact("下周三坐高铁去上海看小姨", "下周三我坐高铁去上海看你小姨", &[1]),
+            fact("爸爸膝盖又疼了", "你爸膝盖又疼了", &[0]),
+            // A whole line passed on in a longer quote, longer than any
+            // evidence may be.
+            fact("要去上海", &long, &[0]),
+            // Made up, but naming only words passed on.
+            fact("小姨病了", "小姨好像病了", &[1]),
+            // A move of a game.
+            fact("是一只会飞的猫", "我是一只会飞的猫", &[3]),
+            fact("下个月搬去杭州", "我下个月搬去杭州", &[2]),
+        ]),
+        serde_json::json!({
+            "moment": [0],
+            "letGo": [1],
+            "tookBack": [{"entry": "爸爸膝盖好了", "said": 1}],
+            "notToKeep": [
+                {"fact": "不要记这件事", "evidence": "这事别记", "said": 1, "replaces": []},
+            ],
+            "putOnto": [{"thing": "电影《漂流》", "evidence": "推荐你看《漂流》"}],
+        }),
+    );
+    let got = same(&raw, &lines, &known);
+    let facts: Vec<&str> = (got.settled.lasting.iter())
+        .map(|one| one.fact.as_str())
+        .collect();
+    assert_eq!(facts, ["下个月搬去杭州"]);
+    assert_eq!(got.dropped.bad_evidence, 5);
+    // Run from their words into words passed on, or across two parts passed
+    // on, wholly or in part.
+    let part = |line: Line<'static>| Line {
+        message: Some("7"),
+        ..line
+    };
+    let lines = [
+        part(them("我妈说")),
+        part(passed("下周三去上海")),
+        part(passed("看你小姨")),
+        part(them("我周末回家")),
+    ];
+    let raw = answer(
+        serde_json::json!([
+            fact("妈妈说下周三去上海", "我妈说下周三去上海", &[0, 1]),
+            fact("妈妈说下周三", "我妈说下周三", &[0]),
+            fact("下周三去上海看小姨", "下周三去上海看你小姨", &[1, 2]),
+            fact("周末回家", "我周末回家", &[3]),
+        ]),
+        serde_json::json!({"moment": [0]}),
+    );
+    assert_eq!(same(&raw, &lines, &[]).settled.lasting.len(), 1);
+    // Taking back and letting go, as the passed-on tests read them.
+    let lines = [them("我妈说的"), passed("你爸膝盖好了，不疼了")];
+    let known = ["爸爸膝盖疼".to_string()];
+    let raw = answer(
+        serde_json::json!([]),
+        serde_json::json!({"moment": [0], "tookBack": [{"entry": "爸爸膝盖疼", "said": 1}]}),
+    );
+    assert!(same(&raw, &lines, &known).settled.took_back.is_empty());
+    let lines = [
+        them("我下个月去东京出差"),
+        passed("出差的事别记了"),
+        them("我最近在学做面包"),
+    ];
+    let raw = answer(
+        serde_json::json!([fact("下个月去东京出差", "我下个月去东京出差", &[0])]),
+        serde_json::json!({"letGo": [0], "moment": [2]}),
+    );
+    let got = same(&raw, &lines, &[]);
+    assert!(got.let_go.is_empty());
+    assert_eq!(got.settled.lasting.len(), 1);
+}
+
+/// The gate is taken out only where this crate's tests or a host's tests
+/// ask: `test-ablation` is no default, and no crate here turns it on.
+#[test]
+fn the_evidence_gate_is_taken_out_for_tests_alone() {
+    let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let manifest = std::fs::read_to_string(here.join("Cargo.toml")).unwrap();
+    assert!(manifest.contains("\ntest-ablation = []\n"));
+    assert!(!manifest.contains("\ndefault"), "no feature is on by default");
+    for crate_dir in std::fs::read_dir(here.parent().unwrap()).unwrap() {
+        let path = crate_dir.unwrap().path().join("Cargo.toml");
+        if path.parent() == Some(here) || !path.exists() {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(!text.contains("test-ablation"), "{}", path.display());
+    }
+}
