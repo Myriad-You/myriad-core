@@ -232,17 +232,17 @@
         "providing": [
           {
             "name": "model.chat",
-            "version": 1
+            "version": 2
           },
           {
             "name": "model.chat",
-            "version": 2
+            "version": 1
           }
         ],
         "takenAt": 1760140800000,
         "version": 1
       },
-      "name": "do: the host provides an action at two versions, and the one asked of it is done",
+      "name": "do: the host provides an action at two versions, the one asked listed second, and that one is done",
       "output": {
         "code": null,
         "deadlineAt": 1760140830000,
