@@ -636,7 +636,7 @@ func step(_ event: JSON) throws {
 - 经历和条目按日志顺序都留着，各带三个标签。`history` 列出每次改种类：从什么、到什么、为什么。
 - 不合规矩的行跳过，并在 `skipped` 里写明原因：`no_body`、`bad_body`、`other_node`（created 的受众和键算出别的 id）、`sync_mismatch`、`author_mismatch`（伙伴的行不是伙伴说的；或规则写了只有她能下的结论：规则只能建节点、改名字状态对象等、建和收回关系、写经历和条目、没收尾的事、「现在」，不能改种类、写概括、看法、想说的话、做完的标准、拆并、回想和整理）、`audience_tag`、`not_in_audience`（谁知道和进度只能填这个受众里的人）、`untrusted_intent`（想说的话只能来自伙伴的话或她自己）、`no_spans_here`（「关于你」只放条目、不挂经历）、`kind_fixed`、`status_for_kind`（人没有做完）、`object_for_key`（仓库对象只在仓库键上，仓库节点的对象拿不掉）、`self_relation`、`cycle`、`not_minted`（仓库和人的节点各只有一个，不能拆出来也不能并走；并进「关于你」的也是 `no_spans_here`）、`together`（一起看过的节点并进别处）、`absorbed_twice`（并走第二次，第一次为准）、`person_elsewhere`（人或群的节点写在了她自己的受众里，整个节点的每一行都跳过）。核心不读的 node 种类（原生旧的行）只算一次变化，不读内容。
 - `createdBy` 写着 created 行是谁写的；头里每个版本都写着是谁写的，所以整理知道哪些是伙伴定的。
-- 忘掉一个节点（或这个受众里关于某人的全部）：节点只剩 `{id, audience, forgotten}`，它的行进 `stubbed`，`forget` 排在前或后都一样。只忘一段经历是 M2 的事，这一批没有。
+- 忘掉一个节点（或这个受众里关于某人的全部）：节点只剩 `{id, audience, forgotten}`，它的行进 `stubbed`，`forget` 排在前或后都一样。只忘一行（`row:<行 id>`）：节点本身不被忘掉，别的行照常折叠；那一行带来的东西随它消失：节点上的一条 `node.entry` 离开 `entries`，头里当前的那一版没了时那一项退回被它顶掉的那一版，没有就成了空；没了的是中间一版时，比它旧的会重新和站着的并列（标 `bothChanged`，见上面「两边都改过」；意图上的同一回事见「忘掉依据带走意图」）。这一行在这里以整行到达时折成桩、进 `stubbed`（到的时候已经是桩就不再列）；桩还算这个节点的一行，`updatedAt` 仍算上它的时间。家留着的行例外，`row:` 拿不走（见「家留着什么」）。对照例子是 `v2/nodes/fold.json` 的「forgetting one entry of a node (row:<id>)」。
 
 **五种关系**，都在同一个受众里（`to` 是键，按行自己的受众算 id，所以跨不出去），每条带她的一句理由、依据、谁建的、什么时候：
 
