@@ -1521,6 +1521,207 @@
       "output": {
         "error": "bad_input"
       }
+    },
+    {
+      "input": {
+        "fact": {
+          "happened": "2026-11",
+          "learned": "2026-11-20",
+          "memory": "m9",
+          "on": [
+            "ken"
+          ],
+          "text": "阿Ken调去北京总行了，下周一就走"
+        },
+        "known": [],
+        "nodes": [
+          {
+            "folded": {
+              "entries": [],
+              "standing": {
+                "them-0fffffffff": {
+                  "at": 1760000000100000,
+                  "base": [
+                    "u-them-0fffffffff"
+                  ],
+                  "value": {
+                    "text": "住在静安区"
+                  }
+                }
+              }
+            },
+            "id": "ken",
+            "kind": "person",
+            "name": "阿Ken"
+          },
+          {
+            "folded": {
+              "entries": [],
+              "standing": {
+                "them-0aaaaaaaaa": {
+                  "at": 1760000005000000,
+                  "base": [
+                    "u-them-0aaaaaaaaa"
+                  ],
+                  "value": {
+                    "text": "每周五跑完步和阿Ken去鹿角喝一杯"
+                  }
+                }
+              }
+            },
+            "id": "bar",
+            "kind": "topic",
+            "name": "喝酒聚会"
+          },
+          {
+            "folded": {
+              "entries": [],
+              "standing": {
+                "them-0bbbbbbbbb": {
+                  "at": 1760000009000000,
+                  "base": [
+                    "u-them-0bbbbbbbbb"
+                  ],
+                  "value": {
+                    "text": "周日去春山看书"
+                  }
+                }
+              },
+              "status": {
+                "value": "resting"
+              }
+            },
+            "id": "books",
+            "kind": "topic",
+            "name": "看书"
+          },
+          {
+            "folded": {
+              "entries": [],
+              "standing": {
+                "now": {
+                  "at": 1760000008000000,
+                  "base": [
+                    "u-now"
+                  ],
+                  "value": {
+                    "text": "在等测试"
+                  }
+                },
+                "them-0ccccccccc": {
+                  "at": 1760000007000000,
+                  "base": [
+                    "u-them-0ccccccccc"
+                  ],
+                  "value": {
+                    "text": "每天晚上跑五公里"
+                  }
+                },
+                "them-0ddddddddd": {
+                  "at": 1760000001000000,
+                  "base": [
+                    "u-them-0ddddddddd"
+                  ],
+                  "value": {
+                    "ended": true,
+                    "text": "以前在河边跑"
+                  }
+                }
+              }
+            },
+            "id": "run",
+            "kind": "topic",
+            "name": "跑步"
+          },
+          {
+            "folded": {
+              "absorbedInto": {
+                "at": 1760000000500000,
+                "how": "merged",
+                "into": "home",
+                "row": "d1"
+              },
+              "entries": [],
+              "standing": {
+                "them-0eeeeeeeee": {
+                  "at": 1760000009500000,
+                  "base": [
+                    "u-them-0eeeeeeeee"
+                  ],
+                  "value": {
+                    "text": "住在老房子"
+                  }
+                }
+              }
+            },
+            "id": "oldhome",
+            "kind": "topic",
+            "name": "旧家"
+          }
+        ],
+        "output": "{\"whose\": \"them\", \"set\": [], \"end\": [3], \"add\": [{\"topic\": \"喝酒聚会\", \"text\": \"不再每周五去鹿角了\"}]}",
+        "sync": {
+          "local": "site"
+        }
+      },
+      "name": "what stands on another topic is ended on its own node; what is asked to start there starts on the fact's own",
+      "output": {
+        "left": [],
+        "rows": [
+          {
+            "body": {
+              "base": [
+                "u-them-0aaaaaaaaa"
+              ],
+              "because": [
+                "memory:m9"
+              ],
+              "ended": true,
+              "item": "them-0aaaaaaaaa",
+              "saidBy": [
+                "her"
+              ],
+              "since": "2026-11",
+              "sync": {
+                "local": "site"
+              },
+              "text": "阿Ken调去北京总行了，下周一就走",
+              "version": 1
+            },
+            "id": "u9314b34f9d344898d717ca25",
+            "kind": "node.standing",
+            "node": "bar"
+          },
+          {
+            "body": {
+              "base": [],
+              "because": [
+                "memory:m9"
+              ],
+              "item": "them-5a385270fb",
+              "saidBy": [
+                "her"
+              ],
+              "since": "2026-11",
+              "sync": {
+                "local": "site"
+              },
+              "text": "不再每周五去鹿角了",
+              "version": 1
+            },
+            "id": "ua774c3af218df2424e6c9fa2",
+            "kind": "node.standing",
+            "node": "ken"
+          }
+        ],
+        "setAside": 0,
+        "stillSo": [
+          {
+            "item": "them-0fffffffff",
+            "node": "ken"
+          }
+        ]
+      }
     }
   ],
   "version": 1
