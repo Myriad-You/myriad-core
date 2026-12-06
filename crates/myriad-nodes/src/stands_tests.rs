@@ -1197,3 +1197,287 @@ fn two_keys_are_one_person_only_by_case_width_or_one_persons_names() {
     assert_eq!(whom.key_of("them", &shown, &people), Some("them".into()));
     assert_eq!(Whom::new(&both).key_of("老妈", &shown, &both), Some(key("老妈")));
 }
+
+/// `node` written at `at`: each item's `at` and the node's `status`.
+fn written(mut folded: Value, at: i64, status: Option<&str>) -> Value {
+    if let Some(standing) = folded["standing"].as_object_mut() {
+        for held in standing.values_mut() {
+            held["at"] = json!(at);
+        }
+    }
+    if let Some(status) = status {
+        folded["status"] = json!({"value": status});
+    }
+    folded
+}
+
+#[test]
+fn what_stands_on_a_topic_the_fact_is_not_on_can_be_ended_but_not_added_to() {
+    // 阿Ken moved away: the fact is kept on 「阿Ken」; Fridays at the bar
+    // stand on 「喝酒聚会」, which neither it nor what it brought to mind is on.
+    let works = item_id(&whose_key("阿Ken").unwrap(), "ken", "m0", 0);
+    let bar = item_id("them", "bar", "m0", 0);
+    let books = item_id("them", "books", "m0", 0);
+    let step = StepInput {
+        fact: fact("m1", "阿Ken调去北京总行了，下周一就走", &["ken"]),
+        known: Vec::new(),
+        nodes: vec![
+            node(
+                "ken",
+                "阿Ken",
+                written(folded(&[(&works, "阿Ken在上海分行", false)]), 1, None),
+            ),
+            node(
+                "bar",
+                "喝酒聚会",
+                written(
+                    folded(&[(&bar, "每周五跑完步和阿Ken去鹿角喝一杯", false)]),
+                    5,
+                    None,
+                ),
+            ),
+            node(
+                "books",
+                "看书",
+                written(folded(&[(&books, "周日去春山看书", false)]), 9, None),
+            ),
+        ],
+        people: Vec::new(),
+    };
+    let asked = step_prepare(step.clone()).unwrap();
+    let shown: Value = serde_json::from_str(&asked.input).unwrap();
+    // What the fact reaches first, though written before; then the rest,
+    // newest first, under their own topics and marked as from elsewhere;
+    // still only its own topics to add to.
+    let list = shown["list"].as_array().unwrap();
+    assert_eq!(list.len(), 3);
+    assert_eq!(list[0]["text"], "阿Ken在上海分行");
+    assert!(list[0].get("elsewhere").is_none());
+    assert_eq!(list[1]["text"], "周日去春山看书");
+    assert_eq!(list[2]["topic"], "喝酒聚会");
+    assert_eq!(list[1]["elsewhere"], true);
+    assert_eq!(list[2]["elsewhere"], true);
+    assert_eq!(shown["topics"], json!(["阿Ken"]));
+    assert!(asked.system.contains(ELSEWHERE_RULE));
+    assert!(asked.system.ends_with(DATA_LINE));
+    let got = read(
+        &step,
+        json!({"whose": "them", "set": [], "end": [3], "add": [{"topic": "喝酒聚会", "text": "不去了"}]}),
+    );
+    // The end is written on the bar's node; what is added goes on the
+    // fact's own node, never on one it does not reach.
+    assert_eq!(got.rows.len(), 2);
+    assert_eq!(got.rows[0].node, "bar");
+    assert_eq!(got.rows[0].body["item"], json!(bar));
+    assert_eq!(got.rows[0].body["ended"], true);
+    assert_eq!(got.rows[0].body["because"], json!(["memory:m1"]));
+    assert_eq!(got.rows[1].node, "ken");
+    // Nothing on another node is said to still hold.
+    assert!(got.still_so.iter().all(|one| one.node == "ken"));
+    // Another person's life there is still left as it is.
+    let mom = item_id(&whose_key("妈妈").unwrap(), "bar", "m0", 0);
+    let mut theirs = step.clone();
+    theirs.nodes[1] = node(
+        "bar",
+        "喝酒聚会",
+        written(folded(&[(&mom, "妈妈每周五打麻将", false)]), 5, None),
+    );
+    let got = read(
+        &theirs,
+        json!({"whose": "them", "set": [], "end": [3], "add": []}),
+    );
+    assert!(got.rows.is_empty());
+    assert_eq!(got.left.len(), 1);
+    // Given only what the fact reaches, the prompt and the list are as
+    // they were, to the byte.
+    let mut near = step.clone();
+    near.nodes.truncate(1);
+    let asked = step_prepare(near).unwrap();
+    assert_eq!(asked.system, STEP_SYSTEM);
+    assert!(!asked.input.contains("elsewhere"));
+}
+
+#[test]
+fn what_stands_elsewhere_is_taken_as_the_list_shown_every_time() {
+    let one = |node: &str| item_id("them", node, "m0", 0);
+    let step = |nodes: Vec<NodeIn>, on: &[&str]| StepInput {
+        fact: fact("m1", "我搬家了", on),
+        known: Vec::new(),
+        nodes,
+        people: Vec::new(),
+    };
+    let list = |step: StepInput| -> Vec<Value> {
+        let asked = step_prepare(step).unwrap();
+        let shown: Value = serde_json::from_str(&asked.input).unwrap();
+        shown["list"].as_array().unwrap().clone()
+    };
+    // Active and ongoing nodes first, then the rest, newest first within
+    // each; not a node gone, nor an ended item, nor a rule's.
+    let mut gone = written(folded(&[(&one("gone"), "住在老房子", false)]), 9, None);
+    gone["absorbedInto"] = json!({"into": "home"});
+    let mut forgotten = written(folded(&[(&one("forgot"), "忘掉的", false)]), 9, None);
+    forgotten["forgotten"] = json!(true);
+    let shown = list(step(
+        vec![
+            node("home", "家", folded(&[])),
+            node(
+                "rest",
+                "歇着",
+                written(
+                    folded(&[(&one("rest"), "歇着的事", false)]),
+                    8,
+                    Some("resting"),
+                ),
+            ),
+            node(
+                "old",
+                "旧",
+                written(folded(&[(&one("old"), "早先的事", false)]), 1, None),
+            ),
+            node(
+                "new",
+                "新",
+                written(
+                    folded(&[(&one("new"), "最近的事", false)]),
+                    7,
+                    Some("ongoing"),
+                ),
+            ),
+            node(
+                "ended",
+                "完",
+                written(folded(&[(&one("ended"), "结束了", true)]), 9, None),
+            ),
+            node(
+                "rule",
+                "会话",
+                written(folded(&[("now", "在等测试", false)]), 9, None),
+            ),
+            node("gone", "旧家", gone),
+            node("forgot", "忘", forgotten),
+        ],
+        &["home"],
+    ));
+    let texts: Vec<&str> = shown
+        .iter()
+        .map(|one| one["text"].as_str().unwrap())
+        .collect();
+    assert_eq!(texts, ["最近的事", "早先的事", "歇着的事"]);
+    // At most as many items as are shown every time: one on its own node,
+    // then 24 (each 「话题：一件持续在做的事情」, 12 chars, 288 in all) of
+    // the other 39.
+    let many: Vec<NodeIn> = (0..40)
+        .map(|n| {
+            let id = format!("n{n}");
+            node(
+                &id,
+                "话题",
+                folded(&[(&one(&id), "一件持续在做的事情", false)]),
+            )
+        })
+        .collect();
+    assert_eq!(list(step(many, &["n0"])).len(), 1 + 24);
+    // And chars: one that does not fit in the room left is left out and
+    // the next tried. 乙 takes 562 of the 600 (乙：and 560); 丙, newer than
+    // 甲, would take 52 more, so it is left out; 甲 takes 5.
+    let long = "很".repeat(560);
+    let middle = "中".repeat(50);
+    let shown = list(step(
+        vec![
+            node("home", "家", folded(&[])),
+            node(
+                "a",
+                "甲",
+                written(folded(&[(&one("a"), "先写的", false)]), 1, None),
+            ),
+            node(
+                "b",
+                "乙",
+                written(folded(&[(&one("b"), &long, false)]), 3, None),
+            ),
+            node(
+                "c",
+                "丙",
+                written(folded(&[(&one("c"), &middle, false)]), 2, None),
+            ),
+        ],
+        &["home"],
+    ));
+    let texts: Vec<&str> = shown
+        .iter()
+        .map(|one| one["text"].as_str().unwrap())
+        .collect();
+    assert_eq!(texts, [long.as_str(), "先写的"]);
+    // A fact on no node, with nothing brought to mind, still asks nothing.
+    let none = step_prepare(step(
+        vec![node(
+            "a",
+            "甲",
+            written(folded(&[(&one("a"), "先写的", false)]), 1, None),
+        )],
+        &[],
+    ))
+    .unwrap();
+    assert!(none.skip);
+}
+
+#[test]
+fn a_stretch_can_end_what_stands_elsewhere_but_not_add_to_it() {
+    let bar = item_id("them", "bar", "m0", 0);
+    let facts = vec![fact("m1", "阿Ken调去北京总行了", &["ken"])];
+    let nodes = vec![
+        node("ken", "阿Ken", folded(&[])),
+        node(
+            "bar",
+            "喝酒聚会",
+            written(
+                folded(&[(&bar, "每周五和阿Ken去鹿角喝一杯", false)]),
+                5,
+                None,
+            ),
+        ),
+    ];
+    let prep = step_batch_prepare(BatchStepInput {
+        facts: facts.clone(),
+        known: Vec::new(),
+        nodes: nodes.clone(),
+        people: Vec::new(),
+    })
+    .unwrap();
+    let asked: Value = serde_json::from_str(&prep.input).unwrap();
+    assert_eq!(asked["list"][0]["topic"], "喝酒聚会");
+    assert_eq!(asked["topics"], json!(["阿Ken"]));
+    assert_eq!(asked["list"][0]["elsewhere"], true);
+    assert!(prep.system.contains(BATCH_ELSEWHERE_RULE));
+    assert!(prep.system.ends_with(DATA_LINE));
+    // Given only what the facts reach, the prompt is as it was.
+    let near = step_batch_prepare(BatchStepInput {
+        facts: facts.clone(),
+        known: Vec::new(),
+        nodes: nodes[..1].to_vec(),
+        people: Vec::new(),
+    })
+    .unwrap();
+    assert_eq!(near.system, BATCH_STEP_SYSTEM);
+    let res = step_batch_read(BatchStepReadInput {
+        output: json!({
+            "whose": [{"fact": 1, "whose": "them"}],
+            "set": [],
+            "end": [{"fact": 1, "whose": "them", "item": 1}],
+            "add": [{"fact": 1, "whose": "them", "topic": "喝酒聚会", "text": "不去了"}]
+        })
+        .to_string(),
+        sync: site(),
+        facts,
+        known: Vec::new(),
+        nodes,
+        people: Vec::new(),
+    })
+    .unwrap();
+    assert_eq!(res.rows.len(), 2);
+    assert_eq!(res.rows[0].node, "bar");
+    assert_eq!(res.rows[0].body["ended"], true);
+    assert_eq!(res.rows[0].body["because"], json!(["memory:m1"]));
+    assert_eq!(res.rows[1].node, "ken");
+    assert!(res.still_so.is_empty());
+}
