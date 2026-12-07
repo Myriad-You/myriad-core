@@ -227,14 +227,17 @@ pub(super) fn look_means(face: &str) -> &'static str {
 /// control answered on its own (two eyes answered apart read as a wink);
 /// her other answers fill what it leaves. With `own` false only her
 /// bearing is taken. The look is named back when it is hers, so the body
-/// plays its life over it.
+/// plays its life over it. Unsure which look, she keeps the one this turn
+/// already put on her (`held`, `Moment::turn_face`): a window that cannot
+/// tell does not take it off mid-reply.
 pub(super) fn lay_face(
     targets: &mut Map<String, Value>,
     answers: &Value,
     state: Option<&RigStateSummary>,
     own: bool,
+    held: Option<&str>,
 ) -> Option<&'static str> {
-    let (name, look) = named_look(answers)?;
+    let (name, look) = named_look(answers, held.filter(|_| own))?;
     let controls = offered_body_controls(state);
     for (control, tier) in look.iter() {
         if controls.contains(control) && (own || is_bearing(control)) {
@@ -244,19 +247,26 @@ pub(super) fn lay_face(
     own.then_some(name)
 }
 
-/// The whole look the answers name, when the contract knows it.
-fn named_look(answers: &Value) -> Option<(&'static str, &'static [(&'static str, &'static str)])> {
-    let face = sure(answers, "face").filter(|face| *face != "none")?;
+/// The whole look the answers name, when the contract knows it: the one
+/// she is sure of, else the look `held` from earlier this turn. Only a sure
+/// answer changes it, `none` included.
+fn named_look<'a>(
+    answers: &'a Value,
+    held: Option<&'a str>,
+) -> Option<(&'static str, &'static [(&'static str, &'static str)])> {
+    let face = sure(answers, "face")
+        .or(held)
+        .filter(|face| *face != "none")?;
     crate::PERFORMANCE_FACE_PRESETS
         .iter()
         .find(|(name, _, _)| *name == face)
         .map(|(name, _, look)| (*name, *look))
 }
 
-/// The look the plan names (`lay_face`): the one the answers choose, when
-/// it is hers to wear.
-pub(super) fn taken_face(answers: &Value, own: bool) -> Option<&'static str> {
-    own.then(|| named_look(answers).map(|(name, _)| name))
+/// The look the plan names (`lay_face`): the one the answers choose, or
+/// the one `held` this turn when they are unsure, when it is hers to wear.
+pub(super) fn taken_face(answers: &Value, own: bool, held: Option<&str>) -> Option<&'static str> {
+    own.then(|| named_look(answers, held).map(|(name, _)| name))
         .flatten()
 }
 
@@ -306,7 +316,13 @@ pub(super) fn control_plan(
     let sure = |key: &str| sure(answers, key);
     let own = is_own(answers, context);
     let mut targets = answered_targets(answers, state, own);
-    let face = lay_face(&mut targets, answers, state, own);
+    let face = lay_face(
+        &mut targets,
+        answers,
+        state,
+        own,
+        context.turn_face.as_deref(),
+    );
     let energy = sure("energy").unwrap_or("usual");
     let amount = match energy {
         "low" => "slight",
@@ -564,7 +580,13 @@ pub(super) fn standing_plan(
 ) -> Value {
     let sure = |key: &str| sure(answers, key);
     let mut targets = answered_targets(answers, state, true);
-    let face = lay_face(&mut targets, answers, state, true);
+    let face = lay_face(
+        &mut targets,
+        answers,
+        state,
+        true,
+        context.turn_face.as_deref(),
+    );
     // How she holds her head over the stretch, unless a control said already.
     let controls = offered_body_controls(state);
     let head = match answers["headPose"]["choice"].as_str() {
@@ -677,6 +699,7 @@ mod tests {
             task_success: None,
             rig_state: None,
             motion_style: "even".into(),
+            turn_face: None,
         }
     }
 

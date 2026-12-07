@@ -297,6 +297,7 @@ fn offline_her_standing_acting_still_shows_what_she_is_doing() {
             task_success: None,
             rig_state: Some(rig(&["head-body", "independent-eyes", "mouth-shapes"], false)),
             motion_style: "even".into(),
+            turn_face: None,
         };
         let floor = standing_floor(&context, way).expect(way);
         assert_eq!(floor.loop_ms, Some(STANDING_LOOP_MS), "{way}");
