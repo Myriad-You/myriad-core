@@ -9,12 +9,17 @@
 //!
 //! On the site, the approved layer for the site's own capabilities (not a
 //! Tapp's, not a device's) is what the account's role is given: an
-//! administrator every capability's permissions, anyone else the site's
-//! candidate set narrowed by the role permission config
-//! (`get_user_permissions` in `backend/src/services/agent/agent_footer.rs`).
-//! There is no approval per capability beside it. The site reads it afresh at
-//! every call, so there approval and the runtime grant are read in one step;
-//! the layers are still three, and only the grant authorizes.
+//! administrator everything, anyone else what the role permission config
+//! gives their role (`load_permission_config_on` and
+//! `TappPermissionService::check`, in the site's
+//! `backend/src/services/agent/agent_footer.rs`). There is no approval per
+//! capability beside it. The heartbeat (user 0) takes the site owner's role.
+//! `get_user_permissions` there works out the granted layer from it at every
+//! call: the site's candidate set narrowed by the role's approval, plus the
+//! permissions for using the site's own pages (`host_agent_permission`), which
+//! no role config narrows; nothing when the Agent module is shown to
+//! administrators only and the account is not one, or when the role,
+//! visibility or config cannot be read. Only that grant authorizes.
 //!
 //! Moved from the site backend (`backend/src/services/agent/consciousness/grant.rs`:
 //! `evaluate_autonomy_grant`, `intention_may_enter_work`,
