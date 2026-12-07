@@ -17,14 +17,18 @@ use super::{Moment, MotionPhase};
 /// look is the one the plan takes (`control::lay_face`): someone else's
 /// feeling she quotes, or a name the contract does not know, leaves her
 /// ordinary face; an unsure answer keeps the look this turn already put on
-/// her (`Moment::turn_face`).
+/// her (`Moment::turn_face`). The look she holds is that one when the turn
+/// has put one on her: her face's report (`state.face`) may not have caught
+/// up with it yet, or is the one from before the turn.
 pub fn change(
     answers: &Value,
     context: &Moment,
     state: Option<&RigStateSummary>,
 ) -> Option<(String, String)> {
-    let from = state
-        .and_then(|state| state.face.clone())
+    let from = context
+        .turn_face
+        .clone()
+        .or_else(|| state.and_then(|state| state.face.clone()))
         .unwrap_or_else(|| PLAIN_FACE.into());
     let to = taken_face(
         answers,
@@ -310,6 +314,30 @@ mod tests {
         // Someone else's feeling she quotes is still not hers to wear.
         let quoted = json!({"own": {"noul": 0.05}, "face": answer("drowsy", 0.1)});
         assert_eq!(faces(&quoted, &later).0, Value::Null);
+        // Her face's report may lag behind the look the turn put on her: an
+        // unsure window still changes nothing and asks no way, and a sure new
+        // look goes from the one the turn put on her.
+        let lagging = state(None);
+        assert_eq!(
+            change(
+                &json!({"face": answer("drowsy", 0.1)}),
+                &later,
+                Some(&lagging)
+            ),
+            None
+        );
+        assert_eq!(
+            change(
+                &json!({"face": answer("excited", 0.9)}),
+                &later,
+                Some(&lagging)
+            ),
+            None
+        );
+        assert_eq!(
+            change(&sure, &later, Some(&lagging)),
+            Some(("excited".into(), "drowsy".into()))
+        );
         // With nothing held this turn, an unsure answer is no look, as before.
         later.turn_face = None;
         assert_eq!(
