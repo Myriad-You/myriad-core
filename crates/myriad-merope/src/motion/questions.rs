@@ -358,6 +358,20 @@ pub(super) fn feeling_pose(
     }
 }
 
+/// Which way her head goes this turn (`""` or `"-"`): not asked, it changes
+/// from one turn to the next as a person's does, and holds through a turn.
+/// So it is drawn from what stays the same across the turn's windows (what
+/// they said and her mood's revision), never from her reply, which grows
+/// with each window and would turn her head back and forth mid-reply.
+pub(super) fn turn_side(context: &Moment) -> &'static str {
+    let mut seed = control::activity_seed(&context.user_text) ^ context.mood.revision as u32;
+    if control::next_seed(&mut seed).is_multiple_of(2) {
+        ""
+    } else {
+        "-"
+    }
+}
+
 /// The answers as the chat director's plan (baseline, pose tiers, a beat).
 pub fn plan_from_answers(
     answers: &Value,
@@ -378,19 +392,7 @@ pub fn plan_from_answers(
             targets.insert(control.to_owned(), json!(tier));
         }
     };
-    // Which way is not asked: it alternates with the reply, as a person's does.
-    let side = if context
-        .response_text
-        .as_deref()
-        .unwrap_or(&context.user_text)
-        .chars()
-        .count()
-        .is_multiple_of(2)
-    {
-        ""
-    } else {
-        "-"
-    };
+    let side = turn_side(context);
     let (expression, energy) = feeling_pose(feeling, side, &mut set);
     let posture = match sure("posture") {
         Some("closed") => "closed",
@@ -413,7 +415,13 @@ pub fn plan_from_answers(
         Some("aside") => set("gazeHorizontal", &format!("{side}clear")),
         _ => {}
     }
-    let face = control::lay_face(&mut targets, answers, state, own);
+    let face = control::lay_face(
+        &mut targets,
+        answers,
+        state,
+        own,
+        context.turn_face.as_deref(),
+    );
     let mut score = Vec::new();
     // Delight or a sigh for someone else's feeling is not hers to act.
     if let Some(kind) = sure("gesture")
@@ -572,6 +580,7 @@ mod tests {
             task_success: None,
             rig_state: None,
             motion_style: "even".into(),
+            turn_face: None,
         }
     }
 
@@ -864,5 +873,51 @@ mod tests {
                 .get("she has just said, and acted")
                 .is_none()
         );
+    }
+
+    #[test]
+    fn her_head_keeps_to_one_side_through_a_turn_and_changes_between_turns() {
+        let answers = json!({
+            "feeling": {"type": "choice", "choice": "curious", "confidence": 0.8},
+            "own": {"type": "noul", "noul": 0.95},
+            "tilt": {"type": "score", "score": 2.0, "confidence": 0.7},
+        });
+        let tilt = |moment: &Moment| -> String {
+            plan_from_answers(&answers, moment, Some(&bust()))["baseline"]["pose"]["targets"]
+                ["headTilt"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        };
+        // One turn: the reply streams in window by window, each a little longer.
+        let reply = "诶？真的吗？学到哪一首了？下次弹给我听好不好？";
+        let mut turn = context("");
+        turn.phase = MotionPhase::Reaction;
+        turn.response_text = None;
+        let first = tilt(&turn);
+        assert!(first.trim_start_matches('-') == "clear", "{first}");
+        turn.phase = MotionPhase::Delivery;
+        for end in 1..=reply.chars().count() {
+            turn.response_text = Some(reply.chars().take(end).collect());
+            assert_eq!(tilt(&turn), first, "window of {end} chars");
+        }
+        // Other turns: what was said, or her mood's revision, picks the side afresh.
+        let sides: std::collections::BTreeSet<bool> = [
+            "你好呀",
+            "今天去哪了？",
+            "我学会弹琴了",
+            "晚安",
+            "猜猜我是谁",
+        ]
+        .iter()
+        .enumerate()
+        .map(|(index, said)| {
+            let mut other = context(reply);
+            other.user_text = (*said).into();
+            other.mood.revision = index as i64 + 2;
+            tilt(&other).starts_with('-')
+        })
+        .collect();
+        assert_eq!(sides.len(), 2, "both sides come up across turns");
     }
 }

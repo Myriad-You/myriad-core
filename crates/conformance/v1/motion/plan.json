@@ -1498,7 +1498,7 @@
                 "eyeOpenRight": "-clear",
                 "gazeVertical": "-clear",
                 "headNod": "-slight",
-                "headTilt": "clear"
+                "headTilt": "-clear"
               },
               "transitionMs": 350
             },

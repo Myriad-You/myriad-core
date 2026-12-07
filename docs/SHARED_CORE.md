@@ -924,7 +924,7 @@ func step(_ event: JSON) throws {
 
 动作导演的判断：问判断模型哪些题、它的答案怎么读、怎么校验、怎么落到各个部位，兜底动作，没人和她说话时她在做的事怎么演。规则在 `myriad_merope::motion`，2026-11-02 从站点后端的 `merope/motion*`、`motion_local.rs`、`standing.rs` 只挪不改地搬来（`questions`、`control`、`way`、`presence`、`floor`、`standing`）。问模型（只答题的模型走它自己的接口，聊天模型走结构化输出）、超时和预算、读人设、记账、发事件、按她在做的事保留一份方向和过一会儿再问，都留在各端。
 
-`moment` 是她此刻的样子：`{phase, mood, activity, userText?, responseText?, previousPhrases?, taskSuccess?, rigState?, motionStyle}`。`phase` 是 `reaction`、`delivery`、`outcome`、`proactive`、`mood`、`presence`（没人和她说话）；`mood` 是 `affect.transition` 的输出；`rigState` 是整份 `RigStateSummary`（不再经 `sanitize_rig_state`）；`motionStyle` 是这一轮定下的动作风格（`round_motion_style`）。题目按这一轮的风格套到 `rigState` 上之后的样子出。
+`moment` 是她此刻的样子：`{phase, mood, activity, userText?, responseText?, previousPhrases?, taskSuccess?, rigState?, motionStyle, turnFace?}`。`phase` 是 `reaction`、`delivery`、`outcome`、`proactive`、`mood`、`presence`（没人和她说话）；`mood` 是 `affect.transition` 的输出；`rigState` 是整份 `RigStateSummary`（不再经 `sanitize_rig_state`）；`motionStyle` 是这一轮定下的动作风格（`round_motion_style`）；`turnFace` 是这一回合已经给她换上的脸（端在这一回合最后发出的指令里 `baseline.face`，回合开始和没发过时不给），一个窗口对脸拿不准（答案不够把握或没问）时 `motion.plan`、`motion.way` 留着它，不退回平常的脸，只有拿得准的答案（包括拿得准的 `none`）才换脸；不给就和以前一样。题目按这一轮的风格套到 `rigState` 上之后的样子出。
 
 | 调用 | 输入 → 输出 |
 | --- | --- |
@@ -941,7 +941,7 @@ func step(_ event: JSON) throws {
 | `motion.standing_acting` | `{directive}` → `{acting}`：导演给的站立演出算不算演了什么（有谱或有站姿） |
 
 - **一轮的顺序**（站点 `merope/motion.rs` 的 `direct_motion_inner`）：`motion.floor` 先演；`motion.asked` 拿题，`hidden` 就停；问模型（聊天模型先用 `motion.chat_prompt`）；`motion.plan`；`motion.way` 有题就在剩下的时间里再问一次，答上来用 `motion.lay_way`；`motion.direction` 交出要演的。站立演出另用 `motion.standing_doing` 拼出 `activity`，导演没答出来时用 `motion.standing_floor`，过一会儿再问。
-- **一致性对照** `crates/conformance/v1/motion/`：前八个调用的用例是搬家前用站点后端的代码录下来的输入输出，`standing_doing`、`standing_acting` 照后端的规则手写；`myriad-merope` 的 `tests/motion_conformance.rs` 经 crate 跑，`myriad-core-ffi` 经 C 入口再跑一遍。只随一次写明理由的改动改，`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-merope --test motion_conformance` 只重写输出变了的文件。2026-11-02 改过一次：转述别人时 `motion.way` 不再朝计划没换上的脸问路（录下的 `way.json` 里这类用例随之改写）。
+- **一致性对照** `crates/conformance/v1/motion/`：前八个调用的用例是搬家前用站点后端的代码录下来的输入输出，`standing_doing`、`standing_acting` 照后端的规则手写；`myriad-merope` 的 `tests/motion_conformance.rs` 经 crate 跑，`myriad-core-ffi` 经 C 入口再跑一遍。只随一次写明理由的改动改，`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-merope --test motion_conformance` 只重写输出变了的文件。2026-11-02 改过一次：转述别人时 `motion.way` 不再朝计划没换上的脸问路（录下的 `way.json` 里这类用例随之改写）。2026-12-07 又改过一次：聊天模型那条路上头往哪边歪、往哪边别开，改由这一回合不变的 `userText` 和 `mood.revision` 定，不再按越流越长的回复字数的奇偶定（一个回复里随窗口左右来回摆），录下的 `plan.json` 里一个用例的左右随之改写。
 
 ## 想说的话（`speech.*`）
 

@@ -16,7 +16,8 @@ use super::{Moment, MotionPhase};
 /// a choice of `none` alone is refused by a decisions endpoint (422). The new
 /// look is the one the plan takes (`control::lay_face`): someone else's
 /// feeling she quotes, or a name the contract does not know, leaves her
-/// ordinary face.
+/// ordinary face; an unsure answer keeps the look this turn already put on
+/// her (`Moment::turn_face`).
 pub fn change(
     answers: &Value,
     context: &Moment,
@@ -25,9 +26,13 @@ pub fn change(
     let from = state
         .and_then(|state| state.face.clone())
         .unwrap_or_else(|| PLAIN_FACE.into());
-    let to = taken_face(answers, is_own(answers, context))
-        .unwrap_or(PLAIN_FACE)
-        .to_owned();
+    let to = taken_face(
+        answers,
+        is_own(answers, context),
+        context.turn_face.as_deref(),
+    )
+    .unwrap_or(PLAIN_FACE)
+    .to_owned();
     (from != to && looks(&from, &to, state).len() >= 2).then_some((from, to))
 }
 
@@ -256,5 +261,60 @@ mod tests {
         assert!(passed(&unsure).is_empty());
         let twice = json!({"first": answer("surprised", 0.9), "then": answer("surprised", 0.9)});
         assert_eq!(passed(&twice), vec!["surprised".to_owned()]);
+    }
+
+    #[test]
+    fn an_unsure_window_keeps_the_look_this_turn_put_on_her() {
+        use super::super::control::control_plan;
+        use super::super::questions::plan_from_answers;
+        // Earlier in the turn she was sure of delight; her face shows it now.
+        let excited = state(Some("excited"));
+        let mut later = moment("delivery");
+        later.response_text = Some("真的吗？太好了吧！".into());
+        later.turn_face = Some("excited".into());
+        let faces = |answers: &Value, context: &Moment| {
+            (
+                plan_from_answers(answers, context, Some(&excited))["baseline"]["face"].clone(),
+                control_plan(answers, context, Some(&excited))["baseline"]["face"].clone(),
+                change(answers, context, Some(&excited)),
+            )
+        };
+        // Unsure which look, or not asked at all: the look stays, no way asked.
+        for unsure in [json!({"face": answer("drowsy", 0.1)}), json!({})] {
+            assert_eq!(
+                faces(&unsure, &later),
+                (json!("excited"), json!("excited"), None),
+                "{unsure}"
+            );
+        }
+        // A sure new look still changes it, and the way there is asked.
+        let sure = json!({"face": answer("drowsy", 0.9)});
+        assert_eq!(
+            faces(&sure, &later),
+            (
+                json!("drowsy"),
+                json!("drowsy"),
+                Some(("excited".into(), "drowsy".into()))
+            )
+        );
+        // So does being sure of no look at all.
+        let none = json!({"face": answer("none", 0.9)});
+        assert_eq!(
+            faces(&none, &later),
+            (
+                Value::Null,
+                Value::Null,
+                Some(("excited".into(), PLAIN_FACE.into()))
+            )
+        );
+        // Someone else's feeling she quotes is still not hers to wear.
+        let quoted = json!({"own": {"noul": 0.05}, "face": answer("drowsy", 0.1)});
+        assert_eq!(faces(&quoted, &later).0, Value::Null);
+        // With nothing held this turn, an unsure answer is no look, as before.
+        later.turn_face = None;
+        assert_eq!(
+            faces(&json!({"face": answer("drowsy", 0.1)}), &later).0,
+            Value::Null
+        );
     }
 }

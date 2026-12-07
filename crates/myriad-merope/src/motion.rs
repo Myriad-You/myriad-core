@@ -89,6 +89,13 @@ pub struct Moment {
     pub rig_state: Option<RigStateSummary>,
     /// Resolved once per Chat/Work round. Client style is only a fallback.
     pub motion_style: String,
+    /// The look this turn's direction has already put on her face (the
+    /// `face` of the last directive the host published this turn), if any.
+    /// A later window whose face answer is unsure or missing keeps it rather
+    /// than dropping her to her ordinary face; only a sure answer changes it.
+    /// None at a turn's start, and from a host that does not track it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn_face: Option<String>,
 }
 
 impl Moment {
