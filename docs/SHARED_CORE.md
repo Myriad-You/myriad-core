@@ -549,7 +549,7 @@ func step(_ event: JSON) throws {
 
 ## 授予和听众（`grants.*`、`audience.*`）
 
-权限分三层：能力声明的、用户批准的、宿主在运行时授予的；只有授予决定行为，声明、批准、提议和计划都不算。她自己发起的 Work 另有个人自治授权，每次检查都按「现在授予的」重新过滤，并受认领时的上限（cap）约束。规则在 `myriad_agent_rules::grants`，从站点后端的 `consciousness/grant.rs`、`consciousness/dispatch.rs` 搬来；一条记忆能在谁面前说（听众）在 `myriad_agent_rules::memory::audience`，从后端 `memory/unified.rs` 的 `admits`、`audience_admits` 搬来。
+权限分三层：能力声明的、用户批准的、宿主在运行时授予的；只有授予决定行为，声明、批准、提议和计划都不算。站点上，站点自带能力（不含 Tapp、不含设备）的「批准」这一层就是按账号角色给的权限：管理员是全部，其他人是角色权限配置给这个角色的那些（`load_permission_config_on` 加 `TappPermissionService::check`，由后端 `services/agent/agent_footer.rs` 调用），旁边没有逐个能力的批准；心跳（user 0）沿用站长的角色。同一文件的 `get_user_permissions` 每次调用都由它算出授予层：站点候选全集按角色的批准缩小，只有操作站点自己页面的那几项（`host_agent_permission`）不经角色配置、照样保留；Agent 模块只对管理员可见而账号不是管理员时、或角色/可见性/配置读不出时为空。只有这个授予决定行为。她自己发起的 Work 另有个人自治授权，每次检查都按「现在授予的」重新过滤，并受认领时的上限（cap）约束。规则在 `myriad_agent_rules::grants`，从站点后端的 `consciousness/grant.rs`、`consciousness/dispatch.rs` 搬来；一条记忆能在谁面前说（听众）在 `myriad_agent_rules::memory::audience`，从后端 `memory/unified.rs` 的 `admits`、`audience_admits` 搬来。
 
 `actor` 是 `{id, personal}`：宿主对行动者的 id，和宿主认不认这是一个人（心跳、system 身份不是）。授权是 `{actor, allowed, revoked}`；`grant` 不给或 `null` 是没有。`cap` 不给或 `null` 是没有上限。列表保持被缩小的那个列表的顺序和重复（授权的 `allowed`、`granted`、`required`），按集合读就是原生的 `Set`。输出是值不是句子，提示文字各端自己写。
 
