@@ -150,7 +150,8 @@ fn she_hands_off_only_what_they_asked_for() {
     assert!(quiet.contains("even when they do not say online or helper"));
     // Whether to take it on is hers: she may not want to, and then says why.
     assert!(quiet.contains("Whether you take something on is up to you"));
-    assert!(quiet.contains("tell them so and why, and put no line"));
+    assert!(quiet.contains("tell them so and why, and put no [[work]] line"));
+    assert!(quiet.contains("if you take it on, hand it off then and there, without asking first"));
     assert!(quiet.contains("never answer it from a guess"));
     assert!(!quiet.contains("Never tell them to look it up themselves"));
     assert!(quiet.contains("never that it is still being done or has not come back"));
