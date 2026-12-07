@@ -7,6 +7,15 @@
 //! under a personal autonomy grant, re-read against what is granted now at
 //! every check, and capped at what it was claimed with.
 //!
+//! On the site, the approved layer for the site's own capabilities (not a
+//! Tapp's, not a device's) is what the account's role is given: an
+//! administrator every capability's permissions, anyone else the site's
+//! candidate set narrowed by the role permission config
+//! (`get_user_permissions` in `backend/src/services/agent/agent_footer.rs`).
+//! There is no approval per capability beside it. The site reads it afresh at
+//! every call, so there approval and the runtime grant are read in one step;
+//! the layers are still three, and only the grant authorizes.
+//!
 //! Moved from the site backend (`backend/src/services/agent/consciousness/grant.rs`:
 //! `evaluate_autonomy_grant`, `intention_may_enter_work`,
 //! `autonomy_cap_still_allows`, `effective_granted_permissions`,
