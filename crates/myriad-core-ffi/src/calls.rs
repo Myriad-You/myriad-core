@@ -498,6 +498,7 @@ const CALLS: &[(&str, Call)] = &[
     ("timing.until_read", voice::until_read),
     ("timing.where_she_is", voice::where_she_is),
     ("views.system", prompts::views_system),
+    ("views.where_from", own::views_where_from),
     ("visual.adjustment_in_scope", visual::adjustment_in_scope),
     ("visual.character_contract", visual::character_contract),
     ("visual.character_prompt", visual::character_prompt),

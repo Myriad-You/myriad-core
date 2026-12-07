@@ -2,7 +2,7 @@
 //! the crate: byte for byte.
 
 use chrono::{DateTime, Duration, Utc};
-use myriad_merope::{own_said, sore, speaking, threads, timing};
+use myriad_merope::{own_said, sore, speaking, threads, timing, views};
 use serde_json::json;
 
 use super::{micros, ok, text};
@@ -28,6 +28,7 @@ pub(super) const TESTED: &[&str] = &[
     "threads.section",
     "timing.day_at",
     "timing.sleep",
+    "views.where_from",
 ];
 
 fn now() -> DateTime<Utc> {
@@ -376,5 +377,32 @@ fn where_what_she_said_of_herself_is_kept_is_the_crates() {
             json!({ "present": {"venue": "group", "group": "g", "members": ["1"]} })
         )["audience"],
         json!({ "venue": "own" })
+    );
+}
+
+#[test]
+fn where_experiences_came_from_matches_the_crate() {
+    let song = json!({
+        "key": "song:netease:1",
+        "thing": {"kind": "song", "id": "1", "source": "netease", "name": "晴天", "artist": "周杰伦", "album": "", "cover": "", "durationMs": 1},
+    })
+    .to_string();
+    let book = json!({
+        "key": "serial:pg-2852:3",
+        "thing": {"kind": "chapter", "serial": "pg-2852", "title": "t", "author": "Arthur Conan Doyle", "index": 3, "total": 30},
+    })
+    .to_string();
+    let evidence = [Some(song.as_str()), None, Some(book.as_str()), Some("{}")];
+    let expected = views::where_from(&evidence);
+    assert_eq!(
+        ok("views.where_from", json!({ "evidence": evidence })),
+        json!(expected)
+    );
+    assert_eq!(
+        json!(expected),
+        json!({
+            "sites": ["netease", null, "gutenberg.org", null],
+            "apart": { "works": 2, "makers": 2, "sites": 2 },
+        })
     );
 }

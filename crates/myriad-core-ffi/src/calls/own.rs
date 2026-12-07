@@ -2,7 +2,7 @@
 //! story, what someone is to her, the days behind her, what she has on her
 //! mind about someone (`threads`) and what still stings (`sore`).
 
-use myriad_merope::{own_said, sore, speaking, threads};
+use myriad_merope::{own_said, sore, speaking, threads, views};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -27,6 +27,19 @@ pub(super) fn doing_section(raw: &[u8]) -> Result<Value, Failure> {
         req.now.as_deref(),
         &req.lately,
     )))
+}
+
+/// Where the experiences of a going-over came from (`views::where_from`):
+/// each experience's evidence as kept, or `null`.
+pub(super) fn views_where_from(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        evidence: Vec<Option<String>>,
+    }
+    let req: In = input(raw)?;
+    let evidence: Vec<Option<&str>> = req.evidence.iter().map(Option::as_deref).collect();
+    Ok(json!(views::where_from(&evidence)))
 }
 
 pub(super) fn views_section(raw: &[u8]) -> Result<Value, Failure> {
