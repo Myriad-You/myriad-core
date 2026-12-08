@@ -466,9 +466,17 @@ pub(super) fn standing_questions(context: &Moment, state: Option<&RigStateSummar
 /// by moment): her bearing, and three choices about the whole stretch —
 /// where her eyes mostly are, how they move, and her movements of her own —
 /// that together become the sequence.
-pub(super) fn standing_combined_questions(state: Option<&RigStateSummary>) -> Value {
+pub(super) fn standing_combined_questions(
+    context: &Moment,
+    state: Option<&RigStateSummary>,
+) -> Value {
     let mut questions = Map::new();
-    ask_bearing(&mut questions, state, None, "while she is at it");
+    ask_bearing(
+        &mut questions,
+        state,
+        context.turn_face.as_deref(),
+        "while she is at it",
+    );
     let controls = offered_body_controls(state);
     if controls.contains(&"gazeHorizontal") && controls.contains(&"gazeVertical") {
         questions.insert("lookLevel".into(), json!({"type": "choice",
@@ -871,7 +879,7 @@ mod tests {
         moment.response_text = None;
         moment.activity = "reading 小王子".into();
         let state = bust();
-        let asked = standing_combined_questions(Some(&state));
+        let asked = standing_combined_questions(&moment, Some(&state));
         assert!(asked["lookPattern"]["criteria"]["sweep"].is_string());
         assert!(
             asked["gazeHorizontal0"].is_null(),

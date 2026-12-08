@@ -528,7 +528,7 @@ fn asked_all(
         (
             control::standing_state(context, persona),
             if direct {
-                control::standing_combined_questions(state)
+                control::standing_combined_questions(context, state)
             } else {
                 control::standing_questions(context, state)
             },
