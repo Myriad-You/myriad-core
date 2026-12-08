@@ -667,7 +667,11 @@ fn check_readings(value: &Value) -> Result<(), Refusal> {
         check_fields(
             "names.readings's reading",
             &fields(reading, "names.readings's reading")?,
-            &["written".to_string(), "lang".to_string(), "reading".to_string()],
+            &[
+                "written".to_string(),
+                "lang".to_string(),
+                "reading".to_string(),
+            ],
             &[],
         )?;
         let text = |field: &str, most: usize| {

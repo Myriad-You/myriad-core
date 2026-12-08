@@ -221,8 +221,20 @@ mod tests {
         assert!(reading.starts_with(&digest));
         assert!(!digest.contains("how a name is read"));
         assert!(wonder_schema()["properties"].get("reading").is_none());
-        assert_eq!(wonder_schema_with_readings()["required"].as_array().unwrap().len(), 4);
-        assert_eq!(digest_reading_schema()["required"].as_array().unwrap().len(), 4);
+        assert_eq!(
+            wonder_schema_with_readings()["required"]
+                .as_array()
+                .unwrap()
+                .len(),
+            4
+        );
+        assert_eq!(
+            digest_reading_schema()["required"]
+                .as_array()
+                .unwrap()
+                .len(),
+            4
+        );
         assert_eq!(
             digest_reading_schema()["properties"]["reading"]["additionalProperties"],
             false
@@ -247,8 +259,10 @@ mod tests {
         .unwrap();
         assert!(odd.reading().is_none());
         assert!(
-            crate::answer::parse::<Wonder>(r#"{"query":"葵 读音","why":"怎么念","slang":false,"reading":true}"#)
-                .is_some_and(|wonder| wonder.reading)
+            crate::answer::parse::<Wonder>(
+                r#"{"query":"葵 读音","why":"怎么念","slang":false,"reading":true}"#
+            )
+            .is_some_and(|wonder| wonder.reading)
         );
     }
 }
