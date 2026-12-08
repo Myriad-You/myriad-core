@@ -123,6 +123,13 @@ pub fn digest_reading_system(soul: &str, why: &str) -> String {
     )
 }
 
+/// What `digest_reading_system` is given: a line saying the language her
+/// voice speaks now (`voice`, as `name_readings::input` says it), then what
+/// she looked up (`results`, as found).
+pub fn digest_reading_input(voice: &str, results: &str) -> String {
+    format!("{}\n\n{results}", json!({ "voice": voice }))
+}
+
 /// `digest_schema`, with `reading` (`digest_reading_system`).
 pub fn digest_reading_schema() -> Value {
     use crate::name_readings::{LANGS, MAX_READING_CHARS, MAX_WRITTEN_CHARS};
@@ -239,6 +246,20 @@ mod tests {
             digest_reading_schema()["properties"]["reading"]["additionalProperties"],
             false
         );
+    }
+
+    #[test]
+    fn looking_up_a_reading_she_is_told_the_language_of_her_voice() {
+        let found = "<search_results>\n葵\n\nあおい\n</search_results>";
+        let input = digest_reading_input("zh", found);
+        let (line, results) = input.split_once("\n\n").unwrap();
+        let line: Value = serde_json::from_str(line).unwrap();
+        assert_eq!(line, json!({ "voice": "zh" }));
+        // What she found follows as it was, blank lines and all.
+        assert_eq!(results, found);
+        // As her voice is given when she learns from talk.
+        let heard = crate::name_readings::input(&[], false, "zh", &[]);
+        assert_eq!(line["voice"], heard["voice"]);
     }
 
     #[test]
