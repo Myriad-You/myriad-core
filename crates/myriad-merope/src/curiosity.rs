@@ -250,16 +250,16 @@ mod tests {
 
     #[test]
     fn looking_up_a_reading_she_is_told_the_language_of_her_voice() {
-        let input = digest_reading_input("zh", "<search_results>葵</search_results>");
+        let found = "<search_results>\n葵\n\nあおい\n</search_results>";
+        let input = digest_reading_input("zh", found);
         let (line, results) = input.split_once("\n\n").unwrap();
-        assert_eq!(
-            serde_json::from_str::<Value>(line).unwrap(),
-            json!({ "voice": "zh" })
-        );
-        assert_eq!(results, "<search_results>葵</search_results>");
+        let line: Value = serde_json::from_str(line).unwrap();
+        assert_eq!(line, json!({ "voice": "zh" }));
+        // What she found follows as it was, blank lines and all.
+        assert_eq!(results, found);
         // As her voice is given when she learns from talk.
         let heard = crate::name_readings::input(&[], false, "zh", &[]);
-        assert_eq!(heard["voice"], json!({ "voice": "zh" })["voice"]);
+        assert_eq!(line["voice"], heard["voice"]);
     }
 
     #[test]
