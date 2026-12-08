@@ -150,7 +150,7 @@ pub fn questions(context: &Moment, state: Option<&RigStateSummary>) -> Value {
     }
     questions.insert(
         "shift".into(),
-        control::shift_question(state, "while she says it"),
+        control::shift_question(state, context.turn_face.as_deref(), "while she says it"),
     );
     Value::Object(questions)
 }
@@ -528,7 +528,7 @@ fn asked_all(
         (
             control::standing_state(context, persona),
             if direct {
-                control::standing_combined_questions(state)
+                control::standing_combined_questions(context, state)
             } else {
                 control::standing_questions(context, state)
             },
