@@ -168,6 +168,9 @@ pub enum Part {
     SinceTheyWrote,
     /// How long ago what she answers was said, when she only now sees it.
     Late,
+    /// The reply is read aloud: names she is not sure how to say she may
+    /// ask about (`name_readings::ALOUD`).
+    Aloud,
     /// The reply is spoken on a live call.
     OnCall,
 

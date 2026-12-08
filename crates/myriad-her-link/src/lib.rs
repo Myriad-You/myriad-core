@@ -644,6 +644,61 @@ fn check_stream(t: &str, body: &Value) -> Result<(), Refusal> {
     if name == "log.refused" {
         check_refused(held)?;
     }
+    if name == "names.readings" {
+        check_readings(held)?;
+    }
+    Ok(())
+}
+
+/// The languages of her voice a reading of `names.readings` is for.
+pub const READING_LANGS: [&str; 3] = ["zh", "ja", "en"];
+const READING_WRITTEN_CHARS: usize = 24;
+const READING_CHARS: usize = 48;
+
+/// `names.readings`: each reading exactly `{written, lang, reading}`, a
+/// name and how it is said within their lengths, a language of
+/// `READING_LANGS`, at most one for each written and lang.
+fn check_readings(value: &Value) -> Result<(), Refusal> {
+    let Some(readings) = value["readings"].as_array() else {
+        return Err(refuse("bad_frame", "names.readings's readings is an array"));
+    };
+    let mut seen = std::collections::BTreeSet::new();
+    for reading in readings {
+        check_fields(
+            "names.readings's reading",
+            &fields(reading, "names.readings's reading")?,
+            &["written".to_string(), "lang".to_string(), "reading".to_string()],
+            &[],
+        )?;
+        let text = |field: &str, most: usize| {
+            reading[field]
+                .as_str()
+                .filter(|text| !text.trim().is_empty() && text.chars().count() <= most)
+        };
+        let (Some(written), Some(_)) = (
+            text("written", READING_WRITTEN_CHARS),
+            text("reading", READING_CHARS),
+        ) else {
+            return Err(refuse(
+                "bad_frame",
+                format!(
+                    "a reading's written is 1 to {READING_WRITTEN_CHARS} characters and its reading 1 to {READING_CHARS}"
+                ),
+            ));
+        };
+        let Some(lang) = reading["lang"]
+            .as_str()
+            .filter(|lang| READING_LANGS.contains(lang))
+        else {
+            return Err(refuse("bad_frame", "a reading's lang is zh, ja or en"));
+        };
+        if !seen.insert((written, lang)) {
+            return Err(refuse(
+                "bad_frame",
+                "names.readings has at most one reading for each written and lang",
+            ));
+        }
+    }
     Ok(())
 }
 

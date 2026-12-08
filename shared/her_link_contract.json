@@ -496,7 +496,21 @@
   },
   "streams": {
     "description": "Every stream.state frame (only its newest value counts) and stream.event frame (each one kept and acked) names one of these, with the version of its value or body; from now on a new thing told as it changes, or as it happens, is one of these, not a frame of its own. Only on a link where both ends listed the capability streams. Each says its version, who sends it (from: child, host or either), which audience it belongs to (for: one of callAudiences, or link when it is about the link itself and no one's talk), and its fields (fields: of value for a state, of body for an event), checked strictly like an action's when the name and version are registered here. A name or version not registered passes the core (name matches limits.idPattern, version at least 1), and an end ignores it; each name is registered at one version, so a new version of one is a new end's, which an older end ignores. The core does not check from.",
-    "state": {},
+    "state": {
+      "names.readings": {
+        "version": 1,
+        "from": "host",
+        "for": "own",
+        "fields": {
+          "required": [
+            "readings"
+          ],
+          "optional": [],
+          "enums": {}
+        },
+        "description": "How names are read aloud, as she learned it (from talk, from being corrected, or by looking it up): the host's whole list, sent after welcome and again whenever it changes, only the newest value counting, so a child holds exactly this list and drops any reading not in it. readings is an array of {written, lang, reading}: written is a name as it is written (1 to 24 characters), lang the language of her voice the reading is for (zh, ja or en), reading how that voice should say it, written so that a voice reading it plainly says it right (1 to 48 characters); one at most for each written and lang. A child reads reading in place of written only in what it sends to its own voice, never in what is shown, its subtitles or its mouth. A host whose list would not fit in a frame (limits.maxFrameBytes) does not send it and keeps the last one sent, rather than send part of it, which a child would take as the rest forgotten. Never who told her a reading or where: only the reading."
+      }
+    },
     "event": {
       "link.dropped": {
         "version": 1,

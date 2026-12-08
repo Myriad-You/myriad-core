@@ -425,7 +425,8 @@ func step(_ event: JSON) throws {
 - `streamState`：报一个会变的值的最新样子。连着才发，断线时不留。
 - `streamEvent`：报一件发生的事，可靠帧，`id` 由外壳造。没有带 `streams` 的连接时它等着，等到有了再发。
 - 等着被确认的事件最多留 256 个（连同会话自己报的 `link.dropped`）。再来一个时，最老的、还没在这条连接上发出的那个被放掉，外壳拿到 `unsent`（`t` 是 `stream.event`，`code` 是 `too_many`，`id` 是被放掉的那个；会话自己报的 `link.dropped` 被放掉时 id 以 `ld_` 开头）。256 个全都已经在这条连接上发出、只等确认时，放掉的是新来的这个；新来的要是会话自己的 `link.dropped`，这一条就不报了，也不告诉外壳。这个数的依据：契约登记的子机事件是 `link.dropped` 和 `log.refused`。`link.dropped` 一条连接上最多报 32 种，256 是八条连接都没被确认的量；它也等于一端记着的已收 id 的个数。`log.refused` 是外壳发的，一批里每个行理由一条，最多六条，整批不收时只有一条；它跟着主机发来的批走。站点在不分页的连接上不把被拒的批原样再发（没进展就不重发）；分页的连接上只关掉那一页，下一轮不带 `after` 的 `log.vector` 会再要到同样的行，外壳又报一轮，频率跟着这一端发 `log.vector` 的次数走，256 仍够。主机要是一直重发同一批，老的事件会被挤掉。以后登记了更频繁的事件，按它的频率和一次断线的时长重估。
-- 主机报来的，只有契约登记了名字和版本、而且是主机发的才交付（`stream_state`、`stream_event`）；别的放过，事件照样确认。契约今天登记的事件都是子机发的（`link.dropped`、`log.refused`），所以现在收不到什么。
+- 主机报来的，只有契约登记了名字和版本、而且是主机发的才交付（`stream_state`、`stream_event`）；别的放过，事件照样确认。契约今天登记的事件都是子机发的（`link.dropped`、`log.refused`）；主机发的值只有 `names.readings`。
+- **`names.readings`**（`stream.state`，主机发，`for: own`）：她学到的名字读法，主机的整张表，`{readings: [{written, lang, reading}]}`。主机在 welcome 之后发一次，以后每次变了再发；只有最新的值算数，所以子机拿到哪张就只留哪张，不在表里的读法当作已经忘了。核心查每一条：只有这三个字段，`written` 1 到 24 个字，`reading` 1 到 48 个字，`lang` 是 `zh`、`ja`、`en` 之一，同一个 `written` 同一个 `lang` 至多一条，不合的整帧拒收（`bad_frame`）。整张表放不进一帧（`limits.maxFrameBytes`）时，主机不发、留着上一次发的，不发半张：子机会把没发到的当成忘了。子机只在交给自己声音的文字里用 `reading` 换 `written`，屏幕上的字、字幕、口型都照原文。不带谁教的、在哪里学的。
 - `link.dropped` 是会话自己报的，外壳不能用 `streamEvent` 发它。
 
 ### 会话不读的帧：交给外壳，外壳的帧代发
