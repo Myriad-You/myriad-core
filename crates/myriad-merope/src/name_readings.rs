@@ -126,31 +126,36 @@ struct Answer {
 
 /// The readings of an answer that hold: a name and a reading with words in
 /// them, within their lengths, in a language of `LANGS`, at most
-/// `MAX_READINGS`. `None` when the answer cannot be read.
+/// `MAX_READINGS`, one for each name and language (the last given). `None`
+/// when the answer cannot be read.
 pub fn parse(raw: &str) -> Option<Vec<Heard>> {
     let answer: Answer = crate::answer::parse(raw)?;
-    Some(
-        answer
-            .readings
-            .into_iter()
-            .filter_map(|heard| {
-                let written = heard.written.trim().to_string();
-                let reading = heard.reading.trim().to_string();
-                (!written.is_empty()
-                    && !reading.is_empty()
-                    && written != reading
-                    && written.chars().count() <= MAX_WRITTEN_CHARS
-                    && reading.chars().count() <= MAX_READING_CHARS
-                    && LANGS.contains(&heard.lang.as_str()))
-                .then_some(Heard {
-                    written,
-                    reading,
-                    ..heard
-                })
+    let held: Vec<Heard> = answer
+        .readings
+        .into_iter()
+        .filter_map(|heard| {
+            let written = heard.written.trim().to_string();
+            let reading = heard.reading.trim().to_string();
+            (!written.is_empty()
+                && !reading.is_empty()
+                && written != reading
+                && written.chars().count() <= MAX_WRITTEN_CHARS
+                && reading.chars().count() <= MAX_READING_CHARS
+                && LANGS.contains(&heard.lang.as_str()))
+            .then_some(Heard {
+                written,
+                reading,
+                ..heard
             })
-            .take(MAX_READINGS)
-            .collect(),
-    )
+        })
+        .collect();
+    let mut kept: Vec<Heard> = Vec::new();
+    for heard in held {
+        kept.retain(|one| (&one.written, &one.lang) != (&heard.written, &heard.lang));
+        kept.push(heard);
+    }
+    kept.truncate(MAX_READINGS);
+    Some(kept)
 }
 
 /// The line she sees where her reply is read aloud (in the chat prompt's
@@ -186,6 +191,22 @@ mod tests {
         assert!(heard[0].corrected && heard[0].common_word);
         assert_eq!(heard[1].written, "Aoi");
         assert_eq!(heard[1].reading, "ah-oh-ee");
+    }
+
+    #[test]
+    fn a_name_given_twice_in_one_language_keeps_the_last() {
+        let raw = r#"{"readings":[
+            {"written":"葵","reading":"き","lang":"ja","corrected":false,"common_word":false},
+            {"written":"葵","reading":"あおい","lang":"ja","corrected":true,"common_word":false},
+            {"written":"葵","reading":"阿欧伊","lang":"zh","corrected":false,"common_word":false}
+        ]}"#;
+        let heard = parse(raw).unwrap();
+        assert_eq!(heard.len(), 2);
+        assert!(
+            heard
+                .iter()
+                .any(|one| one.lang == "ja" && one.reading == "あおい")
+        );
     }
 
     #[test]

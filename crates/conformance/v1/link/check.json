@@ -2551,6 +2551,141 @@
       "input": {
         "frame": {
           "ack": 0,
+          "at": 1760141100000,
+          "body": {
+            "at": 1760141100000,
+            "name": "names.readings",
+            "value": {
+              "readings": [
+                {
+                  "written": "あああああああああああああああああああああああああ",
+                  "lang": "ja",
+                  "reading": "あ"
+                }
+              ]
+            },
+            "version": 1
+          },
+          "seq": 17,
+          "t": "stream.state",
+          "v": 1
+        },
+        "roles": [
+          "host"
+        ]
+      },
+      "name": "bad_frame: a name read aloud longer than 24 characters",
+      "output": {
+        "refused": {
+          "code": "bad_frame"
+        }
+      }
+    },
+    {
+      "input": {
+        "frame": {
+          "ack": 0,
+          "at": 1760141100000,
+          "body": {
+            "at": 1760141100000,
+            "name": "names.readings",
+            "value": {
+              "readings": [
+                {
+                  "written": "Aoi",
+                  "lang": "en",
+                  "reading": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              ]
+            },
+            "version": 1
+          },
+          "seq": 17,
+          "t": "stream.state",
+          "v": 1
+        },
+        "roles": [
+          "host"
+        ]
+      },
+      "name": "bad_frame: a reading longer than 48 characters",
+      "output": {
+        "refused": {
+          "code": "bad_frame"
+        }
+      }
+    },
+    {
+      "input": {
+        "frame": {
+          "ack": 0,
+          "at": 1760141100000,
+          "body": {
+            "at": 1760141100000,
+            "name": "names.readings",
+            "value": {
+              "readings": [
+                {
+                  "written": "葵",
+                  "lang": "zh",
+                  "reading": "  "
+                }
+              ]
+            },
+            "version": 1
+          },
+          "seq": 17,
+          "t": "stream.state",
+          "v": 1
+        },
+        "roles": [
+          "host"
+        ]
+      },
+      "name": "bad_frame: a reading of only spaces",
+      "output": {
+        "refused": {
+          "code": "bad_frame"
+        }
+      }
+    },
+    {
+      "input": {
+        "frame": {
+          "ack": 0,
+          "at": 1760141100000,
+          "body": {
+            "at": 1760141100000,
+            "name": "names.readings",
+            "value": {
+              "readings": [
+                {
+                  "written": "葵",
+                  "reading": "阿欧伊"
+                }
+              ]
+            },
+            "version": 1
+          },
+          "seq": 17,
+          "t": "stream.state",
+          "v": 1
+        },
+        "roles": [
+          "host"
+        ]
+      },
+      "name": "bad_frame: a reading without its language",
+      "output": {
+        "refused": {
+          "code": "bad_frame"
+        }
+      }
+    },
+    {
+      "input": {
+        "frame": {
+          "ack": 0,
           "at": 1760140802000,
           "body": {
             "glance": {
