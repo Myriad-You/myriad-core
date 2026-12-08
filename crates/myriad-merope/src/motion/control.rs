@@ -77,11 +77,17 @@ fn is_bearing(control: &str) -> bool {
 
 /// Her face, bearing and every control this face has, `when` she is at it
 /// (saying it, or what she is doing on her own). How a new face comes over
-/// hers is asked only where there are faces to choose.
-fn ask_bearing(questions: &mut Map<String, Value>, state: Option<&RigStateSummary>, when: &str) {
+/// hers is asked only where there are faces to choose, from the one `held`
+/// this turn when there is one (`face_now`).
+fn ask_bearing(
+    questions: &mut Map<String, Value>,
+    state: Option<&RigStateSummary>,
+    held: Option<&str>,
+    when: &str,
+) {
     if let Some(question) = face_question(state, when) {
         questions.insert("face".into(), question);
-        questions.insert("shift".into(), shift_question(state, when));
+        questions.insert("shift".into(), shift_question(state, held, when));
     }
     questions.insert(
         "expression".into(),
@@ -130,7 +136,12 @@ pub(super) fn control_questions(context: &Moment, state: Option<&RigStateSummary
     questions.insert("own".into(), json!({"type": "noul",
         "instructions": "Is she showing her own feeling, rather than quoting or describing someone else's?",
         "criteria": {"true": "her own feeling, in her own words", "false": "quoting or describing someone else, or a story"}}));
-    ask_bearing(&mut questions, state, "while she says it");
+    ask_bearing(
+        &mut questions,
+        state,
+        context.turn_face.as_deref(),
+        "while she says it",
+    );
     let offered = offered_score_moves(state);
     let moves: Vec<(&str, &str)> = crate::PERFORMANCE_SCORE_MOVES
         .iter()
@@ -198,21 +209,25 @@ pub(super) fn face_question(state: Option<&RigStateSummary>, when: &str) -> Opti
 
 /// How she gets from the look she holds now to the one she takes `when`:
 /// the body carries on from where it is, at that pace and in that order.
-pub(super) fn shift_question(state: Option<&RigStateSummary>, when: &str) -> Value {
+pub(super) fn shift_question(
+    state: Option<&RigStateSummary>,
+    held: Option<&str>,
+    when: &str,
+) -> Value {
     json!({"type": "choice",
         "instructions": format!(
             "Her face now: {}. If her look changes {when}, how she gets from this one to the next.",
-            face_now(state)
+            look_means(face_now(state, held))
         ),
         "criteria": criteria(crate::PERFORMANCE_FACE_SHIFTS)})
 }
 
-fn face_now(state: Option<&RigStateSummary>) -> &'static str {
-    look_means(
-        state
-            .and_then(|state| state.face.as_deref())
-            .unwrap_or(crate::PLAIN_FACE),
-    )
+/// The look she holds now: the one this turn put on her (`held`,
+/// `Moment::turn_face`) when it has, else her face's report, which may not
+/// have caught up with it; `way::change` starts from the same.
+pub(super) fn face_now<'a>(state: Option<&'a RigStateSummary>, held: Option<&'a str>) -> &'a str {
+    held.or_else(|| state.and_then(|state| state.face.as_deref()))
+        .unwrap_or(crate::PLAIN_FACE)
 }
 
 /// What a look is, in words: a preset's meaning, else her ordinary face.
@@ -406,7 +421,12 @@ pub(super) fn next_seed(seed: &mut u32) -> u32 {
 /// where her eyes go and which there-and-back move she makes.
 pub(super) fn standing_questions(context: &Moment, state: Option<&RigStateSummary>) -> Value {
     let mut questions = Map::new();
-    ask_bearing(&mut questions, state, "while she is at it");
+    ask_bearing(
+        &mut questions,
+        state,
+        context.turn_face.as_deref(),
+        "while she is at it",
+    );
     let controls = offered_body_controls(state);
     let offered = offered_score_moves(state);
     let moves: Vec<(&str, &str)> = crate::PERFORMANCE_SCORE_MOVES
@@ -448,7 +468,7 @@ pub(super) fn standing_questions(context: &Moment, state: Option<&RigStateSummar
 /// that together become the sequence.
 pub(super) fn standing_combined_questions(state: Option<&RigStateSummary>) -> Value {
     let mut questions = Map::new();
-    ask_bearing(&mut questions, state, "while she is at it");
+    ask_bearing(&mut questions, state, None, "while she is at it");
     let controls = offered_body_controls(state);
     if controls.contains(&"gazeHorizontal") && controls.contains(&"gazeVertical") {
         questions.insert("lookLevel".into(), json!({"type": "choice",

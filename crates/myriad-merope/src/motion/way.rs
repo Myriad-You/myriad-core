@@ -7,7 +7,7 @@
 use crate::{MAX_FACES_PASSED, PLAIN_FACE, RigStateSummary};
 use serde_json::{Map, Value, json};
 
-use super::control::{is_own, look_means, offered_faces, sure, taken_face};
+use super::control::{face_now, is_own, look_means, offered_faces, sure, taken_face};
 use super::{Moment, MotionPhase};
 
 /// The change of look the answers make, from the one she holds: each a
@@ -25,11 +25,7 @@ pub fn change(
     context: &Moment,
     state: Option<&RigStateSummary>,
 ) -> Option<(String, String)> {
-    let from = context
-        .turn_face
-        .clone()
-        .or_else(|| state.and_then(|state| state.face.clone()))
-        .unwrap_or_else(|| PLAIN_FACE.into());
+    let from = face_now(state, context.turn_face.as_deref()).to_owned();
     let to = taken_face(
         answers,
         is_own(answers, context),
@@ -338,6 +334,17 @@ mod tests {
             change(&sure, &later, Some(&lagging)),
             Some(("excited".into(), "drowsy".into()))
         );
+        // The way is asked from that look too: the question names the face
+        // the turn put on her, not the lagging report.
+        let held = format!("Her face now: {}.", look_means("excited"));
+        let asked = [
+            super::super::questions::questions(&later, Some(&lagging)),
+            super::super::control::control_questions(&later, Some(&lagging)),
+        ];
+        for asked in asked {
+            let shift = asked["shift"]["instructions"].as_str().unwrap();
+            assert!(shift.starts_with(&held), "{shift}");
+        }
         // With nothing held this turn, an unsure answer is no look, as before.
         later.turn_face = None;
         assert_eq!(

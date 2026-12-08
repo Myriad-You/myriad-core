@@ -150,7 +150,7 @@ pub fn questions(context: &Moment, state: Option<&RigStateSummary>) -> Value {
     }
     questions.insert(
         "shift".into(),
-        control::shift_question(state, "while she says it"),
+        control::shift_question(state, context.turn_face.as_deref(), "while she says it"),
     );
     Value::Object(questions)
 }
