@@ -120,6 +120,26 @@ pub fn parse(raw: &str) -> Option<Cues> {
     })
 }
 
+/// How many lines she remembers for a turn: what speaking carries of her
+/// memories when their words ask for no more.
+pub const REMEMBERED: usize = 8;
+/// What she goes through when answering needs all of it.
+pub const THOROUGH: usize = 24;
+/// Not going through all of it, the lines each try brings of its own before
+/// the rest are ranked together, so each thing their words ask about has a
+/// few.
+pub const EACH_TRY: usize = 4;
+/// What a turn asking of several things goes through, at most.
+pub const SEVERAL: usize = 16;
+
+/// Room for a turn that tries several cues without going through all of it:
+/// each try brings its few, never fewer than `limit` and never past
+/// [`SEVERAL`] (nor `limit`, when that is more). One cue beside their words
+/// is the turn's `limit` as ever.
+pub fn room(tries: usize, limit: usize) -> usize {
+    (EACH_TRY * tries).clamp(limit, SEVERAL.max(limit))
+}
+
 /// Recalled lines from each try, merged: a line stands by where it came in
 /// each try that found it, so what several cues bring back comes first, as
 /// what comes to mind from more than one direction is surer; each line once,
@@ -323,6 +343,16 @@ pub fn about_her(message: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn room_is_each_try_between_limit_and_several() {
+        assert_eq!(room(1, REMEMBERED), REMEMBERED);
+        assert_eq!(room(2, REMEMBERED), REMEMBERED);
+        assert_eq!(room(3, REMEMBERED), (EACH_TRY * 3).min(SEVERAL.max(REMEMBERED)));
+        assert_eq!(room(10, REMEMBERED), SEVERAL.max(REMEMBERED));
+        // A limit past SEVERAL is kept, not cut.
+        assert_eq!(room(10, SEVERAL + 4), SEVERAL + 4);
+    }
 
     #[test]
     fn she_stops_to_recall_only_when_asked_back() {
