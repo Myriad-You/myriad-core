@@ -121,16 +121,20 @@ pub fn parse(raw: &str) -> Option<Cues> {
 }
 
 /// How many lines she remembers for a turn: what speaking carries of her
-/// memories when their words ask for no more.
-pub const REMEMBERED: usize = 8;
+/// memories when their words ask for no more. Sixteen since the site's
+/// embedding model became the resonance model: what is needed was in the
+/// first sixteen far more often than in the first eight.
+pub const REMEMBERED: usize = 16;
 /// What she goes through when answering needs all of it.
 pub const THOROUGH: usize = 24;
 /// Not going through all of it, the lines each try brings of its own before
 /// the rest are ranked together, so each thing their words ask about has a
 /// few.
 pub const EACH_TRY: usize = 4;
-/// What a turn asking of several things goes through, at most.
-pub const SEVERAL: usize = 16;
+/// What a turn asking of several things goes through, at most. With their
+/// words and at most [`MAX_CUES`] cues a turn has five tries, so it comes to
+/// twenty at most today; thirty-two only bounds it.
+pub const SEVERAL: usize = 32;
 
 /// Room for a turn that tries several cues without going through all of it:
 /// each try brings its few, never fewer than `limit` and never past
@@ -346,10 +350,12 @@ mod tests {
 
     #[test]
     fn room_is_each_try_between_limit_and_several() {
-        assert_eq!(room(1, REMEMBERED), REMEMBERED);
-        assert_eq!(room(2, REMEMBERED), REMEMBERED);
-        assert_eq!(room(3, REMEMBERED), (EACH_TRY * 3).min(SEVERAL.max(REMEMBERED)));
-        assert_eq!(room(10, REMEMBERED), SEVERAL.max(REMEMBERED));
+        // One cue beside their words: the turn's sixteen as ever.
+        assert_eq!(room(2, REMEMBERED), 16);
+        // Four cues and their words: four lines each, past sixteen.
+        assert_eq!(room(5, REMEMBERED), 20);
+        // Never past thirty-two.
+        assert_eq!(room(10, REMEMBERED), 32);
         // A limit past SEVERAL is kept, not cut.
         assert_eq!(room(10, SEVERAL + 4), SEVERAL + 4);
     }
