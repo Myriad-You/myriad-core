@@ -551,6 +551,11 @@ fn every_end_reaches_an_embedding_model_the_same_way() {
         limits["fillPieceByKind"],
         json!(meaning::FILL_PIECE_BY_KIND)
     );
+    assert_eq!(limits["fillEveryPieces"], json!(meaning::FILL_EVERY_PIECES));
+    assert_eq!(
+        limits["failedAloneInARow"],
+        json!(meaning::FAILED_ALONE_IN_A_ROW)
+    );
     assert_eq!(
         ok(
             "memory.meaning_for",

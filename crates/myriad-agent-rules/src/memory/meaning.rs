@@ -19,6 +19,17 @@ pub const FILL_BEHIND_WITHIN: Duration = Duration::from_secs(30);
 /// [`FILL_BEHIND_WITHIN`] even while chat lines are being embedded too.
 pub const FILL_PIECE_BY_KIND: usize = 32;
 
+/// Most pieces one run of the hourly upkeep goes through, giving every memory
+/// in use a vector under the model in use (what a change of model leaves to
+/// be done all at once rather than a batch behind each reply): a run ends,
+/// the next upkeep goes on.
+pub const FILL_EVERY_PIECES: usize = 400;
+/// In that upkeep, failures one at a time, none given, after which the model
+/// is taken as not answering: a piece that failed is tried a memory at a
+/// time, so one memory it cannot embed does not hold up every one after it,
+/// but a model that is down is not asked for each.
+pub const FAILED_ALONE_IN_A_ROW: usize = 3;
+
 /// What a text is to the model: what is asked, or what is kept.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {

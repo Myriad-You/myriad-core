@@ -984,7 +984,7 @@ func step(_ event: JSON) throws {
 | 调用 | 输入 → 输出 |
 | --- | --- |
 | `memory.rank_marked` | `{rows: [{id, content, concepts?, source, createdAt, accessCount, lastAccessedAt?}], query?, limit, priming?, breadth?, byMeaning?, now}` → `{chosen: [{index, broughtToMind}], nextPriming, filler}`：与站点共用的记忆回想排序（`myriad_agent_rules::memory::rank::rank_marked`）。`rows` 按最新在前传入；返回的 `index` 与 `filler` 均指向传入 `rows` 的原始下标（空白与重复正文已去重），`nextPriming` 为下一轮留在心上的记忆激活度映射 |
-| `memory.meaning_limits` | `{}` → `{askWithinSeconds, fillPerAsk, fillBehindWithinSeconds, fillPieceByKind}`：`myriad_agent_rules::memory::meaning` 的 `ASK_WITHIN`（问题的向量等多久，过了就只按字面）、`FILL_PER_ASK`（一次补多少条缺向量的记忆）、`FILL_BEHIND_WITHIN`（回复之后补的那一批等多久）、`FILL_PIECE_BY_KIND`（按问题／记忆分开问的模型一个请求几条）。各端补向量都在回复之后，回想不等记忆的向量 |
+| `memory.meaning_limits` | `{}` → `{askWithinSeconds, fillPerAsk, fillBehindWithinSeconds, fillPieceByKind, fillEveryPieces, failedAloneInARow}`：`myriad_agent_rules::memory::meaning` 的 `ASK_WITHIN`（问题的向量等多久，过了就只按字面）、`FILL_PER_ASK`（一次补多少条缺向量的记忆）、`FILL_BEHIND_WITHIN`（回复之后补的那一批等多久）、`FILL_PIECE_BY_KIND`（按问题／记忆分开问的模型一个请求几条）、`FILL_EVERY_PIECES`（每小时给全部记忆补向量时一轮最多几个请求）、`FAILED_ALONE_IN_A_ROW`（那一轮里一条一条试、连着几条都没补上就当模型没在答）。各端补向量都在回复之后，回想不等记忆的向量 |
 | `memory.meaning_for` | `{model, missing}` → `{byKind, askedAs, keptAs, piece}`：`meaning::by_kind`（`mneme-` 开头的模型，即 Mneme Embedding，按问题／记忆分开问）、`asked_as`（问题用 `<model>#q`、记忆用 `<model>#d`，别的模型都用原名；向量都记在原名下）、`piece_for`（`missing` 条缺向量的记忆一个请求送几条：按种类问的是 `FILL_PIECE_BY_KIND`，别的一次全送） |
 
 ## 屏幕上的一眼成为她的什么（`screen.*`）

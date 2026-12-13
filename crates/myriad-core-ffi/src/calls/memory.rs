@@ -393,8 +393,10 @@ pub(super) fn redact(raw: &[u8]) -> Result<Value, Failure> {
 }
 
 /// `{}` → `{askWithinSeconds, fillPerAsk, fillBehindWithinSeconds,
-/// fillPieceByKind}`: how long what is asked may take before recall goes by
-/// words, and how memories without a vector are embedded behind a reply.
+/// fillPieceByKind, fillEveryPieces, failedAloneInARow}`: how long what is
+/// asked may take before recall goes by words, how memories without a vector
+/// are embedded behind a reply, and how far one run of the upkeep that gives
+/// every memory one goes.
 pub(super) fn meaning_limits(raw: &[u8]) -> Result<Value, Failure> {
     let super::Nothing {} = input(raw)?;
     Ok(json!({
@@ -402,6 +404,8 @@ pub(super) fn meaning_limits(raw: &[u8]) -> Result<Value, Failure> {
         "fillPerAsk": meaning::FILL_PER_ASK,
         "fillBehindWithinSeconds": meaning::FILL_BEHIND_WITHIN.as_secs_f64(),
         "fillPieceByKind": meaning::FILL_PIECE_BY_KIND,
+        "fillEveryPieces": meaning::FILL_EVERY_PIECES,
+        "failedAloneInARow": meaning::FAILED_ALONE_IN_A_ROW,
     }))
 }
 
