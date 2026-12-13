@@ -409,6 +409,50 @@ pub(super) fn remembering_schema(raw: &[u8]) -> Result<Value, Failure> {
     Ok(serde_json::json!({ "schema": remembering::schema() }))
 }
 
+/// `{}` → `{remembered, thorough, eachTry, several}`: how many lines a turn
+/// remembers, going through all of it, each try's own, and a turn of
+/// several cues at most.
+pub(super) fn remembering_limits(raw: &[u8]) -> Result<Value, Failure> {
+    let Nothing {} = input(raw)?;
+    Ok(serde_json::json!({
+        "remembered": remembering::REMEMBERED,
+        "thorough": remembering::THOROUGH,
+        "eachTry": remembering::EACH_TRY,
+        "several": remembering::SEVERAL,
+    }))
+}
+
+/// `{tries: [{named, recent}], thorough, limit, brought}` → `{named,
+/// recent}`: a turn's recall over their words (the first try) and its cues,
+/// shared out (`remembering::share`).
+pub(super) fn remembering_share(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Tried {
+        named: Vec<String>,
+        recent: Vec<String>,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        tries: Vec<Tried>,
+        thorough: bool,
+        limit: usize,
+        brought: usize,
+    }
+    let req: In = input(raw)?;
+    let tries: Vec<remembering::Try> = req
+        .tries
+        .into_iter()
+        .map(|tried| remembering::Try {
+            named: tried.named,
+            recent: tried.recent,
+        })
+        .collect();
+    let shared = remembering::share(&tries, req.thorough, req.limit, req.brought);
+    Ok(serde_json::json!({ "named": shared.named, "recent": shared.recent }))
+}
+
 /// `{output}` → `{cues, thorough, lookBack, aboutYou, range?, open?}`, or
 /// `null` when the answer cannot be read.
 pub(super) fn remembering_read(raw: &[u8]) -> Result<Value, Failure> {

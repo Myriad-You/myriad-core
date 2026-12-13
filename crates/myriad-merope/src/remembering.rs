@@ -168,6 +168,122 @@ pub fn merged(tries: &[Vec<String>], limit: usize) -> Vec<String> {
         .collect()
 }
 
+/// One try's recall: the lines it names, and of them those that only fill
+/// it as recent context, named by nothing it looked for.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Try {
+    pub named: Vec<String>,
+    pub recent: Vec<String>,
+}
+
+/// What a turn trying several cues recalls: the lines, and of them those
+/// that only fill it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Shared {
+    pub named: Vec<String>,
+    pub recent: Vec<String>,
+}
+
+/// Recall for a turn that tries their words (`tries[0]`) and cues besides,
+/// shared out: `limit` lines (already `THOROUGH` when answering needs all of
+/// it), less what their words brought to mind (`brought`). Going through
+/// all of it, only what something named, merged; else each try's first
+/// [`EACH_TRY`] lines found by what they say first, in [`room`]. A line any
+/// try found by what it says is found, whatever another try only filled
+/// with it: else many cues each naming one of a kind leave every one of
+/// them only filling, and none picks the kind it is of. Moved from the site
+/// backend (`merope/remembering.rs::ranked_with`).
+pub fn share(tries: &[Try], thorough: bool, limit: usize, brought: usize) -> Shared {
+    let by_words = |tried: &Try| -> Vec<String> {
+        tried
+            .named
+            .iter()
+            .filter(|line| !tried.recent.contains(line))
+            .cloned()
+            .collect()
+    };
+    // Going through all of it, she goes through only what something names:
+    // the recent rows filling a try that named nothing do not bear on it,
+    // and would take the room of what does.
+    let mut lists: Vec<Vec<String>> = tries
+        .iter()
+        .map(|tried| {
+            if thorough {
+                by_words(tried)
+            } else {
+                tried.named.clone()
+            }
+        })
+        .collect();
+    let found: Vec<String> = tries.iter().flat_map(by_words).collect();
+    let filled: Vec<String> = tries
+        .iter()
+        .flat_map(|tried| tried.recent.clone())
+        .collect();
+    if lists.iter().all(Vec::is_empty) {
+        lists = vec![
+            tries
+                .first()
+                .map(|first| first.named.clone())
+                .unwrap_or_default(),
+        ];
+    }
+    let named = if thorough {
+        merged(&lists, limit.saturating_sub(brought).max(1))
+    } else {
+        let room = room(lists.len(), limit);
+        shared_out(
+            &lists,
+            &found,
+            EACH_TRY,
+            room.saturating_sub(brought).max(1),
+        )
+    };
+    let recent = only_filling(&named, &filled, &found);
+    Shared { named, recent }
+}
+
+/// Of `named`, what only filled a try (`filled`) and no try found by what
+/// it says (`found`).
+pub fn only_filling(named: &[String], filled: &[String], found: &[String]) -> Vec<String> {
+    named
+        .iter()
+        .filter(|line| filled.contains(line) && !found.contains(line))
+        .cloned()
+        .collect()
+}
+
+/// Of `tries`, the first `each` lines of every try that it found by what
+/// they say (`found`), as they stand merged; then the rest as merged, up to
+/// `room` in all.
+pub fn shared_out(
+    tries: &[Vec<String>],
+    found: &[String],
+    each: usize,
+    room: usize,
+) -> Vec<String> {
+    let ranked = merged(tries, usize::MAX);
+    let own: std::collections::HashSet<&String> = tries
+        .iter()
+        .flat_map(|tried| tried.iter().filter(|line| found.contains(line)).take(each))
+        .collect();
+    let mut out: Vec<String> = ranked
+        .iter()
+        .filter(|line| own.contains(line))
+        .take(room)
+        .cloned()
+        .collect();
+    for line in &ranked {
+        if out.len() >= room {
+            break;
+        }
+        if !out.contains(line) {
+            out.push(line.clone());
+        }
+    }
+    out
+}
+
 /// How much a line's place in one try matters against being found by
 /// another: first in one try stands with 7th in two.
 const FUSED_AT: f64 = 6.0;
@@ -358,6 +474,133 @@ mod tests {
         assert_eq!(room(10, REMEMBERED), 32);
         // A limit past SEVERAL is kept, not cut.
         assert_eq!(room(10, SEVERAL + 4), SEVERAL + 4);
+    }
+
+    fn lines(prefix: &str, n: usize) -> Vec<String> {
+        (0..n).map(|i| format!("{prefix}{i}")).collect()
+    }
+
+    #[test]
+    fn each_thing_asked_about_has_lines_of_its_own() {
+        // Their words and four cues, the most a turn tries: four lines each.
+        let tries = vec![
+            lines("m", 16),
+            lines("a", 16),
+            lines("b", 16),
+            lines("c", 16),
+            lines("d", 16),
+        ];
+        let found: Vec<String> = tries.concat();
+        let named = shared_out(&tries, &found, EACH_TRY, room(tries.len(), REMEMBERED));
+        assert_eq!(named.len(), 20);
+        for prefix in ["m", "a", "b", "c", "d"] {
+            assert_eq!(
+                named.iter().filter(|line| line.starts_with(prefix)).count(),
+                4,
+                "{prefix}"
+            );
+        }
+        // The same through share, every line found by what it says.
+        let shared = share(
+            &tries
+                .iter()
+                .map(|named| Try {
+                    named: named.clone(),
+                    recent: vec![],
+                })
+                .collect::<Vec<_>>(),
+            false,
+            REMEMBERED,
+            0,
+        );
+        assert_eq!(shared.named, named);
+        assert!(shared.recent.is_empty());
+    }
+
+    #[test]
+    fn one_cue_beside_their_words_is_sixteen_and_fillers_only_fill() {
+        let tries = vec![lines("m", 16), vec!["m0".into(), "x0".into(), "x1".into()]];
+        // x1 only filled its try: it has no room of its own.
+        let found: Vec<String> = lines("m", 16).into_iter().chain(["x0".into()]).collect();
+        let named = shared_out(&tries, &found, EACH_TRY, room(tries.len(), REMEMBERED));
+        assert_eq!(named.len(), 16);
+        assert_eq!(named[0], "m0");
+        assert!(named.contains(&"x0".to_string()));
+        assert!(named[..5].iter().all(|line| line != "x1"));
+        let shared = share(
+            &[
+                Try {
+                    named: lines("m", 16),
+                    recent: vec![],
+                },
+                Try {
+                    named: vec!["m0".into(), "x0".into(), "x1".into()],
+                    recent: vec!["x1".into()],
+                },
+            ],
+            false,
+            REMEMBERED,
+            0,
+        );
+        assert_eq!(shared.named, named);
+        assert_eq!(
+            shared.recent,
+            vec!["x1".to_string()]
+                .into_iter()
+                .filter(|line| named.contains(line))
+                .collect::<Vec<_>>()
+        );
+    }
+
+    /// Each cue naming one book fills with the others: a book some try
+    /// found is found, so all of them pick the kind they are of.
+    #[test]
+    fn a_line_any_try_found_is_never_only_filling() {
+        let lines = |all: &[&str]| all.iter().map(|line| line.to_string()).collect::<Vec<_>>();
+        let named = lines(&["看完了《三体》", "读完了《挪威的森林》", "养了一只猫"]);
+        let filled = lines(&["看完了《三体》", "读完了《挪威的森林》", "养了一只猫"]);
+        let found = lines(&["看完了《三体》", "读完了《挪威的森林》"]);
+        assert_eq!(
+            only_filling(&named, &filled, &found),
+            lines(&["养了一只猫"])
+        );
+    }
+
+    #[test]
+    fn going_through_all_of_it_leaves_out_what_only_filled_and_what_was_brought() {
+        let tries = [
+            Try {
+                named: vec!["a".into(), "r".into()],
+                recent: vec!["r".into()],
+            },
+            Try {
+                named: vec!["b".into(), "a".into()],
+                recent: vec![],
+            },
+        ];
+        // Only what something named, merged; a found line before one found once.
+        let shared = share(&tries, true, THOROUGH, 0);
+        assert_eq!(shared.named, ["a", "b"]);
+        assert!(shared.recent.is_empty());
+        // What their words brought to mind takes its room.
+        assert_eq!(share(&tries, true, 2, 1).named, ["a"]);
+        // Never fewer than one.
+        assert_eq!(share(&tries, true, 1, 5).named.len(), 1);
+        // Nothing named anywhere: their words' try as it came.
+        let filling = [
+            Try {
+                named: vec!["r".into()],
+                recent: vec!["r".into()],
+            },
+            Try {
+                named: vec![],
+                recent: vec![],
+            },
+        ];
+        let shared = share(&filling, true, THOROUGH, 0);
+        assert_eq!(shared.named, ["r"]);
+        assert_eq!(shared.recent, ["r"]);
+        assert_eq!(share(&[], false, REMEMBERED, 0), Shared::default());
     }
 
     #[test]

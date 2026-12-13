@@ -36,8 +36,10 @@ pub(super) const TESTED: &[&str] = &[
     "life.own_day_system",
     "pace.lazing",
     "pace.section",
+    "remembering.limits",
     "remembering.read",
     "remembering.schema",
+    "remembering.share",
     "remembering.system",
     "sharing.come_back_reason",
     "sharing.come_back_system",
@@ -442,4 +444,53 @@ fn the_sections_are_the_crates() {
         super::ok("pace.lazing", json!({}))["lazing"],
         json!(pace::LAZING)
     );
+}
+
+/// How many lines a turn remembers, and a turn of several cues shared out,
+/// as the crate does it.
+#[test]
+fn recall_of_several_cues_is_shared_out_as_the_crate_does_it() {
+    assert_eq!(
+        ok("remembering.limits", json!({})),
+        json!({
+            "remembered": remembering::REMEMBERED,
+            "thorough": remembering::THOROUGH,
+            "eachTry": remembering::EACH_TRY,
+            "several": remembering::SEVERAL,
+        })
+    );
+    let lines = |prefix: &str, n: usize| (0..n).map(|i| format!("{prefix}{i}")).collect::<Vec<_>>();
+    let tries: Vec<remembering::Try> = ["m", "a", "b", "c", "d"]
+        .iter()
+        .enumerate()
+        .map(|(i, prefix)| remembering::Try {
+            named: lines(prefix, 16),
+            recent: if i == 4 {
+                lines(prefix, 16)[8..].to_vec()
+            } else {
+                vec![]
+            },
+        })
+        .collect();
+    for (thorough, limit, brought) in [
+        (false, remembering::REMEMBERED, 0),
+        (false, remembering::REMEMBERED, 3),
+        (true, remembering::THOROUGH, 2),
+    ] {
+        let want = remembering::share(&tries, thorough, limit, brought);
+        let got = ok(
+            "remembering.share",
+            json!({
+                "tries": tries.iter().map(|tried| json!({ "named": tried.named, "recent": tried.recent })).collect::<Vec<_>>(),
+                "thorough": thorough,
+                "limit": limit,
+                "brought": brought,
+            }),
+        );
+        assert_eq!(
+            got,
+            json!({ "named": want.named, "recent": want.recent }),
+            "{thorough} {limit} {brought}"
+        );
+    }
 }

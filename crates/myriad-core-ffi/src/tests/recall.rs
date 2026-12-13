@@ -25,6 +25,8 @@ pub(super) const TESTED: &[&str] = &[
     "memory.always_known",
     "memory.base_level",
     "memory.gap_in",
+    "memory.meaning_for",
+    "memory.meaning_limits",
     "memory.of_row",
     "memory.overlap",
     "memory.rank_marked",
@@ -528,5 +530,49 @@ fn rank_marked_matches_the_crate_and_is_deterministic() {
     assert!(
         !filler_indices.contains(&4),
         "RECALLED_WHEN_NAMED source must not fill recency"
+    );
+}
+
+/// How recall reaches an embedding model, as every end reads it.
+#[test]
+fn every_end_reaches_an_embedding_model_the_same_way() {
+    use myriad_agent_rules::memory::meaning;
+    let limits = ok("memory.meaning_limits", json!({}));
+    assert_eq!(
+        limits["askWithinSeconds"],
+        json!(meaning::ASK_WITHIN.as_secs_f64())
+    );
+    assert_eq!(limits["fillPerAsk"], json!(meaning::FILL_PER_ASK));
+    assert_eq!(
+        limits["fillBehindWithinSeconds"],
+        json!(meaning::FILL_BEHIND_WITHIN.as_secs_f64())
+    );
+    assert_eq!(
+        limits["fillPieceByKind"],
+        json!(meaning::FILL_PIECE_BY_KIND)
+    );
+    assert_eq!(
+        ok(
+            "memory.meaning_for",
+            json!({ "model": "mneme-embedding-v1", "missing": 63 })
+        ),
+        json!({
+            "byKind": true,
+            "askedAs": "mneme-embedding-v1#q",
+            "keptAs": "mneme-embedding-v1#d",
+            "piece": 32,
+        })
+    );
+    assert_eq!(
+        ok(
+            "memory.meaning_for",
+            json!({ "model": "text-embedding-3-small", "missing": 63 })
+        ),
+        json!({
+            "byKind": false,
+            "askedAs": "text-embedding-3-small",
+            "keptAs": "text-embedding-3-small",
+            "piece": 63,
+        })
     );
 }

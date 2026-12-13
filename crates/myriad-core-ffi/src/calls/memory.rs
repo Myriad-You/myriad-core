@@ -11,7 +11,7 @@ use myriad_agent_rules::{
     memory::{
         association,
         audience::{self, Audience},
-        lexical, rank, recall, strength,
+        lexical, meaning, rank, recall, strength,
     },
 };
 use myriad_merope::diary;
@@ -390,4 +390,36 @@ pub(super) fn redact(raw: &[u8]) -> Result<Value, Failure> {
     }
     let req: In = input(raw)?;
     Ok(text(Some(diary::redact_event_text(&req.text))))
+}
+
+/// `{}` → `{askWithinSeconds, fillPerAsk, fillBehindWithinSeconds,
+/// fillPieceByKind}`: how long what is asked may take before recall goes by
+/// words, and how memories without a vector are embedded behind a reply.
+pub(super) fn meaning_limits(raw: &[u8]) -> Result<Value, Failure> {
+    let super::Nothing {} = input(raw)?;
+    Ok(json!({
+        "askWithinSeconds": meaning::ASK_WITHIN.as_secs_f64(),
+        "fillPerAsk": meaning::FILL_PER_ASK,
+        "fillBehindWithinSeconds": meaning::FILL_BEHIND_WITHIN.as_secs_f64(),
+        "fillPieceByKind": meaning::FILL_PIECE_BY_KIND,
+    }))
+}
+
+/// `{model, missing}` → `{byKind, askedAs, keptAs, piece}`: whether `model`
+/// is asked by kind of text, the names a question and a memory go under,
+/// and how many of `missing` memories go in one request.
+pub(super) fn meaning_for(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        model: String,
+        missing: usize,
+    }
+    let req: In = input(raw)?;
+    Ok(json!({
+        "byKind": meaning::by_kind(&req.model),
+        "askedAs": meaning::asked_as(&req.model, meaning::Kind::Asked),
+        "keptAs": meaning::asked_as(&req.model, meaning::Kind::Kept),
+        "piece": meaning::piece_for(&req.model, req.missing),
+    }))
 }
