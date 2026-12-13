@@ -410,11 +410,13 @@ pub(super) fn remembering_schema(raw: &[u8]) -> Result<Value, Failure> {
 }
 
 /// `{}` → `{remembered, thorough, eachTry, several, lookBack,
-/// lookBackThorough, thinkWithinSeconds, opensAfterSeconds}`: how many lines
+/// lookBackThorough, thinkWithinSeconds, opensAfterSeconds,
+/// dayPickWithinSeconds, dayWriteWithinSeconds}`: how many lines
 /// a turn remembers, going through all of it, each try's own, and a turn of
 /// several cues at most; how many messages scrolling back reads, and going
 /// through all of it; how long the recall judgment is waited for; after how
-/// long away a talk opens anew.
+/// long away a talk opens anew; how long picking days to turn back to and
+/// writing what a day was may take (`chat_days`).
 pub(super) fn remembering_limits(raw: &[u8]) -> Result<Value, Failure> {
     let Nothing {} = input(raw)?;
     Ok(serde_json::json!({
@@ -426,6 +428,8 @@ pub(super) fn remembering_limits(raw: &[u8]) -> Result<Value, Failure> {
         "lookBackThorough": remembering::LOOK_BACK_THOROUGH,
         "thinkWithinSeconds": remembering::THINK_WITHIN.as_secs_f64(),
         "opensAfterSeconds": remembering::OPENS_AFTER.as_secs_f64(),
+        "dayPickWithinSeconds": myriad_merope::chat_days::PICK_WITHIN.as_secs_f64(),
+        "dayWriteWithinSeconds": myriad_merope::chat_days::WRITE_WITHIN.as_secs_f64(),
     }))
 }
 

@@ -21,7 +21,9 @@ pub fn clean(cues: &[String]) -> Vec<String> {
             .join(" ")
             .chars()
             .take(CHARS)
-            .collect();
+            .collect::<String>()
+            .trim_end()
+            .to_string();
         if !cue.is_empty() && !kept.contains(&cue) {
             kept.push(cue);
         }
@@ -128,6 +130,11 @@ mod tests {
         assert_eq!(kept[0], "有人问 周末 去哪玩时");
         assert_eq!(kept[1].chars().count(), CHARS);
         assert_eq!(kept[2], "第四条");
+        // Cut where a space falls, it is not kept: what is kept reads back the same.
+        let cut = vec![format!("{} 之后", "字".repeat(CHARS - 1))];
+        assert_eq!(clean(&cut), vec!["字".repeat(CHARS - 1)]);
+        assert_eq!(clean(&clean(&cues)), kept);
+        assert_eq!(clean(&clean(&cut)), clean(&cut));
         assert_eq!(as_read("养了一只猫", &[]), "养了一只猫");
         assert_eq!(
             as_read(

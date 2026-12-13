@@ -603,10 +603,16 @@ fn standing_out_matches_the_crate() {
     let crate_side: std::collections::BTreeMap<String, f64> =
         rank::standing_out(&closeness).into_iter().collect();
     assert_eq!(crate_side.keys().collect::<Vec<_>>(), vec!["m3"]);
+    // The same numbers, summed in whatever order each map is gone over: equal to the last bit or so.
+    let got = ok("memory.standing_out", json!({ "closeness": closeness }));
+    let got = got["standing"].as_object().unwrap();
     assert_eq!(
-        ok("memory.standing_out", json!({ "closeness": closeness })),
-        json!({ "standing": crate_side })
+        got.keys().collect::<Vec<_>>(),
+        crate_side.keys().collect::<Vec<_>>()
     );
+    for (id, z) in &crate_side {
+        assert!((got[id].as_f64().unwrap() - z).abs() < 1e-12, "{id}");
+    }
     // Fewer than `AT_LEAST`: nothing stands out.
     assert_eq!(
         ok(
