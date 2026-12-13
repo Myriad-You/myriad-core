@@ -23,6 +23,7 @@ pub(super) const TESTED: &[&str] = &[
     "diary.redact",
     "diary.should_write_chat",
     "memory.always_known",
+    "memory.as_read",
     "memory.base_level",
     "memory.gap_in",
     "memory.meaning_for",
@@ -613,5 +614,21 @@ fn standing_out_matches_the_crate() {
             json!({ "closeness": { "a": 0.9, "b": 0.1 } })
         ),
         json!({ "standing": {} })
+    );
+}
+
+#[test]
+fn a_memory_is_read_with_its_cues_as_the_crate_reads_it() {
+    let cues = vec![
+        "说到宠物".to_string(),
+        " 说到宠物 ".to_string(),
+        "问起家里".to_string(),
+    ];
+    assert_eq!(
+        ok(
+            "memory.as_read",
+            json!({ "rows": [{ "content": "养了一只猫", "cues": cues }, { "content": "怕打雷" }] })
+        ),
+        json!({ "texts": [myriad_merope::cues::as_read("养了一只猫", &cues), "怕打雷"] })
     );
 }

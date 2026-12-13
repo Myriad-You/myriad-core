@@ -7,6 +7,40 @@ use serde_json::{Value, json};
 pub const SCHEMA_NAME: &str = "merope_memory_cues";
 /// Facts asked about at once.
 pub const AT_ONCE: usize = 20;
+/// Most cues kept for one memory, and how long each may be.
+pub const KEPT: usize = 3;
+pub const CHARS: usize = 60;
+
+/// Cues as kept: each on one line, short, each once, at most [`KEPT`].
+pub fn clean(cues: &[String]) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::new();
+    for cue in cues {
+        let cue: String = cue
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .chars()
+            .take(CHARS)
+            .collect();
+        if !cue.is_empty() && !kept.contains(&cue) {
+            kept.push(cue);
+        }
+    }
+    kept.truncate(KEPT);
+    kept
+}
+
+/// A memory as recall reads it, by words and by meaning (and what is
+/// embedded for it): what it says, then when it would come to mind, one cue a
+/// line. What recall gives back is still only what it says.
+pub fn as_read(content: &str, cues: &[String]) -> String {
+    let cues = clean(cues);
+    if cues.is_empty() {
+        content.to_string()
+    } else {
+        format!("{content}\n{}", cues.join("\n"))
+    }
+}
 
 pub fn system() -> &'static str {
     "facts is what you know of someone, one per index. For each, whenFor lists 1-3 moments it would be worth remembering: what someone might say or ask that it answers or bears on, a few words each, in the language of the fact (有人问周末去哪玩时); not a restatement of the fact. They only help it come to mind later. \
@@ -74,6 +108,35 @@ pub fn parse(raw: &str, asked: usize) -> Option<Vec<(usize, Vec<String>)>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cues_are_kept_short_once_and_few_and_read_after_what_it_says() {
+        let long = "长".repeat(80);
+        let cues: Vec<String> = [
+            "  有人问 周末\n去哪玩时 ",
+            "有人问 周末 去哪玩时",
+            "",
+            &long,
+            "第四条",
+            "第五条",
+        ]
+        .iter()
+        .map(|cue| cue.to_string())
+        .collect();
+        let kept = clean(&cues);
+        assert_eq!(kept.len(), KEPT);
+        assert_eq!(kept[0], "有人问 周末 去哪玩时");
+        assert_eq!(kept[1].chars().count(), CHARS);
+        assert_eq!(kept[2], "第四条");
+        assert_eq!(as_read("养了一只猫", &[]), "养了一只猫");
+        assert_eq!(
+            as_read(
+                "养了一只猫",
+                &["说到宠物".into(), "说到宠物".into(), "问起家里".into()]
+            ),
+            "养了一只猫\n说到宠物\n问起家里"
+        );
+    }
 
     #[test]
     fn each_fact_gets_its_moments_by_index() {

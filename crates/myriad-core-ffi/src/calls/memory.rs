@@ -376,6 +376,31 @@ pub(super) fn standing_out(raw: &[u8]) -> Result<Value, Failure> {
     Ok(json!({ "standing": standing }))
 }
 
+/// `{rows: [{content, cues}]}` → `{texts}`: each memory as recall reads it,
+/// what it says and then when it would come to mind (`cues::as_read`), in
+/// order.
+pub(super) fn as_read(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Read {
+        content: String,
+        #[serde(default)]
+        cues: Vec<String>,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        rows: Vec<Read>,
+    }
+    let req: In = input(raw)?;
+    let texts: Vec<String> = req
+        .rows
+        .iter()
+        .map(|row| myriad_merope::cues::as_read(&row.content, &row.cues))
+        .collect();
+    Ok(json!({ "texts": texts }))
+}
+
 pub(super) fn should_write_chat_diary(raw: &[u8]) -> Result<Value, Failure> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
