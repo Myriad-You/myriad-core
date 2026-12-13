@@ -457,6 +457,10 @@ fn recall_of_several_cues_is_shared_out_as_the_crate_does_it() {
             "thorough": remembering::THOROUGH,
             "eachTry": remembering::EACH_TRY,
             "several": remembering::SEVERAL,
+            "lookBack": 3,
+            "lookBackThorough": 8,
+            "thinkWithinSeconds": 6.0,
+            "opensAfterSeconds": 10800.0,
         })
     );
     let lines = |prefix: &str, n: usize| (0..n).map(|i| format!("{prefix}{i}")).collect::<Vec<_>>();

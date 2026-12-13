@@ -359,6 +359,23 @@ pub(super) fn rank_marked(raw: &[u8]) -> Result<Value, Failure> {
     }))
 }
 
+/// `{closeness: {id: f64}}` → `{standing: {id: f64}}`: how far each memory
+/// stands out by meaning from the rest, only those that do
+/// (`rank::standing_out`, `AT_LEAST`, `STANDS_OUT`).
+pub(super) fn standing_out(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        closeness: HashMap<String, f64>,
+    }
+    let req: In = input(raw)?;
+    if req.closeness.values().any(|value| !value.is_finite()) {
+        return Err(Failure::BadInput("non-finite closeness".into()));
+    }
+    let standing: BTreeMap<String, f64> = rank::standing_out(&req.closeness).into_iter().collect();
+    Ok(json!({ "standing": standing }))
+}
+
 pub(super) fn should_write_chat_diary(raw: &[u8]) -> Result<Value, Failure> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -393,10 +410,11 @@ pub(super) fn redact(raw: &[u8]) -> Result<Value, Failure> {
 }
 
 /// `{}` → `{askWithinSeconds, fillPerAsk, fillBehindWithinSeconds,
-/// fillPieceByKind, fillEveryPieces, failedAloneInARow}`: how long what is
-/// asked may take before recall goes by words, how memories without a vector
-/// are embedded behind a reply, and how far one run of the upkeep that gives
-/// every memory one goes.
+/// fillPieceByKind, fillEveryPieces, failedAloneInARow, atLeast, standsOut}`:
+/// how long what is asked may take before recall goes by words, how memories
+/// without a vector are embedded behind a reply, how far one run of the
+/// upkeep that gives every memory one goes, and how many memories and how far
+/// out one must be before any stands out by meaning.
 pub(super) fn meaning_limits(raw: &[u8]) -> Result<Value, Failure> {
     let super::Nothing {} = input(raw)?;
     Ok(json!({
@@ -406,6 +424,8 @@ pub(super) fn meaning_limits(raw: &[u8]) -> Result<Value, Failure> {
         "fillPieceByKind": meaning::FILL_PIECE_BY_KIND,
         "fillEveryPieces": meaning::FILL_EVERY_PIECES,
         "failedAloneInARow": meaning::FAILED_ALONE_IN_A_ROW,
+        "atLeast": rank::AT_LEAST,
+        "standsOut": rank::STANDS_OUT,
     }))
 }
 

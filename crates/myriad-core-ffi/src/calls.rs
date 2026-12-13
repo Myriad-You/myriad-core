@@ -229,6 +229,7 @@ const CALLS: &[(&str, Call)] = &[
     ("memory.readiness", memory::readiness),
     ("memory.score_all", memory::score_all),
     ("memory.spread", memory::spread),
+    ("memory.standing_out", memory::standing_out),
     ("memory.wander", memory::wander),
     ("meta.version", version),
     ("motion.asked", motion::asked),

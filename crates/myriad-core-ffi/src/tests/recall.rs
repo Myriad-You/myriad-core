@@ -33,6 +33,7 @@ pub(super) const TESTED: &[&str] = &[
     "memory.readiness",
     "memory.score_all",
     "memory.spread",
+    "memory.standing_out",
     "timing.asleep_at",
     "timing.her_date_at",
     "timing.her_day_at",
@@ -556,6 +557,8 @@ fn every_end_reaches_an_embedding_model_the_same_way() {
         limits["failedAloneInARow"],
         json!(meaning::FAILED_ALONE_IN_A_ROW)
     );
+    assert_eq!(limits["atLeast"], json!(rank::AT_LEAST));
+    assert_eq!(limits["standsOut"], json!(rank::STANDS_OUT));
     assert_eq!(
         ok(
             "memory.meaning_for",
@@ -579,5 +582,36 @@ fn every_end_reaches_an_embedding_model_the_same_way() {
             "keptAs": "text-embedding-3-small",
             "piece": 63,
         })
+    );
+}
+
+#[test]
+fn standing_out_matches_the_crate() {
+    let closeness: std::collections::HashMap<String, f64> = (0..10)
+        .map(|i| {
+            (
+                format!("m{i}"),
+                if i == 3 {
+                    0.9
+                } else {
+                    0.1 + f64::from(i) * 0.01
+                },
+            )
+        })
+        .collect();
+    let crate_side: std::collections::BTreeMap<String, f64> =
+        rank::standing_out(&closeness).into_iter().collect();
+    assert_eq!(crate_side.keys().collect::<Vec<_>>(), vec!["m3"]);
+    assert_eq!(
+        ok("memory.standing_out", json!({ "closeness": closeness })),
+        json!({ "standing": crate_side })
+    );
+    // Fewer than `AT_LEAST`: nothing stands out.
+    assert_eq!(
+        ok(
+            "memory.standing_out",
+            json!({ "closeness": { "a": 0.9, "b": 0.1 } })
+        ),
+        json!({ "standing": {} })
     );
 }

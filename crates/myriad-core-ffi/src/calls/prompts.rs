@@ -409,9 +409,12 @@ pub(super) fn remembering_schema(raw: &[u8]) -> Result<Value, Failure> {
     Ok(serde_json::json!({ "schema": remembering::schema() }))
 }
 
-/// `{}` → `{remembered, thorough, eachTry, several}`: how many lines a turn
-/// remembers, going through all of it, each try's own, and a turn of
-/// several cues at most.
+/// `{}` → `{remembered, thorough, eachTry, several, lookBack,
+/// lookBackThorough, thinkWithinSeconds, opensAfterSeconds}`: how many lines
+/// a turn remembers, going through all of it, each try's own, and a turn of
+/// several cues at most; how many messages scrolling back reads, and going
+/// through all of it; how long the recall judgment is waited for; after how
+/// long away a talk opens anew.
 pub(super) fn remembering_limits(raw: &[u8]) -> Result<Value, Failure> {
     let Nothing {} = input(raw)?;
     Ok(serde_json::json!({
@@ -419,6 +422,10 @@ pub(super) fn remembering_limits(raw: &[u8]) -> Result<Value, Failure> {
         "thorough": remembering::THOROUGH,
         "eachTry": remembering::EACH_TRY,
         "several": remembering::SEVERAL,
+        "lookBack": remembering::LOOK_BACK,
+        "lookBackThorough": remembering::LOOK_BACK_THOROUGH,
+        "thinkWithinSeconds": remembering::THINK_WITHIN.as_secs_f64(),
+        "opensAfterSeconds": remembering::OPENS_AFTER.as_secs_f64(),
     }))
 }
 

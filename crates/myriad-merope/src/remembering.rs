@@ -135,6 +135,16 @@ pub const EACH_TRY: usize = 4;
 /// words and at most [`MAX_CUES`] cues a turn has five tries, so it comes to
 /// twenty at most today; thirty-two only bounds it.
 pub const SEVERAL: usize = 32;
+/// Messages she reads when scrolling back: for a detail, and when answering
+/// needs all of it (the amounts and names memory may have lost are there).
+pub const LOOK_BACK: usize = 3;
+pub const LOOK_BACK_THOROUGH: usize = 8;
+/// Past this she answers from what their words alone brought back. Only
+/// words that reach back to something before wait for it at all.
+pub const THINK_WITHIN: std::time::Duration = std::time::Duration::from_secs(6);
+/// Coming back after this long, they start talking anew: what each has been
+/// up to comes to mind, as it does when friends meet again.
+pub const OPENS_AFTER: std::time::Duration = std::time::Duration::from_secs(3 * 3600);
 
 /// Room for a turn that tries several cues without going through all of it:
 /// each try brings its few, never fewer than `limit` and never past
