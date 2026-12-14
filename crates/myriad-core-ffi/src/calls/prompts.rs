@@ -129,6 +129,12 @@ pub(super) fn wants_system(raw: &[u8]) -> Result<Value, Failure> {
     soul(raw, wants::system)
 }
 
+/// `{}` → `{name, schema}`: what the night's look at her wants answers in.
+pub(super) fn wants_schema(raw: &[u8]) -> Result<Value, Failure> {
+    let Nothing {} = input(raw)?;
+    Ok(json!({ "name": wants::SCHEMA_NAME, "schema": wants::schema() }))
+}
+
 /// A want as kept: `reach` is `on_your_own`, `with_others` or `beyond_you`;
 /// `since` and each note's time in Unix microseconds, notes oldest first.
 #[derive(Deserialize)]
@@ -220,6 +226,12 @@ pub(super) fn inner_due(raw: &[u8]) -> Result<Value, Failure> {
 
 pub(super) fn inner_system_for_group(raw: &[u8]) -> Result<Value, Failure> {
     soul(raw, inner::system_for_group)
+}
+
+/// `{}` → `{name, schema}`: what `inner.system_for_group` answers in.
+pub(super) fn inner_schema_for_group(raw: &[u8]) -> Result<Value, Failure> {
+    let Nothing {} = input(raw)?;
+    Ok(json!({ "name": inner::SCHEMA_NAME, "schema": inner::schema_for_group() }))
 }
 
 pub(super) fn doing_choice_system(raw: &[u8]) -> Result<Value, Failure> {
@@ -399,6 +411,15 @@ pub(super) fn remember_already_system(raw: &[u8]) -> Result<Value, Failure> {
     plain(raw, chat_remember::already_system())
 }
 
+/// `{}` → `{name, schema}`: what `chat_remember.already_system` answers in.
+pub(super) fn remember_already_schema(raw: &[u8]) -> Result<Value, Failure> {
+    let Nothing {} = input(raw)?;
+    Ok(json!({
+        "name": chat_remember::ALREADY_SCHEMA_NAME,
+        "schema": chat_remember::already_schema(),
+    }))
+}
+
 pub(super) fn remembering_system(raw: &[u8]) -> Result<Value, Failure> {
     plain(raw, remembering::system())
 }
@@ -500,6 +521,18 @@ pub(super) fn chat_days_day_system(raw: &[u8]) -> Result<Value, Failure> {
 
 pub(super) fn chat_days_pick_system(raw: &[u8]) -> Result<Value, Failure> {
     plain(raw, chat_days::pick_system())
+}
+
+/// `{}` → `{name, schema}`: what `chat_days.day_system` answers in.
+pub(super) fn chat_days_day_schema(raw: &[u8]) -> Result<Value, Failure> {
+    let Nothing {} = input(raw)?;
+    Ok(json!({ "name": chat_days::DAY_SCHEMA_NAME, "schema": chat_days::day_schema() }))
+}
+
+/// `{}` → `{name, schema}`: what `chat_days.pick_system` answers in.
+pub(super) fn chat_days_pick_schema(raw: &[u8]) -> Result<Value, Failure> {
+    let Nothing {} = input(raw)?;
+    Ok(json!({ "name": chat_days::PICK_SCHEMA_NAME, "schema": chat_days::pick_schema() }))
 }
 
 pub(super) fn heard_system(raw: &[u8]) -> Result<Value, Failure> {

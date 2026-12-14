@@ -12,8 +12,11 @@ use super::{micros, ok, text};
 
 pub(super) const TESTED: &[&str] = &[
     "chat.reply_instruction",
+    "chat_days.day_schema",
     "chat_days.day_system",
+    "chat_days.pick_schema",
     "chat_days.pick_system",
+    "chat_remember.already_schema",
     "chat_remember.already_system",
     "chat_remember.extract_schema",
     "chat_remember.extract_system",
@@ -29,6 +32,7 @@ pub(super) const TESTED: &[&str] = &[
     "heard.system",
     "inner.due",
     "inner.schema_for",
+    "inner.schema_for_group",
     "inner.system",
     "inner.system_for",
     "inner.system_for_group",
@@ -52,6 +56,7 @@ pub(super) const TESTED: &[&str] = &[
     "speaking.share_links_section",
     "speaking.share_section",
     "views.system",
+    "wants.schema",
     "wants.section",
     "wants.system",
 ];
@@ -83,6 +88,39 @@ fn the_texts_without_input_are_the_crates() {
         ("remembering.system", remembering::system()),
     ] {
         assert_eq!(text(name, json!({})), some(expected), "{name}");
+    }
+}
+
+/// The shapes the answers come in, with their names: the crate's own.
+#[test]
+fn the_answer_shapes_are_the_crates() {
+    for (name, want) in [
+        (
+            "wants.schema",
+            json!({ "name": wants::SCHEMA_NAME, "schema": wants::schema() }),
+        ),
+        (
+            "inner.schema_for_group",
+            json!({ "name": inner::SCHEMA_NAME, "schema": inner::schema_for_group() }),
+        ),
+        (
+            "chat_remember.already_schema",
+            json!({ "name": chat_remember::ALREADY_SCHEMA_NAME, "schema": chat_remember::already_schema() }),
+        ),
+        (
+            "chat_days.day_schema",
+            json!({ "name": chat_days::DAY_SCHEMA_NAME, "schema": chat_days::day_schema() }),
+        ),
+        (
+            "chat_days.pick_schema",
+            json!({ "name": chat_days::PICK_SCHEMA_NAME, "schema": chat_days::pick_schema() }),
+        ),
+    ] {
+        let got = ok(name, json!({}));
+        if std::env::var_os("PRINT_SHAPES").is_some() {
+            println!("SHAPE {name} {got}");
+        }
+        assert_eq!(got, want, "{name}");
     }
 }
 
