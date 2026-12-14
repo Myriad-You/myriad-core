@@ -40,6 +40,8 @@ mod own;
 mod partner;
 mod prompts;
 mod reach;
+mod recall;
+mod remembering;
 mod reminder;
 mod screen;
 mod self_state;
@@ -238,6 +240,7 @@ const CALLS: &[(&str, Call)] = &[
     ("memory.always_known", memory::always_known),
     ("memory.as_read", memory::as_read),
     ("memory.base_level", memory::base_level),
+    ("memory.cosine", recall::cosine),
     ("memory.gap_in", memory::gap_in),
     ("memory.meaning_for", memory::meaning_for),
     ("memory.meaning_limits", memory::meaning_limits),
@@ -377,7 +380,16 @@ const CALLS: &[(&str, Call)] = &[
     ("reach.texts", reach::texts),
     ("reach.writing_first", reach::writing_first),
     ("reach.wrote_before", reach::wrote_before),
+    ("remembering.about_her", remembering::about_her),
+    ("remembering.excerpt", remembering::excerpt),
     ("remembering.limits", prompts::remembering_limits),
+    (
+        "remembering.looked_back_section",
+        remembering::looked_back_section,
+    ),
+    ("remembering.overlap", remembering::overlap),
+    ("remembering.pieces", remembering::pieces),
+    ("remembering.reaches_back", remembering::reaches_back),
     ("remembering.read", prompts::remembering_read),
     ("remembering.schema", prompts::remembering_schema),
     ("remembering.share", prompts::remembering_share),
