@@ -1,0 +1,25 @@
+[package]
+name = "myriad-memory"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "What she keeps, written once: what one memory is, the table of where memories come from, the order of keeping a talk, what one turn brings to mind, what forgetting takes with it."
+authors = ["Myriad Contributors"]
+license = "AGPL-3.0-only"
+
+# Pure: no I/O, no clock, no randomness. Ids and times come from the caller.
+# The site links it directly and the shared core (`myriad-core-ffi`) links it
+# for every other platform, so the server and every computer keep, recall and
+# forget by the same rules.
+#
+# It sits above the crates that hold the rules it orders (`myriad-merope`,
+# `myriad-agent-rules`, `myriad-nodes`, `myriad-persona-log`) and below
+# `myriad-core-ffi`. A module is moved here from the site unchanged, then the
+# site and the computers read this one copy.
+[dependencies]
+myriad-agent-rules = { path = "../myriad-agent-rules" }
+myriad-merope = { path = "../myriad-merope" }
+myriad-nodes = { path = "../myriad-nodes" }
+myriad-persona-log = { path = "../myriad-persona-log" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
