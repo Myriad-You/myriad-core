@@ -64,6 +64,7 @@ mod rig_spatial;
 mod rig_state;
 pub mod seeing;
 pub mod screen;
+pub mod self_state;
 pub mod self_story;
 pub mod settle_raw;
 pub mod serial;

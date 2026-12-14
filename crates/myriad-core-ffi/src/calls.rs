@@ -42,6 +42,7 @@ mod prompts;
 mod reach;
 mod reminder;
 mod screen;
+mod self_state;
 mod serial;
 mod soup;
 mod speaking;
@@ -368,6 +369,8 @@ const CALLS: &[(&str, Call)] = &[
     ("screen.fact", screen::fact),
     ("screen.notes", screen::notes),
     ("screen.unquoted", screen::unquoted),
+    ("self_state.derive", self_state::derive),
+    ("self_state.readings", self_state::readings),
     ("self_story.ask", voice::self_story_ask),
     ("self_story.checked", voice::self_story_checked),
     ("sending.goes_out", voice::goes_out),
