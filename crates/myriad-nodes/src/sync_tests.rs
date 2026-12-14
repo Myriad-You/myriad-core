@@ -41,6 +41,10 @@ const NOW: i64 = (T as i64 + 100_000) * 1000;
 #[path = "page_tests.rs"]
 mod page_tests;
 
+/// A payload with a field a later core added, on this one.
+#[path = "later_field_tests.rs"]
+mod later_field_tests;
+
 fn object(audience: &str, key: &str) -> String {
     format!("node:{}", node_id(audience, key).unwrap())
 }

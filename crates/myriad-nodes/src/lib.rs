@@ -70,8 +70,9 @@
 //! of the partner's messages. In a private audience `partner` is its one
 //! person, whoever that is on the host.
 //!
-//! Not here yet: wakes beyond what a blocker's change brings, objections,
-//! and forgetting a single span.
+//! Not here yet: wakes beyond what a blocker's change brings, and
+//! objections. (Forgetting a single span is here: a forget of its row,
+//! `row:<id>`, see [`fold`].)
 //!
 //! Pure: nothing here reads a clock, a file, the network, a key or a random
 //! source. Row ids and minted keys come from the caller; times are the rows'
