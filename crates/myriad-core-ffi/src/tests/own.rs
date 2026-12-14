@@ -28,6 +28,10 @@ pub(super) const TESTED: &[&str] = &[
     "threads.section",
     "timing.day_at",
     "timing.sleep",
+    "views.limits",
+    "views.material",
+    "views.plan",
+    "views.schema",
     "views.where_from",
 ];
 
@@ -405,4 +409,92 @@ fn where_experiences_came_from_matches_the_crate() {
             "apart": { "works": 2, "makers": 2, "sites": 2 },
         })
     );
+}
+
+/// Her going-over, decided: what it is given, when it is worth asking, and
+/// what she does with its answer are the crate's own.
+#[test]
+fn the_going_over_is_the_crates_own() {
+    assert_eq!(
+        ok("views.schema", json!({})),
+        json!({ "name": views::SCHEMA_NAME, "schema": views::schema() })
+    );
+    assert_eq!(
+        ok("views.limits", json!({})),
+        json!({
+            "windowRows": 600, "experiences": 60, "held": 300, "heldInPrompt": 60,
+            "maxChanges": 6, "grewFrom": 3, "triesANight": 3, "callWithinSeconds": 60,
+            "lookBackSeconds": 14 * 86400, "viewFadesAfterSeconds": 60 * 86400,
+            "fadeAfterSeconds": 30 * 86400, "purgeAfterSeconds": 90 * 86400,
+        })
+    );
+    let song = |id: &str| {
+        json!({
+            "key": id,
+            "thing": {"kind": "song", "id": id, "source": "netease", "name": id, "artist": "周杰伦", "album": "", "cover": "", "durationMs": 1},
+        })
+        .to_string()
+    };
+    let ago = |minutes: i64| now() - Duration::minutes(minutes);
+    let experiences: Vec<views::Experience> = (0..3)
+        .map(|index| views::Experience {
+            id: format!("e{index}"),
+            at: ago(10 + index),
+            stayed: format!("stayed {index}"),
+            evidence: Some(song(&format!("s{index}"))),
+            concepts: vec![myriad_agent_rules::Concept {
+                name: format!("c{index}"),
+                aliases: vec!["a".into()],
+            }],
+            line: (index != 1).then(|| format!("listening to s{index}")),
+        })
+        .collect();
+    let held = vec![
+        views::HeldView {
+            id: "v1".into(),
+            at: ago(60),
+            content: "他的歌很暖".into(),
+            evidence: Some(json!({ "about": "周杰伦" }).to_string()),
+        },
+        views::HeldView {
+            id: "v2".into(),
+            at: ago(70),
+            content: "no about".into(),
+            evidence: None,
+        },
+    ];
+    let rows = json!({
+        "now": micros(now()),
+        "experiences": experiences.iter().map(|row| json!({
+            "id": row.id, "at": micros(row.at), "stayed": row.stayed,
+            "evidence": row.evidence, "concepts": row.concepts, "line": row.line,
+        })).collect::<Vec<_>>(),
+        "held": held.iter().map(|row| json!({
+            "id": row.id, "at": micros(row.at), "content": row.content, "evidence": row.evidence,
+        })).collect::<Vec<_>>(),
+    });
+    let material = views::material(now(), &experiences, &held);
+    assert!(material.go_over);
+    assert_eq!(ok("views.material", rows.clone()), json!(material));
+    let answer = json!({
+        "views": [{ "about": "周杰伦", "view": "他的歌其实很冷", "changed": true, "from": [0, 2] }],
+        "borneOut": [{ "i": 0, "from": [1] }],
+    })
+    .to_string();
+    let mut asked = rows.clone();
+    asked["answer"] = json!(answer);
+    let plan = views::plan(
+        &material,
+        &experiences,
+        &held,
+        &views::parse(&answer).unwrap(),
+    );
+    assert_eq!(plan.refresh, vec!["v1".to_string()]);
+    assert_eq!(
+        plan.views[0].replaces,
+        Some(views::Replaces::Held("v1".into()))
+    );
+    assert_eq!(ok("views.plan", asked.clone()), json!(plan));
+    asked["answer"] = json!("{\"views\": [{\"about\": \"x\"}]}");
+    assert_eq!(ok("views.plan", asked), json!(null));
 }

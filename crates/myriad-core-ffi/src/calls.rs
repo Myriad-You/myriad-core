@@ -49,6 +49,7 @@ mod speech;
 mod style;
 mod sync;
 mod timing;
+mod views;
 mod visual;
 mod vitals;
 mod voice;
@@ -511,6 +512,10 @@ const CALLS: &[(&str, Call)] = &[
     ("timing.typing", chat_app::typing),
     ("timing.until_read", voice::until_read),
     ("timing.where_she_is", voice::where_she_is),
+    ("views.limits", views::limits),
+    ("views.material", views::material),
+    ("views.plan", views::plan),
+    ("views.schema", views::schema),
     ("views.system", prompts::views_system),
     ("views.where_from", own::views_where_from),
     ("visual.adjustment_in_scope", visual::adjustment_in_scope),
