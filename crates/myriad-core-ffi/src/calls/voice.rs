@@ -14,7 +14,7 @@ use myriad_merope::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::{Nothing, input, text};
+use super::{Nothing, at, input, text};
 use crate::Failure;
 
 pub(super) fn home(raw: &[u8]) -> Result<Value, Failure> {
@@ -342,6 +342,125 @@ pub(super) fn self_story_checked(raw: &[u8]) -> Result<Value, Failure> {
             .collect()
     });
     Ok(json!({ "claims": kept }))
+}
+
+/// `{}` → `{windowRows, experiencesRead, correctedRead, viewsRead,
+/// endedRead, daysRead, madeRead, everySeconds, longestSeconds, fewest,
+/// callWithinSeconds, tries}`: how much of each kind of row her story reads
+/// (newest first), how often she looks back and how far, how few records say
+/// nothing, and how long and how often she may try to write it.
+pub(super) fn self_story_limits(raw: &[u8]) -> Result<Value, Failure> {
+    let Nothing {} = input(raw)?;
+    Ok(json!({
+        "windowRows": self_story::WINDOW_ROWS,
+        "experiencesRead": self_story::EXPERIENCES_READ,
+        "correctedRead": self_story::CORRECTED_READ,
+        "viewsRead": self_story::VIEWS_READ,
+        "endedRead": self_story::ENDED_READ,
+        "daysRead": self_story::DAYS_READ,
+        "madeRead": self_story::MADE_READ,
+        "everySeconds": self_story::EVERY.num_seconds(),
+        "longestSeconds": self_story::LONGEST.num_seconds(),
+        "fewest": self_story::FEWEST,
+        "callWithinSeconds": self_story::CALL_WITHIN.as_secs(),
+        "tries": self_story::TRIES,
+    }))
+}
+
+/// `{since, experiences: [{at, row, line?, missed?}], corrected, views,
+/// ended, days, made: [{at, id, content, evidence?}], others: [{at, row,
+/// line, missed}], othersTally}` → `{records: [{id, row, line, missed}],
+/// tally}`: what happened since `since`, oldest first and numbered, and the
+/// counts. Each list is newest first as kept (`made` by when each was made,
+/// `at` when it last changed); an experience with no `line` does not read as
+/// one. Times are µs.
+pub(super) fn self_story_records(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct ExperienceIn {
+        at: i64,
+        row: String,
+        #[serde(default)]
+        line: Option<String>,
+        #[serde(default)]
+        missed: bool,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct RowIn {
+        at: i64,
+        id: String,
+        content: String,
+        #[serde(default)]
+        evidence: Option<String>,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct FoundIn {
+        at: i64,
+        row: String,
+        line: String,
+        missed: bool,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct In {
+        since: i64,
+        experiences: Vec<ExperienceIn>,
+        corrected: Vec<RowIn>,
+        views: Vec<RowIn>,
+        ended: Vec<RowIn>,
+        days: Vec<RowIn>,
+        made: Vec<RowIn>,
+        others: Vec<FoundIn>,
+        others_tally: Value,
+    }
+    let when = |micros: i64| at(micros).map(|at| at.fixed_offset());
+    let rows = |rows: Vec<RowIn>| -> Result<Vec<self_story::Row>, Failure> {
+        rows.into_iter()
+            .map(|row| {
+                Ok(self_story::Row {
+                    at: when(row.at)?,
+                    id: row.id,
+                    content: row.content,
+                    evidence: row.evidence,
+                })
+            })
+            .collect()
+    };
+    let req: In = input(raw)?;
+    let gathered = self_story::Gathered {
+        experiences: req
+            .experiences
+            .into_iter()
+            .map(|row| {
+                Ok(self_story::Experience {
+                    at: when(row.at)?,
+                    row: row.row,
+                    looked_back: row.line.map(|line| (line, row.missed)),
+                })
+            })
+            .collect::<Result<_, Failure>>()?,
+        corrected: rows(req.corrected)?,
+        views: rows(req.views)?,
+        ended: rows(req.ended)?,
+        days: rows(req.days)?,
+        made: rows(req.made)?,
+        others: req
+            .others
+            .into_iter()
+            .map(|found| Ok((when(found.at)?, found.row, found.line, found.missed)))
+            .collect::<Result<_, Failure>>()?,
+        others_tally: req.others_tally,
+    };
+    let (records, tally) = self_story::records(when(req.since)?, gathered);
+    let records: Vec<Value> = records
+        .into_iter()
+        .map(|record| {
+            json!({ "id": record.id, "row": record.row, "line": record.line, "missed": record.missed })
+        })
+        .collect();
+    Ok(json!({ "records": records, "tally": tally }))
 }
 
 pub(super) fn onboarding_tags(raw: &[u8]) -> Result<Value, Failure> {

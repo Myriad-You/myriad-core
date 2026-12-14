@@ -371,6 +371,8 @@ const CALLS: &[(&str, Call)] = &[
     ("screen.unquoted", screen::unquoted),
     ("self_story.ask", voice::self_story_ask),
     ("self_story.checked", voice::self_story_checked),
+    ("self_story.limits", voice::self_story_limits),
+    ("self_story.records", voice::self_story_records),
     ("sending.goes_out", voice::goes_out),
     ("sending.limit_take", voice::limit_take),
     ("serial.advance", serial::advance),
