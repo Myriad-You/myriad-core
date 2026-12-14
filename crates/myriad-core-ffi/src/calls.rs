@@ -40,6 +40,7 @@ mod own;
 mod partner;
 mod prompts;
 mod reach;
+mod record;
 mod reminder;
 mod screen;
 mod self_state;
@@ -238,6 +239,9 @@ const CALLS: &[(&str, Call)] = &[
     ("memory.always_known", memory::always_known),
     ("memory.as_read", memory::as_read),
     ("memory.base_level", memory::base_level),
+    ("memory.bounded_evidence", record::bounded_evidence),
+    ("memory.clean_concepts", record::clean_concepts),
+    ("memory.fade_excess", record::fade_excess),
     ("memory.gap_in", memory::gap_in),
     ("memory.meaning_for", memory::meaning_for),
     ("memory.meaning_limits", memory::meaning_limits),
@@ -246,7 +250,10 @@ const CALLS: &[(&str, Call)] = &[
     ("memory.priming", memory::priming),
     ("memory.rank_marked", memory::rank_marked),
     ("memory.readiness", memory::readiness),
+    ("memory.record_check", record::check),
+    ("memory.record_limits", record::limits),
     ("memory.score_all", memory::score_all),
+    ("memory.sources", record::sources),
     ("memory.spread", memory::spread),
     ("memory.standing_out", memory::standing_out),
     ("memory.wander", memory::wander),
