@@ -17,7 +17,8 @@ use myriad_merope::{
     build_sticker_avatar_prompt, build_upright_portrait_prompt,
     character_asset_contract_fingerprint, ensure_visual_identity_states_gender,
     fallback_persona_draft, normalize_visual_identity_for_prompt_checked,
-    normalize_visual_requirements_for_design_with_gender, sanitize_persona_draft,
+    normalize_visual_requirements_for_design_with_gender, persona_draft_meets_generation_quality,
+    persona_list, persona_matches_ui_language, sanitize_persona_draft,
 };
 use serde_json::{Value, json};
 
@@ -27,6 +28,8 @@ pub(super) const TESTED: &[&str] = &[
     "motion.standing_together",
     "persona.draft",
     "persona.fallback",
+    "persona.list",
+    "persona.meets_quality",
     "sticker.avatar_contract",
     "sticker.avatar_prompt",
     "visual.adjustment_in_scope",
@@ -298,6 +301,56 @@ fn a_design_is_checked_as_the_crate_checks_it() {
         ok("visual.clothing_style", json!({ "text": "nope" }))["style"],
         Value::Null
     );
+}
+
+/// Whether a drafted persona is full and in the interface language, and a
+/// list as a draft keeps it: the crate's own.
+#[test]
+fn a_drafted_persona_is_checked_by_the_crate() {
+    let drafts = [
+        json!({ "persona": { "summary": "只有一句，没有性格数组" } }),
+        json!({
+            "summary": "Quiet, but answers the things that matter, and keeps the rest to herself for a long while.",
+            "temperament": "restrained; careful; slow to warm; dry; steady",
+            "likes": ["rain", "tidy desks", "long walks", "old books"],
+            "drives": ["understand people", "keep her pace", "finish things", "be trusted"],
+            "socialStyle": "Listens first and does not interrupt; warms up slowly.",
+            "speechStyle": "Brief and warm, plain words, no flourishes at all."
+        }),
+        json!("not a persona"),
+    ];
+    for draft in &drafts {
+        for language in ["en-US", "zh-CN", "ja-JP"] {
+            assert_eq!(
+                ok(
+                    "persona.meets_quality",
+                    json!({ "value": draft, "language": language })
+                ),
+                json!({
+                    "full": persona_draft_meets_generation_quality(draft),
+                    "inLanguage": persona_matches_ui_language(draft, language),
+                }),
+                "{draft} {language}"
+            );
+        }
+        assert_eq!(
+            ok("persona.meets_quality", json!({ "value": draft }))["inLanguage"],
+            Value::Null
+        );
+    }
+    assert_eq!(
+        ok(
+            "persona.meets_quality",
+            json!({ "value": drafts[1], "language": "en-US" })
+        ),
+        json!({ "full": true, "inLanguage": true })
+    );
+    for value in [json!("雨声、旧书,旧书"), json!(["a", 1, " a "]), json!(3)] {
+        assert_eq!(
+            ok("persona.list", json!({ "value": value }))["items"],
+            json!(persona_list(&value))
+        );
+    }
 }
 
 #[test]

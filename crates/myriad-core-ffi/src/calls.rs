@@ -350,6 +350,8 @@ const CALLS: &[(&str, Call)] = &[
     ("persona.draft", visual::persona_draft),
     ("persona.fallback", visual::persona_fallback),
     ("persona.flatten", voice::flatten),
+    ("persona.list", visual::persona_list_items),
+    ("persona.meets_quality", visual::persona_meets_quality),
     ("prompt.untrusted_block", speaking::untrusted_block),
     ("reach.as_text", reach::as_text),
     ("reach.judge_system", reach::judge_system),

@@ -19,7 +19,8 @@ use myriad_merope::{
     ensure_visual_identity_states_gender, fallback_persona_draft, normalize_clothing_style,
     normalize_visual_identity_for_prompt_checked,
     normalize_visual_requirements_for_design_with_gender, persona_draft_is_complete,
-    persona_has_literary_sludge, portrait_adjustment_is_within_scope, sanitize_persona_draft,
+    persona_draft_meets_generation_quality, persona_has_literary_sludge, persona_list,
+    persona_matches_ui_language, portrait_adjustment_is_within_scope, sanitize_persona_draft,
     sanitize_upper_body_visual_identity_checked, visual_identity_has_body_proportion_drift,
     visual_identity_has_camera_composition_drift, visual_identity_has_facial_construction_drift,
     visual_identity_has_high_collar, visual_identity_has_literary_sludge,
@@ -386,6 +387,39 @@ pub(super) fn persona_fallback(raw: &[u8]) -> Result<Value, Failure> {
     }
     let req: In = input(raw)?;
     Ok(json!({ "draft": fallback_persona_draft(&req.name, &req.language, &req.tags) }))
+}
+
+/// `{value, language?}` → `{full, inLanguage}`: whether a persona the model
+/// drafted (or imported) is full enough to keep, checked on what it wrote
+/// before it is kept over a fallback; and, given the interface language,
+/// whether it is written in it (`null` without one).
+pub(super) fn persona_meets_quality(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        value: Value,
+        #[serde(default)]
+        language: Option<String>,
+    }
+    let req: In = input(raw)?;
+    Ok(json!({
+        "full": persona_draft_meets_generation_quality(&req.value),
+        "inLanguage": req
+            .language
+            .map(|language| persona_matches_ui_language(&req.value, &language)),
+    }))
+}
+
+/// `{value}` → `{items}`: a list as a draft keeps it, given as an array or
+/// typed as one line.
+pub(super) fn persona_list_items(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        value: Value,
+    }
+    let req: In = input(raw)?;
+    Ok(json!({ "items": persona_list(&req.value) }))
 }
 
 /// A persona draft kept to its fields over `fallback`, whether it is
