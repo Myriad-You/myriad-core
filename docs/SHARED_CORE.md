@@ -1300,6 +1300,47 @@ func step(_ event: JSON) throws {
 
 - 端自己读的：和对方之前的话、她记得的关于对方的行（至多 `rememberedKept` 条就够）、她现在的心情；问模型和限时（`callWithinSeconds`、`totalWithinSeconds`）也在端上。读回以后怎么变心情走 `affect.*`。
 
+## 一次调用要多久
+
+经 C 入口的一次调用，在核心这一侧花的时间：按名字找到调用、读输入的 JSON、规则本身、写输出的 JSON、交回缓冲区。**不含平台那一侧的编解码**（Mac 上是 Swift 的 `JSONEncoder` 把输入编成字节、`JSONDecoder` 把输出读回类型），那一半要在各端自己量。
+
+量法：`crates/myriad-core-ffi/src/tests/cost.rs`（平时不跑，`#[ignore]`），输入事先编成字节，每个用例先热身再连跑约 0.3 秒取中位数。
+
+```
+cargo test --release -p myriad-core-ffi what_a_call_costs -- --ignored --nocapture --test-threads 1
+```
+
+2026-12-14，Apple Silicon（aarch64-apple-darwin），发布构建（`lto = true`、`codegen-units = 1`），单线程，机器上同时有别的任务在排队，数字只看量级：
+
+| 调用 | 输入 | 输入字节 | 输出字节 | 中位数（微秒） | 第 95 百分位（微秒） |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `memory.readiness` | 一个数 | 13 | 32 | 0.5 | 0.5 |
+| `filter.decide` | 一次屏幕判断 | 220 | 119 | 1.9 | 2.5 |
+| `filter.scan_secrets` | 约 3 KB 的屏幕文字 | 2931 | 2952 | 115.5 | 118.6 |
+| `memory.as_read` | 16 条 | 2065 | 1714 | 7.7 | 8.0 |
+| `memory.as_read` | 160 条 | 20701 | 17182 | 74.2 | 74.8 |
+| `memory.as_read` | 1600 条 | 208501 | 173302 | 718.0 | 732.6 |
+| `memory.as_read` | 16000 条 | 2100901 | 1748902 | 7692.4 | 7735.7 |
+| `memory.rank_marked` | 16 条记忆 | 4197 | 750 | 82.9 | 86.1 |
+| `memory.rank_marked` | 200 条记忆 | 51162 | 1082 | 945.0 | 979.8 |
+| `memory.rank_marked` | 1000 条记忆 | 256263 | 1066 | 4705.4 | 4820.2 |
+
+同一条规则直接调 crate 和经 C 入口的差，就是 JSON 过一次入口的开销：
+
+| 规则 | 直接调 crate（微秒） | 经 C 入口（微秒） | 差（微秒） |
+| --- | ---: | ---: | ---: |
+| `filter.decide` | 不到 0.1 | 1.9 | 1.9 |
+| `memory.rank_marked`，16 条记忆 | 72.6 | 82.9 | 10.3 |
+| `memory.rank_marked`，200 条记忆 | 858.0 | 945.0 | 87.0 |
+| `memory.rank_marked`，1000 条记忆 | 4330.5 | 4705.4 | 375.0 |
+
+读法：
+
+- 一次调用的底价约 0.5 微秒；一个两百来字节的典型判断（`filter.decide`）约 2 微秒，几乎全是 JSON。
+- JSON 进出大致按字节算：`memory.as_read` 几乎只有 JSON 来回，每 1 KB 输入（连同差不多大的输出）约 3.5 微秒，1 MB 约 3.7 毫秒。
+- 规则本身重的调用，入口的开销占小头：`memory.rank_marked` 一千条记忆约 4.7 毫秒，其中入口约 0.4 毫秒（8%）。
+- 所以在核心这一侧，每回合、每条消息调几次到几十次的规则走 JSON 没有问题；每帧都调（60 次每秒）的，输入在几 KB 以内时每次几微秒到几十微秒，也付得起；每帧送几百 KB 的不要走 JSON。加上平台那一侧的编解码以后这条线在哪，等那一半量出来再定。
+
 ## 别的平台怎么链接
 
 不从工作区构建：工作区里常有别人还没提交的改动。按本仓库的一个提交构建：

@@ -9,6 +9,7 @@ mod archive;
 mod books;
 mod chat_app;
 mod consistency;
+mod cost;
 mod elsewhere;
 mod filter;
 mod games;
