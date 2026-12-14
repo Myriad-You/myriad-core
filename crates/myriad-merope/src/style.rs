@@ -11,6 +11,8 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+use chrono::{DateTime, TimeDelta, TimeZone, Utc};
+
 /// Lines of someone's own before their way of typing is known.
 pub const KNOWN_AFTER: usize = 100;
 /// Characters of new lines before they can be told apart.
@@ -213,6 +215,59 @@ pub const NOTICED_AT: f64 = 3.0;
 /// is them.
 pub const NOTICED: &str = "## Not quite like them\nTheir last few lines do not read like the way they usually type: the words, the marks, how the lines run. Someone else may be at their phone, or they are not themselves today. What you make of it, and whether to say anything, is yours; until you know it is them, what you know of them in private is theirs.";
 
+/// Their lines looked at for whether it is them typing: the newest this many.
+pub const LIKENESS_LINES: usize = 1500;
+/// Lines within this long are the ones now being written.
+pub const LIKENESS_NOW: TimeDelta = TimeDelta::minutes(15);
+/// Lines older than this are how they usually type.
+pub const LIKENESS_USUAL: TimeDelta = TimeDelta::hours(1);
+/// The newest lines weighed at once.
+pub const LIKENESS_RECENT: usize = 6;
+
+/// What a line says as typed: without the quoted line it replies to, and
+/// nothing for a picture or sticker alone.
+pub fn as_typed(content: &str) -> Option<String> {
+    let text = content.trim();
+    let text = match text.strip_prefix('（') {
+        Some(rest) if rest.starts_with("回复") => {
+            rest.split_once('）').map_or(text, |(_, after)| after)
+        }
+        _ => text,
+    }
+    .trim();
+    (!text.is_empty() && !(text.starts_with('[') && text.ends_with(']'))).then(|| text.to_string())
+}
+
+/// How unlike their usual way of typing their last few lines are, in their
+/// own deviations (`unlike`), from their lines in one place newest first
+/// (at most `LIKENESS_LINES`): the lines of the last `LIKENESS_NOW`, at most
+/// `LIKENESS_RECENT` of them, against every line older than
+/// `LIKENESS_USUAL`, each as typed. None when it cannot be told, as when they
+/// have typed too little there.
+pub fn likeness<Tz: TimeZone, S: AsRef<str>>(
+    lines: &[(DateTime<Tz>, S)],
+    now: DateTime<Utc>,
+) -> Option<f64> {
+    let recent: Vec<String> = lines
+        .iter()
+        .take_while(|(at, _)| now - at.with_timezone(&Utc) < LIKENESS_NOW)
+        .filter_map(|(_, content)| as_typed(content.as_ref()))
+        .take(LIKENESS_RECENT)
+        .collect();
+    let history: Vec<String> = lines
+        .iter()
+        .filter(|(at, _)| now - at.with_timezone(&Utc) >= LIKENESS_USUAL)
+        .filter_map(|(_, content)| as_typed(content.as_ref()))
+        .collect();
+    unlike(&history, &recent)
+}
+
+/// The section she reads when their last lines do not read like them, from
+/// how unlike them they are (`likeness`).
+pub fn likeness_section(unlike: Option<f64>) -> Option<&'static str> {
+    unlike.filter(|far| *far >= NOTICED_AT).map(|_| NOTICED)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -250,5 +305,51 @@ mod tests {
         // A profile is closest to itself.
         let profile = profile(&history);
         assert!(distance(&profile, &profile) < 1e-9);
+    }
+
+    #[test]
+    fn what_they_typed_is_the_line_itself() {
+        assert_eq!(
+            as_typed("（回复你之前说的「好」）哈哈哈").as_deref(),
+            Some("哈哈哈")
+        );
+        assert_eq!(as_typed("[表情：歪头]"), None);
+        assert_eq!(as_typed("  好的  ").as_deref(), Some("好的"));
+    }
+
+    /// Their lines of the last quarter hour against those over an hour old;
+    /// the ones in between count for neither.
+    #[test]
+    fn the_last_lines_are_weighed_against_the_older_ones() {
+        let now = DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+        let ago = |minutes: i64| now - TimeDelta::minutes(minutes);
+        let someone_else = [
+            "Could you please send me the report by Friday.",
+            "Thanks. I will review it tomorrow morning.",
+            "[图片]",
+            "Regards, and see you at the meeting.",
+        ];
+        let mut lines: Vec<(DateTime<Utc>, String)> = someone_else
+            .iter()
+            .enumerate()
+            .map(|(n, line)| (ago(n as i64), line.to_string()))
+            .collect();
+        // Between a quarter hour and an hour: neither now nor usual.
+        lines.push((ago(30), "Kind regards from the whole team.".into()));
+        lines.extend((0..200).map(|n| (ago(61 + n as i64), aming(n))));
+        let older: Vec<String> = (0..200).map(aming).collect();
+        let recent: Vec<&str> = someone_else
+            .iter()
+            .copied()
+            .filter(|line| *line != "[图片]")
+            .collect();
+        let older: Vec<&str> = older.iter().map(String::as_str).collect();
+        let far = likeness(&lines, now);
+        assert_eq!(far, unlike(&older, &recent));
+        assert_eq!(likeness_section(far), Some(NOTICED));
+        // Nothing new: nothing to tell.
+        assert_eq!(likeness(&lines[5..], now), None);
+        assert_eq!(likeness_section(None), None);
+        assert_eq!(likeness_section(Some(NOTICED_AT - 0.01)), None);
     }
 }

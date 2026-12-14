@@ -12,7 +12,9 @@ pub(super) const TESTED: &[&str] = &[
     "contrast.describe",
     "contrast.overused",
     "contrast.pieces",
+    "style.as_typed",
     "style.distance",
+    "style.likeness",
     "style.noticed",
     "style.unlike",
     "vitals.alerts",
@@ -123,7 +125,54 @@ fn how_unlike_them_matches_the_crate() {
             "tellsAfter": style::TELLS_AFTER,
             "noticedAt": style::NOTICED_AT,
             "text": style::NOTICED,
+            "likenessLines": 1500,
         })
+    );
+}
+
+/// Whether it is them typing, from their lines newest first: the crate's
+/// own windows, reading and section.
+#[test]
+fn whether_it_is_them_typing_is_the_crates() {
+    assert_eq!(
+        text("style.as_typed", json!({ "line": "（回复「好」）  哈哈 " })),
+        Some("哈哈".into())
+    );
+    assert_eq!(text("style.as_typed", json!({ "line": "[图片]" })), None);
+    let now = chrono::DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+    let mut lines: Vec<(chrono::DateTime<chrono::Utc>, String)> = [
+        "Dear Sir, I am writing to inform you of an urgent matter.",
+        "Please transfer the funds at your earliest convenience.",
+    ]
+    .iter()
+    .enumerate()
+    .map(|(n, line)| (now - chrono::TimeDelta::minutes(n as i64), line.to_string()))
+    .collect();
+    lines.extend((0..140).map(|i| {
+        let line = match i % 4 {
+            0 => format!("好的{i}"),
+            1 => format!("哈哈哈 那就这样吧{i}"),
+            2 => format!("明天{i}点见？"),
+            _ => format!("（回复「嗯」）嗯嗯 收到{i}～"),
+        };
+        (now - chrono::TimeDelta::minutes(61 + i), line)
+    }));
+    let wire = |lines: &[(chrono::DateTime<chrono::Utc>, String)]| {
+        json!({
+            "lines": lines
+                .iter()
+                .map(|(at, content)| json!({ "at": at.timestamp_micros(), "content": content }))
+                .collect::<Vec<_>>(),
+            "now": now.timestamp_micros(),
+        })
+    };
+    let want = style::likeness(&lines, now).unwrap();
+    let got = ok("style.likeness", wire(&lines));
+    assert_eq!(bits(&got["unlike"]), want.to_bits());
+    assert_eq!(got["text"], json!(style::NOTICED));
+    assert_eq!(
+        ok("style.likeness", wire(&lines[2..])),
+        json!({ "unlike": null, "text": null })
     );
 }
 
