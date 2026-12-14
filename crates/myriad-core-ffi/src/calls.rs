@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use crate::Failure;
 
 mod affect;
+mod appraisal;
 mod archive;
 mod chat;
 mod chat_app;
@@ -69,6 +70,11 @@ const CALLS: &[(&str, Call)] = &[
     ("affect.settle", affect::settle),
     ("affect.transition", affect::transition),
     ("affect.user_utterance", affect::user_utterance),
+    ("appraisal.input", appraisal::build),
+    ("appraisal.limits", appraisal::limits),
+    ("appraisal.read", appraisal::read),
+    ("appraisal.schema", appraisal::schema),
+    ("appraisal.system", appraisal::system),
     ("audience.admits", memory::admits),
     ("audience.own_said", memory::own_said_audience),
     ("bits.ask", voice::bits_ask),

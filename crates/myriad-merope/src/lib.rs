@@ -4,6 +4,7 @@
 //! adapters belong to the backend crate.
 
 pub mod affect;
+pub mod appraisal;
 mod anime25d_contract;
 pub mod answer;
 pub mod bits;
