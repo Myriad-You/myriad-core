@@ -40,7 +40,9 @@ mod own;
 mod partner;
 mod prompts;
 mod reach;
+mod recall;
 mod record;
+mod remembering;
 mod reminder;
 mod screen;
 mod self_state;
@@ -241,6 +243,7 @@ const CALLS: &[(&str, Call)] = &[
     ("memory.base_level", memory::base_level),
     ("memory.bounded_evidence", record::bounded_evidence),
     ("memory.clean_concepts", record::clean_concepts),
+    ("memory.cosine", recall::cosine),
     ("memory.fade_excess", record::fade_excess),
     ("memory.gap_in", memory::gap_in),
     ("memory.meaning_for", memory::meaning_for),
@@ -384,7 +387,19 @@ const CALLS: &[(&str, Call)] = &[
     ("reach.texts", reach::texts),
     ("reach.writing_first", reach::writing_first),
     ("reach.wrote_before", reach::wrote_before),
+    ("recall.budget", recall::budget),
+    ("recall.compose", recall::compose),
+    ("recall.gather", recall::gather),
+    ("remembering.about_her", remembering::about_her),
+    ("remembering.excerpt", remembering::excerpt),
     ("remembering.limits", prompts::remembering_limits),
+    (
+        "remembering.looked_back_section",
+        remembering::looked_back_section,
+    ),
+    ("remembering.overlap", remembering::overlap),
+    ("remembering.pieces", remembering::pieces),
+    ("remembering.reaches_back", remembering::reaches_back),
     ("remembering.read", prompts::remembering_read),
     ("remembering.schema", prompts::remembering_schema),
     ("remembering.share", prompts::remembering_share),

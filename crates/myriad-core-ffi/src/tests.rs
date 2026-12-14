@@ -30,7 +30,9 @@ mod partner;
 mod private_prompt;
 mod prompts;
 mod recall;
+mod recall_compose;
 mod record;
+mod remembering;
 mod screen;
 mod self_state;
 mod speech;
@@ -149,6 +151,8 @@ fn every_call_is_tested_and_version_lists_them() {
     .chain(prompts::TESTED.iter().copied())
     .chain(recall::TESTED.iter().copied())
     .chain(record::TESTED.iter().copied())
+    .chain(recall_compose::TESTED.iter().copied())
+    .chain(remembering::TESTED.iter().copied())
     .chain(screen::TESTED.iter().copied())
     .chain(self_state::TESTED.iter().copied())
     .chain(speech::TESTED.iter().copied())

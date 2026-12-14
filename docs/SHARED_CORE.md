@@ -986,6 +986,7 @@ func step(_ event: JSON) throws {
 | `memory.rank_marked` | `{rows: [{id, content, concepts?, source, createdAt, accessCount, lastAccessedAt?}], query?, limit, priming?, breadth?, byMeaning?, now}` → `{chosen: [{index, broughtToMind}], nextPriming, filler}`：与站点共用的记忆回想排序（`myriad_agent_rules::memory::rank::rank_marked`）。`rows` 按最新在前传入；返回的 `index` 与 `filler` 均指向传入 `rows` 的原始下标（空白与重复正文已去重），`nextPriming` 为下一轮留在心上的记忆激活度映射 |
 | `memory.as_read` | `{rows: [{content, cues}]}` → `{texts}`：`myriad_merope::cues::as_read`：回想按字面和意思读一条记忆时读的那段文字（也是给它算向量的那段）：先是它说的，再一行一句什么时候会想起它（`cues::clean`：每句压成一行、最多 `CHARS` 60 个字、去重、最多 `KEPT` 3 句）；给回去的仍只是它说的。原在站点 `memory/unified/cues.rs` |
 | `memory.standing_out` | `{closeness: {id: f64}}` → `{standing: {id: f64}}`：`myriad_agent_rules::memory::rank::standing_out`：每条记忆按意思比其余的突出多少（`(closeness - 平均) / 标准差`），只留至少 `STANDS_OUT` 的；不到 `AT_LEAST` 条时一条也不算突出 |
+| `memory.cosine` | `{left, right: [..]}` → `{cosine: [f64]}`：`myriad_agent_rules::memory::rank::cosine`：`left` 和 `right` 里每个向量夹角的余弦，和 `right` 一一对应；长度不同、有一边是空的或全零时是 0，里面有非数（NaN、无穷）时也是 0（JSON 写不出非数）。向量不是 JSON 数字数组：每个 `f32` 四个字节、低位在前（两端存库的就是这种字节），整段 base64；不是 base64 或字节数不是 4 的倍数算输入错。一轮要拿问的话和她记得的每一条比，一次问完（2026-12-14 起给出口） |
 | `memory.meaning_limits` | `{}` → `{askWithinSeconds, fillPerAsk, fillBehindWithinSeconds, fillPieceByKind, fillEveryPieces, failedAloneInARow, atLeast, standsOut}`：`myriad_agent_rules::memory::meaning` 的 `ASK_WITHIN`（问题的向量等多久，过了就只按字面）、`FILL_PER_ASK`（一次补多少条缺向量的记忆）、`FILL_BEHIND_WITHIN`（回复之后补的那一批等多久）、`FILL_PIECE_BY_KIND`（按问题／记忆分开问的模型一个请求几条）、`FILL_EVERY_PIECES`（每小时给全部记忆补向量时一轮最多几个请求）、`FAILED_ALONE_IN_A_ROW`（那一轮里一条一条试、连着几条都没补上就当模型没在答）。各端补向量都在回复之后，回想不等记忆的向量；以及 `rank::AT_LEAST`（至少几条记忆才比较谁按意思突出）和 `STANDS_OUT`（突出多少才算）|
 | `memory.meaning_for` | `{model, missing}` → `{byKind, askedAs, keptAs, piece}`：`meaning::by_kind`（`mneme-` 开头的模型，即 Mneme Embedding，按问题／记忆分开问）、`asked_as`（问题用 `<model>#q`、记忆用 `<model>#d`，别的模型都用原名；向量都记在原名下）、`piece_for`（`missing` 条缺向量的记忆一个请求送几条：按种类问的是 `FILL_PIECE_BY_KIND`，别的一次全送） |
 
@@ -1011,6 +1012,30 @@ func step(_ event: JSON) throws {
 | `memory.fade_excess` | `{rows: [{id, source, origin?, importance?, createdAt, accessCount, lastAccessedAt?}], now, onlyOrigin?, shortNotes}` → `{fade: [id]}`：`fade::excess`，一个人的活跃记忆超过 `maxActive` 时淡出哪些，先淡的在前。算数的行：来源不是 `holdsBack` 的；给了 `onlyOrigin` 时只算 `origin` 等于它的（站点给 `site`：别的端写的由那一端自己放掉；不给就不看 `origin`）。算数的行不超过上限时是 `[]`；超过时按重要程度从低到高、一样的按现在想起它有多容易（`strength::of_row`；`shortNotes` 为真时来源是 `shortNote` 的行用 `short_of_row`，几天就淡，站点为真）从低到高排，取超出的那几条；两样都一样的保持传入的顺序。`importance` 不给的行和谁比都算一样重要（端上不是数的就不给）。端只传自己本来就会读的那批行（站点在查询里已经筛过 `origin` 和来源），核心再筛一次结果不变 |
 
 - **两端今天不一样的两处做成了入参**：`onlyOrigin`（站点只淡自己写的，Mac 不看是谁写的）和 `shortNotes`（站点的短期记录淡得快，Mac 没有短期记录这种读法）。补概念带不带 `ownSaid`：表里是带（站点现在的行为，`sources::given_concepts(source, true)`），Mac 现在不带（`given_concepts(source, false)`），由端自己按表筛。
+
+## 这一轮带什么（`recall.*`）
+
+回话之前，她的节点里哪些东西到她眼前：挑哪几个节点、每个带哪几条、节点上「现在」的和已经结束的各一行、「关于你」、每次都带的「他现在的生活」、听说的、要全部翻一遍时由代码列的清单，以及和这一轮条目回想去重。规则在 `myriad_memory::recall`（2026-12-14 由站点 `merope/memory_nodes/recall.rs`、`since.rs`、`shown.rs` 的纯逻辑和 `merope/remembering.rs` 合并几条线索之后那一段原样搬来），站点直接链接，别的端经 `calls/recall.rs`。挑节点本身仍是 `myriad_nodes::recall::pick`（`nodes.pick`），清单仍是 `myriad_nodes::listing`。
+
+端自己做、核心看不到的：按受众读哪些节点和记忆行、哪些来源单独存放（`held[].apart`）、哪些行还被记着、条目回想怎么排（`memory.rank_marked` 之前的取候选）、一条记忆行写成一行字是什么样（`rows[].line`，站点是 `store::as_known_in`）。这些两端取得不一样，`compose` 的结果就不一样，对照测试看不到，要另做宿主对照。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `recall.budget` | `{}` → `{picked, entries, aboutThem, together, resident, residentChars, residentSuffixChars, standing, heard, ended, listed}`：`myriad_nodes::recall::Budget::default()`（挑 3 个节点、每个 3 条、「关于你」5 条、全部翻一遍时一共再加 24 条、「他现在的生活」最多 24 项共 600 个字符、每个挑中的节点「现在」最多 8 项），`heard` 是听说的最多几条（`recall::HEARD`，2），`ended` 是一个节点上说几件已经结束的（`since::MOST_ENDED`，2），`listed` 是清单最多几条（`listing::LIMIT`，80）。字数都按 Unicode 标量数。`compose` 不给 `budget`、`heardMost` 时就用这些 |
+| `recall.gather` | `{first: {named, broughtToMind?, recent?, ids?, said?}, cues: [{named, recent?, ids?, said?}], thorough, limit}` → `{named, broughtToMind, recent, ids, said}`：`recall::gather`。`first` 是按对方原话回想到的，`cues` 是每条线索各回想到的（端各跑一遍自己的回想）；`named` 是行，`recent` 是其中只是凑数的，`ids` 是 `[行, 记忆 id]` 对，`said` 是按行给的对方原话。先照 `remembering.share` 分（`limit` 已按要不要全部翻一遍定好，`first.broughtToMind` 的条数从名额里扣），再只留选中行背后的 `ids`；不是全部翻一遍时 `said` 只留选中的行，全部翻一遍时全留（节点补上的行可能用得到） |
+| `recall.compose` | `{shown, rows?, own?, private, recalled, asked?, now, zone, budget?, heardMost?, query?}` → `{named, heard, listed, picked, resident, notAllHere, went}`：`recall::compose`，见下 |
+
+`recall.compose` 的输入：
+
+- `shown`：这个受众能给她看的（`myriad_memory::shown::Shown`）。`nodes` 每个是 `{id, kind?, name?, aliases?, status?, gone?, head, facts, heard?, latest?}`：`head` 是 `nodes.fold` 折出来的头（读它的 `entries[].refs`、`standing`）；`facts` 是算数的条目、`heard` 是听说的（按可信三档分好，`myriad_memory::shown::sort_entries` 是站点用的那份，没有 FFI 出口，别的端用 `nodes.trust_tier` 自己分）；条目是 `{id, row, memory?, text, saidBy?, at, happened?, state?, open?}`，`id` 是它对应的记忆行 id、没有就是自己的行 id。`held` 按记忆 id 给还被记着的行 `{learned, apart?}`（`learned` 是她知道这件事的那天，微秒；`apart` 是不是单独存放的来源，是的话不算普通条目）。`learned` 按 id 给头里提到的每条记忆是哪天知道的（被取代的也给，微秒）；`takenBack`、`replaced` 是被收回的、被后来的事实取代的 id。`stood`（`[{node, item, text}]`）是已结束的「现在」原来的那句话；`grounds`、`kept`（`[{node, item, memories}]`）是每一项历来依据过的记忆、和后来看到它仍然成立的记忆。`stood`、`grounds` 由 `node.standing` 行算（`myriad_memory::shown::versions`，站点用，没有 FFI 出口）。
+- `rows`：按记忆 id，没被排到的条目要显示时用的那一行 `{line, quote?, about?}`。`line` 是端自己把这行记忆写成的一行字（带日期和来路），`quote` 是对方原话（只在它比事实多说了点什么时给），`about` 只在群里、这条是别人的事时给那个人在群里的名字（核心在后面加一句「这是关于某某的」）。
+- `own`：`{about?, her?}`，「关于你」和她自己那个节点的 id，这两个不参加挑选。`private`：是不是私聊；群里不带「他现在的生活」。
+- `recalled`：这一轮条目回想的结果，形状同 `recall.gather` 的输出。`asked`：回想判断里的 `{thorough?, range?, open?}`（`remembering.read` 读出来的那三项）。
+- `now`（微秒）、`zone`（IANA 名或 `±HH:MM`）：她的今天和年份从这里算，核心不读钟。`query`：对方原话，节点的名字或别名被说到时即使没排到条目也会挑中。
+
+输出：`named` 是她知道的事实，一行一条（节点下的带 `节点名: ` 前缀；先是「现在」，再是已结束的，再是条目；然后是不在任何节点上的，最后是「关于你」的）；`broughtToMind` 里已经有的行和重复的行不再出现。`heard` 是听说的。`listed` 是全部翻一遍时代码列的清单（没有是 `null`）。`picked` 是挑中的节点 id（给端查别的东西用，不进提示）。`resident` 是「他现在的生活」，每项 `节点名, since 哪天：内容`，只在私聊。`notAllHere` 是 `[{name, given, of}]`：全部翻一遍时哪些节点没列全。`went` 只在私聊有，是「他现在的生活」带了几项、几项没带上的计数 `{shown, unread, leftOut, hostLeftOut, cut}`（端自己记日志用）；核心不接受挑节点的输入时（id 不合规矩）回 `named` 等于 `recalled.named`、别的都空、`went` 是 `null`。
+
+- 这些行怎么放进提示（哪一节、和条目回想那一节怎么并）还在各端；站点是 `speaking_context/sections.rs` 的 `from_her_nodes`。
 
 ## 屏幕上的一眼成为她的什么（`screen.*`）
 
@@ -1143,6 +1168,11 @@ func step(_ event: JSON) throws {
 | `remembering.schema`、`remembering.read` | `{}`、`{output}` | `remembering::schema`（`{schema}`）、`remembering::parse`（`{cues, thorough, lookBack, aboutYou, range?, open?}`，读不出是 `null`） |
 | `remembering.limits` | `{}` → `{remembered, thorough, eachTry, several, lookBack, lookBackThorough, thinkWithinSeconds, opensAfterSeconds, dayPickWithinSeconds, dayWriteWithinSeconds}` | `remembering::REMEMBERED`（一个回合记起几行）、`THOROUGH`（要全部翻一遍时）、`EACH_TRY`（几条线索各自先分到几行）、`SEVERAL`（多线索的回合最多几行）、`LOOK_BACK` / `LOOK_BACK_THOROUGH`（往回翻聊天时读几条，要全部翻时几条）、`THINK_WITHIN`（等回想判断多久，过了就只用字面想起的）、`OPENS_AFTER`（隔多久再来算重新开始聊）；`chat_days::PICK_WITHIN` / `WRITE_WITHIN`（挑往回翻哪几天等多久、写那天是什么样等多久） |
 | `remembering.share` | `{tries: [{named, recent}], thorough, limit, brought}` → `{named, recent}` | `remembering::share`：第一遍是他们的话，后面每遍是一条线索；`recent` 是那一遍里只是凑数的行；`limit` 已按要不要全部翻一遍定好，`brought` 是他们的话勾起的行数。全部翻一遍时只要被找到的行合起来排；不然每遍先各分 `EACH_TRY` 行，再按合起来的名次补满 `room`。返回的 `recent` 是最后选中、哪一遍都没按内容找到的行 |
+| `remembering.pieces` | `{text}` → `{pieces}` | `remembering::pieces`：一段话里搜索用的碎片，每个只出现一次，按字节序排好。三个字母以上的 ASCII 词（先转小写），加上中日文这类非 ASCII 字母数字的相邻两字。2026-12-14 起给出口，端不再照抄 |
+| `remembering.overlap` | `{query, texts}` → `{overlap}` | `remembering::overlap`：`query` 的碎片在 `texts` 每一段里出现了几个，和 `texts` 一一对应。往回翻聊天时一次问完所有行，不要一行一调 |
+| `remembering.excerpt` | `{message, query, maxChars}` → `{text}` | `remembering::excerpt`：长消息里值得给她看的部分：最贴 `query` 的那一行加前后各两行，用 ` / ` 连起来，截到 `maxChars` 个字符（Unicode 标量，不能是负数），前后有省略的各加 `…`。没有一行有内容时是空串 |
+| `remembering.looked_back_section` | `{found: [{date, who, text}], group}` → `{text}` | 「翻到的」那一节：私聊是 `remembering::looked_back_section`，`group` 为真是 `looked_back_in_group_section`（别人的话写成 someone said）。`who` 是 `you`（她自己说的）、`they`、`day`（那天聊的是什么）；`found` 为空时 `text` 是 `null` |
+| `remembering.reaches_back`、`remembering.about_her` | `{message}` → `{reachesBack}`、`{aboutHer}` | `remembering::reaches_back`（这句话是不是在往回问：上次、记得、last time……，是的话她先停下来回想）、`about_her`（是不是在问她自己：你最近、how are you……）。两份词表只在核心 |
 | `wants.section` | `{wants: [{id, want, why, reach, longing, since, notes: [[时间, 话]]}], now}` | `wants::section`：`reach` 是 `on_your_own`、`with_others`、`beyond_you`，时间按 Unix 微秒；没有是 `null` |
 | `pace.section` | `{pace: {day, usualMinutes, daysPastUsual, tone}, spentMinutes, lazedMinutes}` | `pace::section`：`tone` 是 `flat`、`even`、`keen`；没什么可说是 `null` |
 | `pace.lazing` | `{}` → `{lazing: [[种类, 是什么]]}` | `pace::LAZING` |
