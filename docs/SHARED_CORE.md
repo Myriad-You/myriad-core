@@ -998,6 +998,30 @@ func step(_ event: JSON) throws {
 | --- | --- |
 | `memory.priming` | `{held: [{scope, keptAt}], now, keep?: {scope, empty}}` → `{warm, drop, keep}`：`held` 是端上现在存着的每段对话（`scope` 是端自己的键）和存下的时刻，`keptAt`、`now` 都是 Unix 微秒。`warm` 是 `held` 里到 `now` 还在心上的那些 `scope`：存下不到 30 分钟（`priming::warm`，`IDLE`；`keptAt` 晚于 `now` 的算刚存）。给了 `keep`（`scope` 这一轮回想完，`empty` 是什么都没剩下）时按 `priming::keeping` 算：`empty` 为真，`drop` 是这段对话自己的、`keep` 为假；否则 `drop` 是所有已经过了 30 分钟的，还在心上的满 `MAX_HELD`（10000）段而这段不在其中时再加上最旧的一段（一样旧取先给的），`keep` 为真，即这一轮的从 `now` 起存下。不给 `keep` 时 `drop` 为空、`keep` 为假 |
 
+## 这一轮带什么（`recall.*`）
+
+回话之前，她的节点里哪些东西到她眼前：挑哪几个节点、每个带哪几条、节点上「现在」的和已经结束的各一行、「关于你」、每次都带的「他现在的生活」、听说的、要全部翻一遍时由代码列的清单，以及和这一轮条目回想去重。规则在 `myriad_memory::recall`（2026-12-14 由站点 `merope/memory_nodes/recall.rs`、`since.rs`、`shown.rs` 的纯逻辑和 `merope/remembering.rs` 合并几条线索之后那一段原样搬来），站点直接链接，别的端经 `calls/recall.rs`。挑节点本身仍是 `myriad_nodes::recall::pick`（`nodes.pick`），清单仍是 `myriad_nodes::listing`。
+
+端自己做、核心看不到的：按受众读哪些节点和记忆行、哪些来源单独存放（`held[].apart`）、哪些行还被记着、条目回想怎么排（`memory.rank_marked` 之前的取候选）、一条记忆行写成一行字是什么样（`rows[].line`，站点是 `store::as_known_in`）。这些两端取得不一样，`compose` 的结果就不一样，对照测试看不到，要另做宿主对照。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `recall.budget` | `{}` → `{picked, entries, aboutThem, together, resident, residentChars, residentSuffixChars, standing, heard, ended, listed}`：`myriad_nodes::recall::Budget::default()`（挑 3 个节点、每个 3 条、「关于你」5 条、全部翻一遍时一共再加 24 条、「他现在的生活」最多 24 项共 600 个字符、每个挑中的节点「现在」最多 8 项），`heard` 是听说的最多几条（`recall::HEARD`，2），`ended` 是一个节点上说几件已经结束的（`since::MOST_ENDED`，2），`listed` 是清单最多几条（`listing::LIMIT`，80）。字数都按 Unicode 标量数。`compose` 不给 `budget`、`heardMost` 时就用这些 |
+| `recall.gather` | `{first: {named, broughtToMind?, recent?, ids?, said?}, cues: [{named, recent?, ids?, said?}], thorough, limit}` → `{named, broughtToMind, recent, ids, said}`：`recall::gather`。`first` 是按对方原话回想到的，`cues` 是每条线索各回想到的（端各跑一遍自己的回想）；`named` 是行，`recent` 是其中只是凑数的，`ids` 是 `[行, 记忆 id]` 对，`said` 是按行给的对方原话。先照 `remembering.share` 分（`limit` 已按要不要全部翻一遍定好，`first.broughtToMind` 的条数从名额里扣），再只留选中行背后的 `ids`；不是全部翻一遍时 `said` 只留选中的行，全部翻一遍时全留（节点补上的行可能用得到） |
+| `recall.compose` | `{shown, rows?, own?, private, recalled, asked?, now, zone, budget?, heardMost?, query?}` → `{named, heard, listed, picked, resident, notAllHere, went}`：`recall::compose`，见下 |
+
+`recall.compose` 的输入：
+
+- `shown`：这个受众能给她看的（`myriad_memory::shown::Shown`）。`nodes` 每个是 `{id, kind?, name?, aliases?, status?, gone?, head, facts, heard?, latest?}`：`head` 是 `nodes.fold` 折出来的头（读它的 `entries[].refs`、`standing`）；`facts` 是算数的条目、`heard` 是听说的（按可信三档分好，`myriad_memory::shown::sort_entries` 是站点用的那份，没有 FFI 出口，别的端用 `nodes.trust_tier` 自己分）；条目是 `{id, row, memory?, text, saidBy?, at, happened?, state?, open?}`，`id` 是它对应的记忆行 id、没有就是自己的行 id。`held` 按记忆 id 给还被记着的行 `{learned, apart?}`（`learned` 是她知道这件事的那天，微秒；`apart` 是不是单独存放的来源，是的话不算普通条目）。`learned` 按 id 给头里提到的每条记忆是哪天知道的（被取代的也给，微秒）；`takenBack`、`replaced` 是被收回的、被后来的事实取代的 id。`stood`（`[{node, item, text}]`）是已结束的「现在」原来的那句话；`grounds`、`kept`（`[{node, item, memories}]`）是每一项历来依据过的记忆、和后来看到它仍然成立的记忆。`stood`、`grounds` 由 `node.standing` 行算（`myriad_memory::shown::versions`，站点用，没有 FFI 出口）。
+- `rows`：按记忆 id，没被排到的条目要显示时用的那一行 `{line, quote?, about?}`。`line` 是端自己把这行记忆写成的一行字（带日期和来路），`quote` 是对方原话（只在它比事实多说了点什么时给），`about` 只在群里、这条是别人的事时给那个人在群里的名字（核心在后面加一句「这是关于某某的」）。
+- `own`：`{about?, her?}`，「关于你」和她自己那个节点的 id，这两个不参加挑选。`private`：是不是私聊；群里不带「他现在的生活」。
+- `recalled`：这一轮条目回想的结果，形状同 `recall.gather` 的输出。`asked`：回想判断里的 `{thorough?, range?, open?}`（`remembering.read` 读出来的那三项）。
+- `now`（微秒）、`zone`（IANA 名或 `±HH:MM`）：她的今天和年份从这里算，核心不读钟。`query`：对方原话，节点的名字或别名被说到时即使没排到条目也会挑中。
+
+输出：`named` 是她知道的事实，一行一条（节点下的带 `节点名: ` 前缀；先是「现在」，再是已结束的，再是条目；然后是不在任何节点上的，最后是「关于你」的）；`broughtToMind` 里已经有的行和重复的行不再出现。`heard` 是听说的。`listed` 是全部翻一遍时代码列的清单（没有是 `null`）。`picked` 是挑中的节点 id（给端查别的东西用，不进提示）。`resident` 是「他现在的生活」，每项 `节点名, since 哪天：内容`，只在私聊。`notAllHere` 是 `[{name, given, of}]`：全部翻一遍时哪些节点没列全。`went` 只在私聊有，是「他现在的生活」带了几项、几项没带上的计数 `{shown, unread, leftOut, hostLeftOut, cut}`（端自己记日志用）；核心不接受挑节点的输入时（id 不合规矩）回 `named` 等于 `recalled.named`、别的都空、`went` 是 `null`。
+
+- 这些行怎么放进提示（哪一节、和条目回想那一节怎么并）还在各端；站点是 `speaking_context/sections.rs` 的 `from_her_nodes`。
+
 ## 屏幕上的一眼成为她的什么（`screen.*`）
 
 一眼屏幕（`agent.merope.screen` 的 moment，原生在本机看到的或者子机告诉主机的）接不接过来，由她在本来就要做的决定里自己说。下面三条只管：她的话里哪些能留下、给她看哪些笔记、只知道的那条事实怎么写。两端都调这里（2026-11-10 起；原生跟钉以后改用它，站点做主机时直接用），不各写一份。规则在 `myriad_merope::screen`。

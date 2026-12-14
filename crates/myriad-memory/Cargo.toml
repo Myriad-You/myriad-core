@@ -17,6 +17,8 @@ license = "AGPL-3.0-only"
 # `myriad-core-ffi`. A module is moved here from the site unchanged, then the
 # site and the computers read this one copy.
 [dependencies]
+# Days on her clock: the zone is given, no clock is read.
+chrono = { version = "0.4", default-features = false, features = ["std"] }
 myriad-agent-rules = { path = "../myriad-agent-rules" }
 myriad-merope = { path = "../myriad-merope" }
 myriad-nodes = { path = "../myriad-nodes" }

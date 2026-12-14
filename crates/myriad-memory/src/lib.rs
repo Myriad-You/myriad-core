@@ -2,3 +2,6 @@
 //!
 //! Each module is the rule itself; where its rows live, which model answers
 //! and when it runs stay with the host.
+
+pub mod recall;
+pub mod shown;
