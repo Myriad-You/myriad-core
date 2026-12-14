@@ -50,6 +50,7 @@ mod speech;
 mod style;
 mod sync;
 mod timing;
+mod views;
 mod visual;
 mod vitals;
 mod voice;
@@ -389,6 +390,8 @@ const CALLS: &[(&str, Call)] = &[
     ("self_state.readings", self_state::readings),
     ("self_story.ask", voice::self_story_ask),
     ("self_story.checked", voice::self_story_checked),
+    ("self_story.limits", voice::self_story_limits),
+    ("self_story.records", voice::self_story_records),
     ("sending.goes_out", voice::goes_out),
     ("sending.limit_take", voice::limit_take),
     ("serial.advance", serial::advance),
@@ -532,6 +535,10 @@ const CALLS: &[(&str, Call)] = &[
     ("timing.typing", chat_app::typing),
     ("timing.until_read", voice::until_read),
     ("timing.where_she_is", voice::where_she_is),
+    ("views.limits", views::limits),
+    ("views.material", views::material),
+    ("views.plan", views::plan),
+    ("views.schema", views::schema),
     ("views.system", prompts::views_system),
     ("views.where_from", own::views_where_from),
     ("visual.adjustment_in_scope", visual::adjustment_in_scope),

@@ -2,12 +2,14 @@
 //! the records she writes from look like, and what a claim must honor to be
 //! kept (it cites real records or carries on one of last time's, every number
 //! in it comes from what it rests on, and a week with misses has a claim resting
-//! on one). Reading the records and keeping the story are the backend's.
+//! on one), and how the records are gathered from what she kept and counted.
+//! Reading the rows and keeping the story are the backend's.
 
 use crate::others::IN_STORY;
+use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// Her story of herself.
 pub const SOURCE: &str = "self";
@@ -104,6 +106,170 @@ pub fn took_line(evidence: Option<&str>) -> &'static str {
 
 pub fn clip(text: &str) -> String {
     text.chars().take(MAX_RECORD_CHARS).collect()
+}
+
+/// Her own time read back over the window at most (newest first), and how
+/// much of it she reads through, spread over the whole window.
+pub const WINDOW_ROWS: usize = 3000;
+pub const EXPERIENCES_READ: usize = 120;
+/// Times she was shown wrong, views she came to, wants that ended, her days
+/// and the puzzles she made, read back newest first, at most.
+pub const CORRECTED_READ: usize = 50;
+pub const VIEWS_READ: usize = 40;
+pub const ENDED_READ: usize = 20;
+pub const DAYS_READ: usize = 14;
+pub const MADE_READ: usize = 20;
+/// How long one try at writing it may take, and how many tries a night gets
+/// (a second when the first does not honor the contract).
+pub const CALL_WITHIN: std::time::Duration = std::time::Duration::from_secs(60);
+pub const TRIES: usize = 2;
+
+/// How a row of her own experience is felt, as its line says it.
+const FELT: [&str; 4] = ["moved you", "liked it", "fine, nothing more", "not for you"];
+
+/// A record as found, before it is numbered: when, the row it rests on, the
+/// line, and whether it did not go well.
+pub type Found = (DateTime<FixedOffset>, String, String, bool);
+
+/// A row of hers as her story reads it: when (for a puzzle she made, when it
+/// last changed), the row, its text and evidence.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Row {
+    pub at: DateTime<FixedOffset>,
+    pub id: String,
+    pub content: String,
+    pub evidence: Option<String>,
+}
+
+/// One of her experiences as her story reads it: when, the row, and how she
+/// looks back on it (the line, and whether it did not go well); none when the
+/// row does not read as an experience.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Experience {
+    pub at: DateTime<FixedOffset>,
+    pub row: String,
+    pub looked_back: Option<(String, bool)>,
+}
+
+/// What her story is read from, each newest first as kept: her experiences
+/// (`doing`), times she was shown wrong ([`CORRECTED`]), her views, wants
+/// that ended, her days, the puzzles she made (newest made first, `at` when
+/// each last changed), and how others took her (records and their counts,
+/// `others`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Gathered {
+    pub experiences: Vec<Experience>,
+    pub corrected: Vec<Row>,
+    pub views: Vec<Row>,
+    pub ended: Vec<Row>,
+    pub days: Vec<Row>,
+    pub made: Vec<Row>,
+    pub others: Vec<Found>,
+    pub others_tally: Value,
+}
+
+/// What happened since `since`, oldest first and numbered, and the counts:
+/// how each kind of experience landed, how often she was shown wrong, and how
+/// others took her.
+pub fn records(since: DateTime<FixedOffset>, gathered: Gathered) -> (Vec<Record>, Value) {
+    let mut found: Vec<Found> = Vec::new();
+    let (mut songs, mut notes, mut inquiries) = (
+        BTreeMap::<&str, u32>::new(),
+        BTreeMap::<&str, u32>::new(),
+        BTreeMap::<&str, u32>::new(),
+    );
+    // All of the window is counted; what she reads is spread over all of it,
+    // not only its last days (she does dozens of things a day).
+    let mut read: Vec<Found> = Vec::new();
+    for row in gathered
+        .experiences
+        .into_iter()
+        .filter(|row| row.at >= since)
+        .take(WINDOW_ROWS)
+    {
+        let Some((line, missed)) = row.looked_back else {
+            continue;
+        };
+        let felt = FELT
+            .into_iter()
+            .find(|felt| line.contains(felt))
+            .unwrap_or("unsaid");
+        let tally = if line.starts_with("listening") {
+            &mut songs
+        } else if line.starts_with("finding out") {
+            &mut inquiries
+        } else {
+            &mut notes
+        };
+        *tally.entry(felt).or_default() += 1;
+        read.push((row.at, row.row, clip(&line), missed));
+    }
+    found.extend(crate::views::spread(read, EXPERIENCES_READ));
+    let mut wrong = 0;
+    for row in gathered.corrected.into_iter().take(CORRECTED_READ) {
+        if row.at < since {
+            continue;
+        }
+        wrong += 1;
+        let took = took_line(row.evidence.as_deref());
+        let line = format!("you were shown wrong: {} ({took})", row.content);
+        found.push((row.at, row.id, clip(&line), true));
+    }
+    for row in gathered.views.into_iter().take(VIEWS_READ) {
+        if row.at >= since {
+            let line = format!("a view you came to: {}", row.content);
+            found.push((row.at, row.id, clip(&line), false));
+        }
+    }
+    // What she wanted that came true, or that she let go of.
+    for row in gathered.ended.into_iter().take(ENDED_READ) {
+        if row.at >= since {
+            let line = format!("a want of yours ended: {}", row.content);
+            found.push((row.at, row.id, clip(&line), false));
+        }
+    }
+    for day in gathered.days.into_iter().take(DAYS_READ) {
+        if day.at >= since {
+            let line = format!("your day ({}): {}", day.at.format("%m-%d"), day.content);
+            found.push((day.at, day.id, clip(&line), false));
+        }
+    }
+    // What she made, and how it went with whoever played it.
+    for row in gathered.made.into_iter().take(MADE_READ) {
+        if row.at < since {
+            continue;
+        }
+        let Some(made) = row
+            .evidence
+            .as_deref()
+            .and_then(|evidence| serde_json::from_str::<crate::making::Made>(evidence).ok())
+        else {
+            continue;
+        };
+        let line = crate::making::record_line(&made);
+        found.push((row.at, row.id, clip(&line), false));
+    }
+    // How others took her.
+    found.extend(gathered.others);
+    found.sort_by_key(|(at, ..)| *at);
+    let records = found
+        .into_iter()
+        .enumerate()
+        .map(|(index, (_, row, line, missed))| Record {
+            id: format!("r{}", index + 1),
+            row,
+            line,
+            missed,
+        })
+        .collect();
+    let tally = json!({
+        "songs": songs,
+        "notes": notes,
+        "findingOut": inquiries,
+        "shownWrong": wrong,
+        "howOthersTookYou": gathered.others_tally,
+    });
+    (records, tally)
 }
 
 pub fn system(soul: &str) -> String {
@@ -247,5 +413,132 @@ mod tests {
         )
         .unwrap();
         assert_eq!(wrong.took, Taken::TookIt);
+    }
+    fn at(hours_ago: i64) -> DateTime<FixedOffset> {
+        (DateTime::from_timestamp(1_800_000_000, 0).unwrap() - chrono::Duration::hours(hours_ago))
+            .fixed_offset()
+    }
+
+    fn row(id: &str, hours_ago: i64, content: &str, evidence: Option<&str>) -> Row {
+        Row {
+            at: at(hours_ago),
+            id: id.into(),
+            content: content.into(),
+            evidence: evidence.map(str::to_string),
+        }
+    }
+
+    #[test]
+    fn records_are_gathered_counted_and_numbered() {
+        let since = at(100);
+        let experience = |row: &str, hours_ago: i64, line: Option<(&str, bool)>| Experience {
+            at: at(hours_ago),
+            row: row.into(),
+            looked_back: line.map(|(line, missed)| (line.to_string(), missed)),
+        };
+        let long = "x".repeat(400);
+        let made = r#"{"surface":"一个人走进酒吧","truth":"t","keys":[],"presentation":"p","from":"一首歌"}"#;
+        let gathered = Gathered {
+            experiences: vec![
+                experience(
+                    "d1",
+                    2,
+                    Some(("listening to 「魚」 (you liked it): 拉扯", false)),
+                ),
+                experience("d2", 3, None),
+                experience(
+                    "d3",
+                    4,
+                    Some(("finding out why: it was fine, nothing more", true)),
+                ),
+                experience("d4", 5, Some((long.as_str(), false))),
+                experience(
+                    "old",
+                    200,
+                    Some(("listening to 「旧」 (it moved you)", false)),
+                ),
+            ],
+            corrected: vec![
+                row(
+                    "c1",
+                    6,
+                    "晴天是2003年的",
+                    Some(r#"{"about":"晴天","took":"took_it"}"#),
+                ),
+                row("c0", 300, "too old", None),
+            ],
+            views: vec![row("v1", 7, "他的歌很暖", None)],
+            ended: vec![row("w1", 8, "学会弹琴", None)],
+            days: vec![row("day_1", 9, "下雨", None)],
+            made: vec![
+                row("m1", 10, "", Some(made)),
+                row("m2", 11, "", Some("not a puzzle")),
+            ],
+            others: vec![(at(1), "first_words".into(), long.clone(), true)],
+            others_tally: json!({ "toldAboutYourself": 0 }),
+        };
+        let (records, tally) = records(since, gathered);
+        let lines: Vec<(&str, &str)> = records
+            .iter()
+            .map(|record| (record.row.as_str(), record.line.as_str()))
+            .collect();
+        assert_eq!(
+            lines[..7],
+            [
+                (
+                    "m1",
+                    "you made up a turtle soup of your own (the idea came from: 一首歌): 一个人走进酒吧 (not tried on anyone yet)"
+                ),
+                ("day_1", "your day (01-14): 下雨"),
+                ("w1", "a want of yours ended: 学会弹琴"),
+                ("v1", "a view you came to: 他的歌很暖"),
+                ("c1", "you were shown wrong: 晴天是2003年的 (you took it)"),
+                ("d4", &long[..300]),
+                ("d3", "finding out why: it was fine, nothing more"),
+            ]
+        );
+        assert_eq!(records[7].row, "d1");
+        // What others made of her is kept as it came, last in time here.
+        assert_eq!(records[8].line, long);
+        assert_eq!(records.len(), 9);
+        assert_eq!(records[0].id, "r1");
+        assert_eq!(records[8].id, "r9");
+        assert!(records[4].missed && records[6].missed && records[8].missed);
+        assert!(!records[0].missed);
+        assert_eq!(
+            tally,
+            json!({
+                "songs": { "liked it": 1 },
+                "notes": { "unsaid": 1 },
+                "findingOut": { "fine, nothing more": 1 },
+                "shownWrong": 1,
+                "howOthersTookYou": { "toldAboutYourself": 0 },
+            })
+        );
+        assert_eq!(
+            tally.to_string(),
+            r#"{"findingOut":{"fine, nothing more":1},"howOthersTookYou":{"toldAboutYourself":0},"notes":{"unsaid":1},"shownWrong":1,"songs":{"liked it":1}}"#
+        );
+    }
+
+    #[test]
+    fn records_read_through_a_spread_of_the_window() {
+        let experiences: Vec<Experience> = (0..300)
+            .map(|index| Experience {
+                at: at(index),
+                row: format!("d{index}"),
+                looked_back: Some((format!("listening to {index}"), false)),
+            })
+            .collect();
+        let (records, tally) = records(
+            at(10_000),
+            Gathered {
+                experiences,
+                ..Gathered::default()
+            },
+        );
+        assert_eq!(records.len(), EXPERIENCES_READ);
+        assert_eq!(records[0].row, "d299");
+        assert_eq!(tally["songs"], json!({ "unsaid": 300 }));
     }
 }
