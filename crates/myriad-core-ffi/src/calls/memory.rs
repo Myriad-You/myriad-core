@@ -472,3 +472,57 @@ pub(super) fn meaning_for(raw: &[u8]) -> Result<Value, Failure> {
         "piece": meaning::piece_for(&req.model, req.missing),
     }))
 }
+
+/// `{held: [{scope, keptAt}], now, keep?: {scope, empty}}` → `{warm, drop,
+/// keep}`: what was on her mind a moment ago (`myriad_merope::priming`),
+/// held by a platform per conversation. `warm` is the held scopes still on
+/// her mind at `now`; with `keep` (a turn of `scope` left something active,
+/// or nothing when `empty`), `drop` is the scopes to let go of and `keep`
+/// whether that turn's is then held from `now`. Times in microseconds since
+/// the epoch.
+pub(super) fn priming(raw: &[u8]) -> Result<Value, Failure> {
+    use myriad_merope::priming;
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Held {
+        scope: String,
+        kept_at: i64,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Keep {
+        scope: String,
+        empty: bool,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        held: Vec<Held>,
+        now: i64,
+        #[serde(default)]
+        keep: Option<Keep>,
+    }
+    let req: In = input(raw)?;
+    let now = at(req.now)?;
+    let ago = req
+        .held
+        .into_iter()
+        .map(|held| {
+            let ago = (now - at(held.kept_at)?).to_std().unwrap_or_default();
+            Ok((held.scope, ago))
+        })
+        .collect::<Result<Vec<_>, Failure>>()?;
+    let warm: Vec<&String> = ago
+        .iter()
+        .filter(|(_, ago)| priming::warm(*ago))
+        .map(|(scope, _)| scope)
+        .collect();
+    let plan = match &req.keep {
+        Some(keep) => priming::keeping(&ago, &keep.scope, keep.empty),
+        None => priming::Keeping {
+            drop: Vec::new(),
+            keep: false,
+        },
+    };
+    Ok(json!({ "warm": warm, "drop": plan.drop, "keep": plan.keep }))
+}

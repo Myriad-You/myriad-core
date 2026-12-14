@@ -30,6 +30,7 @@ pub(super) const TESTED: &[&str] = &[
     "memory.meaning_limits",
     "memory.of_row",
     "memory.overlap",
+    "memory.priming",
     "memory.rank_marked",
     "memory.readiness",
     "memory.score_all",
@@ -636,5 +637,46 @@ fn a_memory_is_read_with_its_cues_as_the_crate_reads_it() {
             json!({ "rows": [{ "content": "养了一只猫", "cues": cues }, { "content": "怕打雷" }] })
         ),
         json!({ "texts": [myriad_merope::cues::as_read("养了一只猫", &cues), "怕打雷"] })
+    );
+}
+
+/// What was on her mind a moment ago: how long it holds and which go when
+/// one is kept are the crate's.
+#[test]
+fn what_was_on_her_mind_holds_as_the_crate_says() {
+    use myriad_merope::priming;
+    let now = 1_800_000_000_000_000_i64;
+    let minute = 60_000_000_i64;
+    let idle = priming::IDLE.as_micros() as i64;
+    let held = json!([
+        { "scope": "personal:a", "keptAt": now - minute },
+        { "scope": "personal:b", "keptAt": now - idle },
+        { "scope": "personal:c", "keptAt": now - idle + 1 },
+    ]);
+    assert_eq!(
+        ok("memory.priming", json!({ "held": held, "now": now })),
+        json!({ "warm": ["personal:a", "personal:c"], "drop": [], "keep": false })
+    );
+    assert_eq!(
+        ok(
+            "memory.priming",
+            json!({ "held": held, "now": now, "keep": { "scope": "personal:d", "empty": false } })
+        ),
+        json!({ "warm": ["personal:a", "personal:c"], "drop": ["personal:b"], "keep": true })
+    );
+    assert_eq!(
+        ok(
+            "memory.priming",
+            json!({ "held": held, "now": now, "keep": { "scope": "personal:b", "empty": true } })
+        ),
+        json!({ "warm": ["personal:a", "personal:c"], "drop": ["personal:b"], "keep": false })
+    );
+    // Kept after now (another clock): still on her mind.
+    assert_eq!(
+        ok(
+            "memory.priming",
+            json!({ "held": [{ "scope": "x", "keptAt": now + minute }], "now": now })
+        )["warm"],
+        json!(["x"])
     );
 }

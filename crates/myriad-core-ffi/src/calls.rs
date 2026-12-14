@@ -241,6 +241,7 @@ const CALLS: &[(&str, Call)] = &[
     ("memory.meaning_limits", memory::meaning_limits),
     ("memory.of_row", memory::of_row),
     ("memory.overlap", memory::overlap),
+    ("memory.priming", memory::priming),
     ("memory.rank_marked", memory::rank_marked),
     ("memory.readiness", memory::readiness),
     ("memory.score_all", memory::score_all),
