@@ -997,6 +997,21 @@ func step(_ event: JSON) throws {
 | --- | --- |
 | `memory.priming` | `{held: [{scope, keptAt}], now, keep?: {scope, empty}}` → `{warm, drop, keep}`：`held` 是端上现在存着的每段对话（`scope` 是端自己的键）和存下的时刻，`keptAt`、`now` 都是 Unix 微秒。`warm` 是 `held` 里到 `now` 还在心上的那些 `scope`：存下不到 30 分钟（`priming::warm`，`IDLE`；`keptAt` 晚于 `now` 的算刚存）。给了 `keep`（`scope` 这一轮回想完，`empty` 是什么都没剩下）时按 `priming::keeping` 算：`empty` 为真，`drop` 是这段对话自己的、`keep` 为假；否则 `drop` 是所有已经过了 30 分钟的，还在心上的满 `MAX_HELD`（10000）段而这段不在其中时再加上最旧的一段（一样旧取先给的），`keep` 为真，即这一轮的从 `now` 起存下。不给 `keep` 时 `drop` 为空、`keep` 为假 |
 
+### 一条记忆是什么、来源总表、超限淡出（`memory.record_*`、`memory.clean_concepts`、`memory.bounded_evidence`、`memory.sources`、`memory.fade_excess`）
+
+一条记忆的种类、各部分留多少、要存下的东西怎么清理，哪些来源单独存放、哪些只管拦住、哪些事后补概念，每人超过上限时先淡出哪些：只在 `myriad_memory` 写一份（`record`、`sources`、`fade`，站点 `memory/unified.rs`、`unified/evidence.rs` 原样搬来，2026-12-14）。调用在 `calls/record.rs`。行存在哪、同样的话是不是已经有了、读哪些行、把点到的行停用，都留在各端。键名 camelCase；时间是 Unix 微秒；字数按 Unicode 标量（Rust 的 `char`）数。进来的是人说的话，输入不合时的报错不带任何值。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `memory.record_limits` | `{}` → `{maxActive, contentChars, concepts, aliases, conceptChars, evidenceChars, reasonChars, importanceUnsaid, kinds, aboutPerson, forWork, shortNote}`：`record` 的 `MAX_ACTIVE`（每人活跃 1000 条）、`MAX_CONTENT_CHARS`（正文 400 字）、`MAX_CONCEPTS`（5 个概念）、`MAX_ALIASES`（每个 5 个别名）、`MAX_CONCEPT_CHARS`（每个名字 24 字）、`MAX_EVIDENCE_CHARS`（证据 4000 字）、`MAX_REASON_CHARS`（停用原因 16 字）、`IMPORTANCE_UNSAID`（没给重要程度时 0.5）；`kinds` 是 `Kind::ALL` 七种的词（`fact`、`preference`、`lesson`、`pattern`、`narrative`、`knowledge`、`done`），`aboutPerson` 是 `ABOUT_PERSON`（对方说的关于自己的），`forWork` 是 `FOR_WORK`（办事怎么做）；`shortNote` 是短期记录的来源词 `chat_note` |
+| `memory.record_check` | `{kind, content, concepts?: [{name, aliases?}], importance?, evidence?}` → `{record: {kind, content, concepts, importance, evidence} \| null, refused: "empty" \| "unknown_kind" \| null}`：`record::check`，一条要存下的记忆存成什么样。`content` 空白压成一个空格、截到 `contentChars`（`normalize_content`，和回想去重用的是同一个）；`concepts` 照 `memory.clean_concepts`；`importance` 夹到 0–1，不给（端上不是数的也不给）是 `importanceUnsaid`；`evidence` 照 `memory.bounded_evidence`，不给是 `null`。正文什么都不剩是 `refused: "empty"`（没东西可存，不是错），先于种类判断；`kind` 不是七种之一是 `"unknown_kind"` |
+| `memory.clean_concepts` | `{concepts: [{name, aliases?}]}` → `{concepts}`：`record::clean_concepts`。名字和别名各压空白、截 `conceptChars`；少于两个字母数字且没有非 ASCII 字母数字的丢掉；名字按小写去重，别名去掉和名字相同的、彼此相同的，最多 `aliases` 个；最多留 `concepts` 个，顺序不变 |
+| `memory.bounded_evidence` | `{evidence}` → `{evidence}`：`record::bounded_evidence`。不超过 `evidenceChars` 的原样；超过时，是 JSON 对象的依次去掉最大的字段（`key`、`thing` 不去，一样大去键名靠后的）直到放得下，给回的是重新写出的对象（键按字母序）；别的直接截断 |
+| `memory.sources` | `{}` → `{sources: [{source, kept, concepts}], keptApart, ownSaid, holdsBack}`：`sources::TABLE`，来源总表里不是普通来源的那些，不在表里的都是普通来源（和别的一起回想、补概念）。`kept` 是这种行怎么读：`apart`（单独存放，各有各的读法，不进普通回想：`keptApart` 那 12 种）、`ownSaid`（她在私聊里说的关于自己的，`self_said`：挂在听的人名下，但只当她自己说过的话读）、`holdsBack`（只管拦住，不是事实：`asked`、`left_alone`，就是 `not_to_keep.sources` 的两个）。`concepts` 是这种行写下时没有概念的话事后补不补：只有 `ownSaid` 补。`keptApart`、`ownSaid`、`holdsBack` 是按 `kept` 分好的三列，顺序固定。表现在只有这两栏；能不能同步、多久淡出、算谁说的、挂到节点哪里还在各端 |
+| `memory.fade_excess` | `{rows: [{id, source, origin?, importance?, createdAt, accessCount, lastAccessedAt?}], now, onlyOrigin?, shortNotes}` → `{fade: [id]}`：`fade::excess`，一个人的活跃记忆超过 `maxActive` 时淡出哪些，先淡的在前。算数的行：来源不是 `holdsBack` 的；给了 `onlyOrigin` 时只算 `origin` 等于它的（站点给 `site`：别的端写的由那一端自己放掉；不给就不看 `origin`）。算数的行不超过上限时是 `[]`；超过时按重要程度从低到高、一样的按现在想起它有多容易（`strength::of_row`；`shortNotes` 为真时来源是 `shortNote` 的行用 `short_of_row`，几天就淡，站点为真）从低到高排，取超出的那几条；两样都一样的保持传入的顺序。`importance` 不给的行和谁比都算一样重要（端上不是数的就不给）。端只传自己本来就会读的那批行（站点在查询里已经筛过 `origin` 和来源），核心再筛一次结果不变 |
+
+- **两端今天不一样的两处做成了入参**：`onlyOrigin`（站点只淡自己写的，Mac 不看是谁写的）和 `shortNotes`（站点的短期记录淡得快，Mac 没有短期记录这种读法）。补概念带不带 `ownSaid`：表里是带（站点现在的行为，`sources::given_concepts(source, true)`），Mac 现在不带（`given_concepts(source, false)`），由端自己按表筛。
+
 ## 屏幕上的一眼成为她的什么（`screen.*`）
 
 一眼屏幕（`agent.merope.screen` 的 moment，原生在本机看到的或者子机告诉主机的）接不接过来，由她在本来就要做的决定里自己说。下面三条只管：她的话里哪些能留下、给她看哪些笔记、只知道的那条事实怎么写。两端都调这里（2026-11-10 起；原生跟钉以后改用它，站点做主机时直接用），不各写一份。规则在 `myriad_merope::screen`。
