@@ -65,6 +65,7 @@ mod rig_spatial;
 mod rig_state;
 pub mod seeing;
 pub mod screen;
+pub mod self_state;
 pub mod self_story;
 pub mod settle_raw;
 pub mod serial;
@@ -114,7 +115,10 @@ pub use performance::{
     BodyPose, ChatPerformanceBaseline, ChatPerformanceCue, ChatPerformancePlan,
     MAX_FACES_PASSED, PLAIN_FACE, extent_tiers, parse_performance_plan, tier_extent,
 };
-pub use persona::{fallback_persona_draft, persona_draft_is_complete, sanitize_persona_draft};
+pub use persona::{
+    fallback_persona_draft, persona_draft_is_complete, persona_draft_meets_generation_quality,
+    persona_list, persona_matches_ui_language, sanitize_persona_draft,
+};
 pub use rig::{
     RIG_IR_VERSION, RIG_SCHEMA_VERSION, RigBone, RigCompileSource, RigLayerSource, RigManifest,
     RigMotionProfile, RigOutfitProfile, RigPart, RigPoint, RigQuality, RigSemanticAnchor, RigSize,

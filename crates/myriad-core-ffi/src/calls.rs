@@ -42,6 +42,7 @@ mod prompts;
 mod reach;
 mod reminder;
 mod screen;
+mod self_state;
 mod serial;
 mod soup;
 mod speaking;
@@ -363,6 +364,8 @@ const CALLS: &[(&str, Call)] = &[
     ("persona.draft", visual::persona_draft),
     ("persona.fallback", visual::persona_fallback),
     ("persona.flatten", voice::flatten),
+    ("persona.list", visual::persona_list_items),
+    ("persona.meets_quality", visual::persona_meets_quality),
     ("prompt.untrusted_block", speaking::untrusted_block),
     ("reach.as_text", reach::as_text),
     ("reach.judge_system", reach::judge_system),
@@ -382,6 +385,8 @@ const CALLS: &[(&str, Call)] = &[
     ("screen.fact", screen::fact),
     ("screen.notes", screen::notes),
     ("screen.unquoted", screen::unquoted),
+    ("self_state.derive", self_state::derive),
+    ("self_state.readings", self_state::readings),
     ("self_story.ask", voice::self_story_ask),
     ("self_story.checked", voice::self_story_checked),
     ("sending.goes_out", voice::goes_out),
