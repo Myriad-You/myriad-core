@@ -47,6 +47,7 @@ pub mod other_groups;
 pub mod others;
 pub mod own_said;
 pub mod pace;
+pub mod priming;
 pub mod private_prompt;
 mod outfit_overlay;
 mod performance;
