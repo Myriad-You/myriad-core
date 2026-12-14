@@ -72,6 +72,8 @@ const CALLS: &[(&str, Call)] = &[
     ("affect.user_utterance", affect::user_utterance),
     ("appraisal.input", appraisal::build),
     ("appraisal.limits", appraisal::limits),
+    ("appraisal.music_input", appraisal::music_input),
+    ("appraisal.music_system", appraisal::music_system),
     ("appraisal.read", appraisal::read),
     ("appraisal.schema", appraisal::schema),
     ("appraisal.system", appraisal::system),

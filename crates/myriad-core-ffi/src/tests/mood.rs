@@ -17,6 +17,8 @@ pub(super) const TESTED: &[&str] = &[
     "affect.user_utterance",
     "appraisal.input",
     "appraisal.limits",
+    "appraisal.music_input",
+    "appraisal.music_system",
     "appraisal.read",
     "appraisal.schema",
     "appraisal.system",
@@ -201,7 +203,16 @@ fn the_appraisal_is_the_crates_own() {
     );
     assert_eq!(
         ok("appraisal.schema", json!({})),
-        json!({ "name": appraisal::SCHEMA_NAME, "schema": appraisal::schema() })
+        json!({
+            "name": appraisal::SCHEMA_NAME,
+            "musicName": appraisal::MUSIC_SCHEMA_NAME,
+            "schema": appraisal::schema(),
+        })
+    );
+    assert_eq!(ok("appraisal.music_system", json!({}))["text"], json!(appraisal::MUSIC_SYSTEM));
+    assert_eq!(
+        ok("appraisal.music_input", json!({ "heard": ["a", "b"], "seconds": 900, "mood": 70.0, "arousal": 48.0, "name": "星见" }))["input"],
+        serde_json::to_value(appraisal::music_input(&["a", "b"], 900, 70.0, 48.0, Some("星见"), None)).unwrap()
     );
     assert_eq!(
         ok("appraisal.limits", json!({})),

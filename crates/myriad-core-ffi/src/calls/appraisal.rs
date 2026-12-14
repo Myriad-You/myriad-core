@@ -15,10 +15,47 @@ pub(super) fn system(raw: &[u8]) -> Result<Value, Failure> {
     Ok(text(Some(appraisal::SYSTEM.to_string())))
 }
 
-/// `{}` → `{name, schema}`: the answer's shape.
+/// `{}` → `{name, musicName, schema}`: the answer's shape, the same for
+/// what was said and for music listened to together.
 pub(super) fn schema(raw: &[u8]) -> Result<Value, Failure> {
     let Nothing {} = input(raw)?;
-    Ok(json!({ "name": appraisal::SCHEMA_NAME, "schema": appraisal::schema() }))
+    Ok(json!({
+        "name": appraisal::SCHEMA_NAME,
+        "musicName": appraisal::MUSIC_SCHEMA_NAME,
+        "schema": appraisal::schema(),
+    }))
+}
+
+/// `{}` → `{text}`: the prompt for music listened to together.
+pub(super) fn music_system(raw: &[u8]) -> Result<Value, Failure> {
+    let Nothing {} = input(raw)?;
+    Ok(text(Some(appraisal::MUSIC_SYSTEM.to_string())))
+}
+
+/// `{heard, seconds, mood, arousal, name?, personality?}` → `{input}`.
+pub(super) fn music_input(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        heard: Vec<String>,
+        seconds: u32,
+        mood: f64,
+        arousal: f64,
+        #[serde(default)]
+        name: Option<String>,
+        #[serde(default)]
+        personality: Option<String>,
+    }
+    let req: In = input(raw)?;
+    let built = appraisal::music_input(
+        &req.heard,
+        req.seconds,
+        req.mood,
+        req.arousal,
+        req.name.as_deref(),
+        req.personality.as_deref(),
+    );
+    Ok(json!({ "input": built }))
 }
 
 /// `{}` → `{callWithinSeconds, totalWithinSeconds, historyChars, saidChars,
