@@ -989,6 +989,14 @@ func step(_ event: JSON) throws {
 | `memory.meaning_limits` | `{}` → `{askWithinSeconds, fillPerAsk, fillBehindWithinSeconds, fillPieceByKind, fillEveryPieces, failedAloneInARow, atLeast, standsOut}`：`myriad_agent_rules::memory::meaning` 的 `ASK_WITHIN`（问题的向量等多久，过了就只按字面）、`FILL_PER_ASK`（一次补多少条缺向量的记忆）、`FILL_BEHIND_WITHIN`（回复之后补的那一批等多久）、`FILL_PIECE_BY_KIND`（按问题／记忆分开问的模型一个请求几条）、`FILL_EVERY_PIECES`（每小时给全部记忆补向量时一轮最多几个请求）、`FAILED_ALONE_IN_A_ROW`（那一轮里一条一条试、连着几条都没补上就当模型没在答）。各端补向量都在回复之后，回想不等记忆的向量；以及 `rank::AT_LEAST`（至少几条记忆才比较谁按意思突出）和 `STANDS_OUT`（突出多少才算）|
 | `memory.meaning_for` | `{model, missing}` → `{byKind, askedAs, keptAs, piece}`：`meaning::by_kind`（`mneme-` 开头的模型，即 Mneme Embedding，按问题／记忆分开问）、`asked_as`（问题用 `<model>#q`、记忆用 `<model>#d`，别的模型都用原名；向量都记在原名下）、`piece_for`（`missing` 条缺向量的记忆一个请求送几条：按种类问的是 `FILL_PIECE_BY_KIND`，别的一次全送） |
 
+### 心上还在的（`memory.priming`）
+
+一轮回想剩下的活跃（`memory.rank_marked` 的 `nextPriming`）交给同一段对话的下一轮。这是注意力，不是记忆：各端只按对话存在进程内存里，存在哪、怎么存是各端的；核心只给存多久、同时存几段的规则（站点 `merope/priming.rs` 的规则原样搬来，2026-12-14）。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `memory.priming` | `{held: [{scope, keptAt}], now, keep?: {scope, empty}}` → `{warm, drop, keep}`：`held` 是端上现在存着的每段对话（`scope` 是端自己的键）和存下的时刻，`keptAt`、`now` 都是 Unix 微秒。`warm` 是 `held` 里到 `now` 还在心上的那些 `scope`：存下不到 30 分钟（`priming::warm`，`IDLE`；`keptAt` 晚于 `now` 的算刚存）。给了 `keep`（`scope` 这一轮回想完，`empty` 是什么都没剩下）时按 `priming::keeping` 算：`empty` 为真，`drop` 是这段对话自己的、`keep` 为假；否则 `drop` 是所有已经过了 30 分钟的，还在心上的满 `MAX_HELD`（10000）段而这段不在其中时再加上最旧的一段（一样旧取先给的），`keep` 为真，即这一轮的从 `now` 起存下。不给 `keep` 时 `drop` 为空、`keep` 为假 |
+
 ## 屏幕上的一眼成为她的什么（`screen.*`）
 
 一眼屏幕（`agent.merope.screen` 的 moment，原生在本机看到的或者子机告诉主机的）接不接过来，由她在本来就要做的决定里自己说。下面三条只管：她的话里哪些能留下、给她看哪些笔记、只知道的那条事实怎么写。两端都调这里（2026-11-10 起；原生跟钉以后改用它，站点做主机时直接用），不各写一份。规则在 `myriad_merope::screen`。
@@ -1020,6 +1028,19 @@ func step(_ event: JSON) throws {
 | `stickers.section` | `{meanings, leftThisMonth}` → `{text}`：这一轮能发的贴纸（编号从 1）和这个月还能做几张；都没有是 `null` |
 
 - **一轮怎么发**（站点 `channel_work/chat.rs`；`sending.goes_out` 一次做完这几步，另加长度上限和复读截断）：`channel.as_messages` 拆行 → `talk_shape.messages_this_turn` 掷这轮发几条 → `talk_shape.goes_out_as` 照对方的打法（`room_of`，不够时 `usual`）→ 每条先显示正在输入 `timing.typing` 秒再发。
+
+### 像不像本人在打字（`style.as_typed`、`style.likeness`、`style.noticed` 的 `likenessLines`）
+
+熟人打几行就看得出不是本人在打：取哪些行、看多近的一段、到多远才算不像、她读到的那一节，只在 `myriad_merope::style` 写一份（站点 `merope/likeness.rs` 原样搬来，2026-12-14）。调用在 `calls/style.rs`。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `style.as_typed` | `{line}` → `{text}`：一行他们打的字本身说了什么（`style::as_typed`）：去掉首尾空白，开头是「（回复…）」引用的去掉引用；剩下为空、或整行是 `[…]`（只发了图或贴纸）是 `null` |
+| `style.likeness` | `{lines: [{at, content}], now}` → `{unlike, text}`：`lines` 是他们在一处的话，新的在前，至多 `likenessLines`（1500）行，由端读好截好（核心不再截）；`at`、`now` 是 Unix 微秒。从最前面起 `now` 之前 15 分钟内的行（`LIKENESS_NOW`）各取 `as_typed`，至多 6 行（`LIKENESS_RECENT`），对比 1 小时以前（`LIKENESS_USUAL`）的全部行（`style::likeness`）。`unlike` 是这几行偏离他们平常打法的程度，按他们自己平常的偏离算（`style::unlike`）；平常的不到 `knownAfter`（100）行、新的不到 `tellsAfter`（30）个字时是 `null`。`text` 是 `unlike` 不低于 `noticedAt`（3.0）时她读的「## Not quite like them」一节（`style::likeness_section`，就是 `style.noticed` 的 `text`），否则 `null` |
+| `style.noticed` | `{}` → `{knownAfter, tellsAfter, noticedAt, text, likenessLines}`：`style::KNOWN_AFTER`、`TELLS_AFTER`、`NOTICED_AT`、`NOTICED`，新加的 `likenessLines` 是 `LIKENESS_LINES`（1500）：`style.likeness` 一次最多看几行 |
+
+- 读哪一处、读哪些行是端的：按 `likenessLines` 取他们在这一处最新的行交进来。`unlike` 只要算得出就给，没到 `noticedAt` 时只是 `text` 为 `null`；她读到这一节以后怎么想、说不说，是她自己的判断。
+
 ## 她怎么说（`speaking.soul`、`persona.flatten`、`sending.*`、`draft.*`、写法提示）
 
 她在哪一端说话都是同一个人：soul 只在核心拼一处，她的性格文字只在核心扁平化一处，一条回复发出去成几条、每条打多久的字也只在核心算一处。随机数都由调用方传进来；问模型、发消息、显示正在输入、等多久都留在各端。2026-11-03 从站点后端（`merope/mod.rs` 的 `resolve_speaking_soul`、`merope/timing.rs`、`merope/draft.rs`、`merope/onboarding_prompts.rs`、`channel_work/chat.rs` 的拆条）、站点前端（`onboardingTypes.ts` 的 `flattenPersona`）和原生（`ChatReplyLimit.swift`、`SpeakingRules.flattened`）搬来。
@@ -1049,6 +1070,27 @@ func step(_ event: JSON) throws {
 
 - **一致性对照** `crates/conformance/v1/voice/`：每个调用一份。`persona.flatten` 的输出和站点前端的 `personaFromApi` 加 `flattenPersona` 实跑的结果对过，`speaking.soul` 住在站点时和站点拼的对过；其余照规则写、经 C 入口录下。`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi voice` 重写输出，只随一次写明理由的改动用。
 - **先加后删**：`speaking.persona`、`speaking.contract`（契约写死「this site」）留到各端都换成 `speaking.soul` 再删。
+
+### 她回看自己时读哪些记录（`self_story.records`、`self_story.limits`）
+
+每周写自述（`self_story.ask`、`self_story.checked`）用的 `records` 和 `tally` 怎么从她存下的行里取出、分类、计数，只在 `myriad_merope::self_story` 写一份（站点 `self_story.rs` 原样搬来，文字逐字节相同，2026-12-14）。调用在 `calls/voice.rs`。各种行由端自己读（每种新的在前，读多少照 `self_story.limits`），交进来。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `self_story.records` | `{since, experiences: [{at, row, line?, missed?}], corrected, views, ended, days, made, others: [{at, row, line, missed}], othersTally}` → `{records: [{id, row, line, missed}], tally}`：`self_story::records`。`corrected`（被指出错的）、`views`（她的看法）、`ended`（结束了的想要）、`days`（她的日记）、`made`（她出的题，按出题先后新的在前，`at` 是最后改动的时刻；`evidence` 读不成一道题的不算）都是 `[{at, id, content, evidence?}]`；`experiences` 里没有 `line` 的不算一件经历，`missed` 不给是 `false`；`others` 是别人怎么接她的话，端上已经写好的记录，原样并进来（不按 `since` 筛），`othersTally` 是它们的计数（任意 JSON，原样放进 `tally.howOthersTookYou`）。时间都是 Unix 微秒；除 `others` 外只取 `since` 以后的。`records` 按时间旧的在前、编号 `r1`、`r2`……，`row` 是它所在的那一行；`tally` 是 `{songs, notes, findingOut, shownWrong, howOthersTookYou}`：听歌、笔记、查东西三类经历各按她喜欢的程度计数，被指出错几次。两者原样交给 `self_story.ask`、`self_story.checked` |
+| `self_story.limits` | `{}` → `{windowRows, experiencesRead, correctedRead, viewsRead, endedRead, daysRead, madeRead, everySeconds, longestSeconds, fewest, callWithinSeconds, tries}`：`self_story` 的 `WINDOW_ROWS`（经历最多读 3000 行）、`EXPERIENCES_READ`（铺开取 120 条）、`CORRECTED_READ`（50）、`VIEWS_READ`（40）、`ENDED_READ`（20）、`DAYS_READ`（14）、`MADE_READ`（20）、`EVERY`（上次回看过了 7 天再看）、`LONGEST`（第一次、也是每次最远看 14 天）、`FEWEST`（不到 5 条记录说不出什么）、`CALL_WITHIN`（一次写最多等 60 秒）、`TRIES`（一晚试 2 次：头一次没守约定再试一次） |
+
+### 她自己的精力和这一天的事实（`self_state.derive`、`self_state.readings`）
+
+她自己的状态，不对着任何人：精力和她这一天的事实，现算、不存，只在 `myriad_merope::self_state` 写一份（站点 `merope/self_state.rs` 原样搬来，站点和客户端都调这里，2026-12-14）。调用在 `calls/self_state.rs`。谁什么时候和她说过话、她上次学到新东西是什么时候、今天让她怎样，各端从自己的库里读。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `self_state.derive` | `{at?: {asleep, sinceUp, untilBed}, hour, minute?, contacts, lastLearned?, feeling?}` → `{energy, facts: {localHour, localMinute, peopleRecently, hoursSinceAnyone, hoursSinceLearned, feeling}}`：`self_state::derive_at` 加 `with_last_learned`、`with_feeling`。`at` 是她在自己这一天的哪儿（就是 `timing.her_day_at` 给的，分钟），不给就按她平常的作息（01:30 睡、08:30 起）在 `hour` 点算（`usual_day_at`）；`hour`、`minute`（不给是 0）是她时区的钟点。`contacts` 是每个人上次和她说话是几小时前（只给最近一天的）；`lastLearned` 是上次学到新东西是几小时前，不给就是从没有；`feeling` 是 `elsewhere.own_feeling` 给的，不给是 0。`energy` 0–100（至少 5）：她这一天这时的精力减去每人 12 × e^(−小时/1.5)；`peopleRecently` 是 6 小时内说过话的人数，`hoursSinceAnyone` 取最近的一个，一天里没人是 `null`，`hoursSinceLearned` 从没有是 `null` |
+| `self_state.readings` | `{energy, facts: {localHour, localMinute, peopleRecently, hoursSinceAnyone?, hoursSinceLearned?, feeling}}` → `{tired, proactiveCooldownSecs, recallBreadth, view}`：`energy`、`facts` 就是 `self_state.derive` 给的（`facts` 之后可以改过）。`tired` 是 `energy` 低于 40；`proactiveCooldownSecs` 是主动开口之间至少隔几秒，180 ×（1 + 3 ×（1 − energy/100）²）取整；`recallBreadth` 是回想按联想放多宽，累了或 `feeling` 不高于 -10（`elsewhere.own_feeling_is_low`）是 0.5，否则 1.0；`view` 是给决策模型看的事实（`SelfState::facts_view`），键是下划线写法：`local_time`（`HH:MM`）、`people_recently`、`hours_since_anyone`、`hours_since_learned`（小时取一位小数，可以是 `null`），今天让她有点怎样时才有 `today_left_you`（`elsewhere.own_feeling_words` 的那句话） |
+
+- **分数不进提示。** 给模型看的只有 `view` 里的事实；累不累、好不好奇、怎么做怎么说是模型自己判断。`tired`、`proactiveCooldownSecs`、`recallBreadth` 是系统自己转的旋钮，管花费和打扰。
+- `view` 是 `FactsView` 序列化的原样，和本文档别处的 camelCase 不同，端上原样交给模型，不要改键名。
 
 ## 她写东西时读的提示（`chat.reply_instruction`、`speaking.proactive_*`、`views.*`、`wants.*`、`inner.*`、`doing.*`、`explore.*`、`curiosity.*`、`sharing.*`、`chat_remember.*`、`remembering.*`、`chat_days.*`、`heard.*`、`life.*`、`pace.*`）
 
@@ -1082,6 +1124,7 @@ func step(_ event: JSON) throws {
 | `not_to_keep.system`、`not_to_keep.schema`、`not_to_keep.read` | `{}` → `{text}`；`{}` → `{schemaName, schema}`；`{raw, items: 条数}` → `{drop}` | `not_to_keep_system`、`not_to_keep_schema`、`parse_not_to_keep`：`drop` 是要留在外面的下标，读不出是 `null`（不是空数组），当失败重试，不放行 |
 | `not_asked.system`、`not_asked.input`、`not_asked.schema`、`not_asked.read` | `{}` → `{text}`；`{line, asked}` → `{input}`；`{}` → `{schemaName, schema}`；`{raw, asked: 条数}` → `{notAsked}` | 群里抽出的要求再看一遍是不是真的要她别记：`notAsked` 是不算的下标，读不出是 `null`，当失败重试 |
 | `chat_remember.already_system`、`remembering.system`、`chat_days.pick_system`、`heard.system`、`explore.compare_system`、`life.concepts_system` | `{}` | 同名函数（`life::CONCEPTS_SYSTEM`） |
+| `wants.schema`、`inner.schema_for_group`、`chat_remember.already_schema`、`chat_days.day_schema`、`chat_days.pick_schema` | `{}` → `{name, schema}` | 回答格式（2026-12-14 起给出口，就是站点一直用的那几份）：`wants.system` 答 `wants::schema`（`name` 是 `wants::SCHEMA_NAME`，`merope_wants`），`inner.system_for_group` 答 `inner::schema_for_group`（`inner::SCHEMA_NAME`，`merope_inner`），`chat_remember.already_system` 答 `chat_remember::already_schema`（`ALREADY_SCHEMA_NAME`，`merope_chat_already`），`chat_days.day_system` 答 `chat_days::day_schema`（`DAY_SCHEMA_NAME`，`merope_chat_day`），`chat_days.pick_system` 答 `chat_days::pick_schema`（`PICK_SCHEMA_NAME`，`merope_chat_days_picked`） |
 | `remembering.schema`、`remembering.read` | `{}`、`{output}` | `remembering::schema`（`{schema}`）、`remembering::parse`（`{cues, thorough, lookBack, aboutYou, range?, open?}`，读不出是 `null`） |
 | `remembering.limits` | `{}` → `{remembered, thorough, eachTry, several, lookBack, lookBackThorough, thinkWithinSeconds, opensAfterSeconds, dayPickWithinSeconds, dayWriteWithinSeconds}` | `remembering::REMEMBERED`（一个回合记起几行）、`THOROUGH`（要全部翻一遍时）、`EACH_TRY`（几条线索各自先分到几行）、`SEVERAL`（多线索的回合最多几行）、`LOOK_BACK` / `LOOK_BACK_THOROUGH`（往回翻聊天时读几条，要全部翻时几条）、`THINK_WITHIN`（等回想判断多久，过了就只用字面想起的）、`OPENS_AFTER`（隔多久再来算重新开始聊）；`chat_days::PICK_WITHIN` / `WRITE_WITHIN`（挑往回翻哪几天等多久、写那天是什么样等多久） |
 | `remembering.share` | `{tries: [{named, recent}], thorough, limit, brought}` → `{named, recent}` | `remembering::share`：第一遍是他们的话，后面每遍是一条线索；`recent` 是那一遍里只是凑数的行；`limit` 已按要不要全部翻一遍定好，`brought` 是他们的话勾起的行数。全部翻一遍时只要被找到的行合起来排；不然每遍先各分 `EACH_TRY` 行，再按合起来的名次补满 `room`。返回的 `recent` 是最后选中、哪一遍都没按内容找到的行 |
@@ -1094,6 +1137,21 @@ func step(_ event: JSON) throws {
 - 一批的 `drop` 点了全部条目时，同一批再问一次，只丢两次都点名的。
 - 一批读不出（或被拒答）时，逐条各问一次；还是读不出的那条算没判，不写、以后重试，别的照判出的来。
 - 空条目（去掉空白什么都不剩的）先滤掉再分批，`drop` 的下标对的是滤过的。
+
+### 每晚长出看法（`views.schema`、`views.limits`、`views.material`、`views.plan`）
+
+她每晚回看自己的时间、长出看法：读多少、值不值得问、给模型的输入、回答怎么变成要写的行，只在 `myriad_merope::views` 写一份（站点 `merope/views.rs` 的 go_over 原样搬来，2026-12-14）。调用在 `calls/views.rs`；提示是上表的 `views.system`。端读行、写行，不留规则的副本。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `views.schema` | `{}` → `{name, schema}`：回答格式（`views::SCHEMA_NAME`，`merope_views`；`views::schema`）：`{views: [{about, view, changed, from}], borneOut: [{i, from}]}`，`from` 是输入里经历的编号，`i` 是输入里看法的编号 |
+| `views.limits` | `{}` → `{windowRows, experiences, held, heldInPrompt, maxChanges, grewFrom, triesANight, callWithinSeconds, lookBackSeconds, viewFadesAfterSeconds, fadeAfterSeconds, purgeAfterSeconds}`：`views` 的 `WINDOW_ROWS`（经历最多读 600 行）、`EXPERIENCES`（铺开取 60 件）、`HELD`（看法读 300 条比对）、`HELD_IN_PROMPT`（最新的 60 条给她看）、`MAX_CHANGES`（一次最多 6 条）、`GREW_FROM`（一条看法记下它长自哪 3 件经历）、`TRIES_A_NIGHT`（一晚试 3 次）、`CALL_WITHIN`（等 60 秒）、`LOOK_BACK`（回看 14 天）、`VIEW_FADES_AFTER`（看法 60 天没再被印证就淡出）、`FADE_AFTER`（她的时间 30 天后淡出，长出的看法留着）、`PURGE_AFTER`（淡出的 90 天后清掉）；时长都是整秒 |
+| `views.material` | `{now, experiences: [{id, at, stayed, evidence?, concepts?, line?}], held: [{id, at, content, evidence?}]}` → `{experiences, shown, goOver, input}`：`views::material`。`experiences` 是她的经历，新的在前：`id` 是行，`stayed` 是留在她心上的，`evidence`、`concepts`（`[{name, aliases?}]`）照存下的原样，`line` 是这件经历说成的那一行，读不成经历的不给；`held` 是她的看法，新的在前。`now`、`at` 是 Unix 微秒。输出的 `experiences` 是这次回看的经历在交进来的里面的下标（前 `windowRows` 行里 `now` 之前 14 天内的，均匀铺开到至多 60 件，旧的在前，输入里按这个顺序编号）；`shown` 是给她看的看法的下标（最新 60 条里说得出是关于什么的，按这个顺序编号）；`goOver` 是值不值得问：至少两件经历、且有一件比她最新的看法新，否则这一晚就算做完；`input` 是发给模型的那段文字（一段 JSON：每件经历的 `what`、`stayed`，说得出来处的带 `site`，`apart` 是一共来自几部作品、几位作者、几个站点，同 `views.where_from`，不用另调） |
+| `views.plan` | `views.material` 的输入加 `answer`（模型原样的回答）→ `{refresh: [row], views: [{about, view, evidence, concepts, replaces}]}`，回答不合形状时是 `null`：`views::parse` 读回答（里面的 JSON 对象，有没有代码块都认），再照同一份 `views::material` 算 `views::plan`。`refresh` 是这些经历又印证了的看法的行，它们的最后改动时刻记成现在，其余的慢慢走向淡出；`views` 是要存下的看法（她自己的，source `view`），按顺序：`about` 至多 40 字，没有来源经历的不要，`evidence` 是一段 JSON 文字 `{about, changed, grewFrom: [{id, what}], was}`（`was` 是改主意前她怎么想），`replaces` 是它取代的看法：`{held: 行}`（她原来的一条，退休成 `changed_mind`、指向新的这条）、`{kept: n}`（这次 `views` 里的第 n 条）或 `null` |
+
+- `views.plan` 要传和这一晚 `views.material` 同一份 `now`、`experiences` 和 `held`：回答里的编号指的是那一次的输入，核心照它重算一遍 `material` 再对。
+- 读哪些行、写新看法、刷新、退休旧的，和按 `views.limits` 的天数淡出、清掉，都是端的事；一晚至多试 `triesANight` 次，每次等 `callWithinSeconds`。
+- 和站点旧 go_over 唯一不同的地方只在写库出错时：旧代码只把写成了的新看法当作「她现在持有的」，`plan` 不管写没写成都算（`replaces: {kept}`）。这一晚后面同主题的一条，`was` 会记成那条没写成的文字；旧看法不会因此退休（端按 `kept` 找不到写成的行就不退休）。正常路径完全一致。
 
 ## 她的样子（`visual.*`、`sticker.*`、`persona.fallback`、`persona.draft`）
 
@@ -1125,6 +1183,15 @@ func step(_ event: JSON) throws {
 `rendering` 是画这张图的配方出处（`RenderingProvenance`）：`{recipe?, visualSchoolVersion, styleReferenceSha256?, fullBodyInstructionVersion}`。不给就是本构建自己的配方（`rendering` 一节不带 `recipe` 键）；配方服务画的图给它自己的出处，`recipe` 是服务的名字（小写字母、数字、`-`，不能是保留的 `builtin`），契约的 `rendering` 一节多出 `"recipe"`，所以不会和本构建的指纹撞上；`styleReferenceSha256` 为 `null` 表示没附风格参考图（`styleReferenceRole` 记 `none`）。越界的值回 `bad_input`。宿主只用自己画图时拿到的出处写契约，契约存在服务端，不从客户端收。
 
 血统对照：站点按已存契约比对现在的身份时，`rendering` 一节要么是本构建认得的（`is_recognised_portrait_rendering`，见 `MEROPE_RECOGNISED_PORTRAIT_RENDERINGS`），要么是形状完整的配方服务出处（`is_recipe_portrait_rendering`），两者合起来是 `portrait_rendering_keeps_lineage`。配方服务换版本不让它以前的立绘失去血统；身份变了照样失去。
+
+### 生成的人设够不够满、列表怎么切（`persona.list`、`persona.meets_quality`）
+
+模型写的（或从一段文字导入的）人设留不留、是不是界面的语言，和导入时一段文字怎么切成条目，从站点 `onboarding_ai.rs` 原样搬进 `persona.rs`（2026-12-14），站点和客户端都调这一份。调用在 `calls/visual.rs`。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `persona.list` | `{value}` → `{items}`：`persona_list`，草稿存列表的那种取法（`persona.draft` 规整时用的同一份）：`value` 是数组（只取其中的字符串）或一行文字（按 `、` `,` `，` `;` `/` `\|` 切），每条去首尾空白和控制字符、截到 120 字，去掉空的和重复的，至多 12 条；别的类型是空数组 |
+| `persona.meets_quality` | `{value, language?}` → `{full, inLanguage}`：`value` 是模型写的原样（人设本身，或外面包一层 `{persona: …}`），在 `persona.draft` 拿 fallback 补齐之前查。`full`（`persona_draft_meets_generation_quality`）：`summary` 至少 80 字，`temperament`（或 `traits`）至少 5 条，`likes`、`drives`（或 `motivations`）各至少 4 条，`socialStyle`（或 `social_style`）和 `speechStyle`（或 `speech_style`、`voice`）各至少 36 字；这里的列表写成一行时只按 `、` `;` `/` `\|` 切（逗号算在一条里），每条截到 180 字。`inLanguage`（`persona_matches_ui_language`）：不给 `language` 是 `null`；`en-US` 要拉丁字母至少占（拉丁字母 + 汉字 + 假名）的一半，别的语言要汉字和假名至少占一半，这些字一共不到 8 个时算是 |
 
 ## 她是不是同一个人（`consistency.*`）
 
@@ -1215,6 +1282,22 @@ func step(_ event: JSON) throws {
 - **拒绝不带原文。** 这些调用读的文字里可能有密钥，所以 `bad_input` 的消息只说缺了或多了哪个字段，或者输入不合形状，从不引用输入里的值（`filter.secret_values` 也一样）。输出也不带被抹掉、被命中的原文和它的位置；唯一的例外是 `filter.secret_values`，它的用处就是把这些值交给客户端在别处遮掉。
 - **还没定的两件事各是一个常量。** 敏感分类问几次（`CLASSIFY_ASKS`，现在问两次（通用、内容标注），两次都明确不敏感才 `carry`）、`present_only` 离开设备的标记带不带类别（`PRESENT_ONLY_LEAVES_KIND`，现在不带）。现在取的都是更严的那一边；客户端按 `filter.lists` 的 `classifyAsks` 决定问几次。第三个 `OTHERS_WORDS_LEAVE`（`Policy::others_words_leave`）是默认值（`false`），各端可以在 `filter.decide` 里自己打开（见上「别人的话」）。
 - **回归样本**在 `crates/myriad-perception-filter/fixtures/host-filter/`：原生仓库合成样本的副本（密钥和号码是占位符，测试在运行时用固定种子展开），加上本机模型在这批样本上录下的回答（`model-replay.json`）。`cargo test -p myriad-perception-filter --test corpus -- --nocapture` 打印真规则＋录下的模型回答按 `decide` 合成后，每类放过和收紧了多少。
+
+## 她听了以后心里怎样（`appraisal.*`）
+
+刚听到的一句话（或和对方一起听了一阵歌）让她自己的心情怎么动，交给模型判断：提示、回答的形状和读回、给它的输入，只在 `myriad_merope::appraisal` 写一份（站点 `merope/appraisal.rs` 原样搬来，2026-12-14；一起听歌的判断照客户端的做法收进来）。调用在 `calls/appraisal.rs`，端不留副本。回复不等它：它挪的是之后几轮的心情，晚到的结果照样落下。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `appraisal.system` | `{}` → `{text}`：判断一句话的提示（`appraisal::SYSTEM`） |
+| `appraisal.schema` | `{}` → `{name, musicName, schema}`：回答的形状（`appraisal::schema`）：`{valence, arousal}`，都是 -2 到 2 的整数，不许别的键。说的话和一起听歌用同一份，`name` 是 `SCHEMA_NAME`（`merope_appraisal`），`musicName` 是 `MUSIC_SCHEMA_NAME`（`merope_music_appraisal`） |
+| `appraisal.limits` | `{}` → `{callWithinSeconds, totalWithinSeconds, historyChars, saidChars, rememberedKept, rememberedChars}`：`CALL_WITHIN`（一次调用至多 20 秒）、`TOTAL_WITHIN`（连读行一共至多 25 秒）、`HISTORY_CHARS`（之前每句截到 400 字）、`SAID_CHARS`（这句截到 1800 字）、`REMEMBERED_KEPT`、`REMEMBERED_CHARS`（记得的取 4 条、各截到 160 字）；秒数是浮点 |
+| `appraisal.input` | `{userText, history: [{role, text}], mood, arousal, name?, personality?, remembered, sentImages}` → `{input}`：给判断的输入，已经截好、按发出的顺序（`appraisal::Input::new` 加 `with_persona`、`with_remembered`）。`history` 旧的在前，只留 `user` 和 `assistant` 的最后 6 句；`mood`、`arousal` 是她现在的心情，换成心情带（`affect::mood_band`）；`name` 截到 80 字，不给叫 `Arael`，`personality` 截到 1800 字；`remembered` 是她记得的关于对方的；`sentImages` 是随这句发来的图有几张。`input` 是一个对象 `{userText, history, moodBand, persona: {name, personality}, remembered, sentImages?}`（`sentImages` 为 0 时不带），整个交给模型 |
+| `appraisal.read` | `{output}` → `{valence, arousal}` 或 `null`：`Hint::parse` 读模型原样的回答，整段必须正好是这两个键、各是 -2 到 2 的整数，否则是 `null`（不从别的文字里挖 JSON）。读出的形状就是 `affect.lite_appraisal` 的输入 |
+| `appraisal.music_system` | `{}` → `{text}`：判断和对方一起听了一阵歌之后她怎样的提示（`appraisal::MUSIC_SYSTEM`） |
+| `appraisal.music_input` | `{heard, seconds, mood, arousal, name?, personality?}` → `{input}`：`appraisal::music_input`。`heard` 是听过的歌（取前 12 首，各截到 160 字），`seconds` 是一起听了几秒（取整分钟，向下）；人设同 `appraisal.input`。`input` 是 `{listenedMinutes, tracks, moodBand, persona}`；回答也用 `appraisal.read` 读 |
+
+- 端自己读的：和对方之前的话、她记得的关于对方的行（至多 `rememberedKept` 条就够）、她现在的心情；问模型和限时（`callWithinSeconds`、`totalWithinSeconds`）也在端上。读回以后怎么变心情走 `affect.*`。
 
 ## 别的平台怎么链接
 
