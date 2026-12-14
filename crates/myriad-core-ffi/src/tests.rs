@@ -18,6 +18,7 @@ mod habits;
 mod handoff;
 mod link;
 mod log;
+mod memory_cases;
 mod mood;
 mod motion;
 mod nodes;
