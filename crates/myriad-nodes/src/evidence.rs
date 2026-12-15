@@ -4,16 +4,24 @@
 //! Evidence is her words or a small record of what a memory rests on, often
 //! JSON with a tool's output in it: held to the rules her texts are held to
 //! (no secret, no random-looking key), and beyond them to no local path
-//! anywhere in it, not only at its start. Read as JSON when it is an object
-//! or an array: each string in it is a text, its keys too, but for the ids
-//! of what it grew from (`grewFrom[].id`, `myriad_merope::views`), held to
-//! the rules ids are (no path, no key of a known shape; a digest reads as
-//! random, so the random-run rule is not theirs).
+//! anywhere in it, not only at its start. The whole of it is held to the
+//! known-key rule too, as the wire holds every string of a body
+//! (`{"password":"…"}` is a key only whole). Read as JSON when it is an
+//! object or an array with no key twice (one twice would hide the first
+//! from the reading; such evidence is read whole as words): each string in
+//! it is a text, its keys too, but for the ids of what it grew from (the
+//! top level's `grewFrom[].id`, `myriad_merope::views`), held to the rules
+//! ids are (no path, no key of a known shape; a digest reads as random, so
+//! the random-run rule is not theirs).
 //!
 //! A host checks the evidence with this before it writes the memory and
 //! writes it without evidence when it does not pass; on the wire, a row
-//! whose evidence does not pass is kept back as a text's would be.
+//! whose evidence does not pass is kept back as a text's would be, by this
+//! same check: what passes here is never kept back for its evidence there.
 
+use std::collections::HashSet;
+
+use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::Value;
 
 use crate::wire::{Why, keyed_text, local_path, secret};
@@ -23,33 +31,103 @@ pub fn may_leave(evidence: &str) -> bool {
     check(evidence).is_ok()
 }
 
-/// Why `evidence` may not go out, if it may not.
+/// Why `evidence` may not go out, if it may not: the one check a host's
+/// and the wire's (`crate::wire`) both are.
 pub(crate) fn check(evidence: &str) -> Result<(), Why> {
+    let once = serde_json::from_str::<Once>(evidence).is_ok();
     match serde_json::from_str::<Value>(evidence) {
-        Ok(value @ (Value::Object(_) | Value::Array(_))) => walk(&value),
-        _ => text(evidence),
+        Ok(value @ (Value::Object(_) | Value::Array(_))) if once => walk(&value, true)?,
+        _ => text(evidence)?,
     }
+    // Whole, as the wire reads every string of a body: a key and its value
+    // apart are no key, together they may be.
+    if keyed_text(evidence) {
+        return Err(Why::Secret);
+    }
+    Ok(())
 }
 
-fn walk(value: &Value) -> Result<(), Why> {
+/// `top`: the evidence itself, whose `grewFrom` holds ids.
+fn walk(value: &Value, top: bool) -> Result<(), Why> {
     match value {
         Value::String(words) => text(words),
-        Value::Array(items) => items.iter().try_for_each(walk),
+        Value::Array(items) => items.iter().try_for_each(|item| walk(item, false)),
         Value::Object(fields) => fields.iter().try_for_each(|(key, value)| {
             text(key)?;
             match value {
-                Value::Array(items) if key == "grewFrom" => items.iter().try_for_each(grew_from),
-                _ => walk(value),
+                Value::Array(items) if top && key == "grewFrom" => {
+                    items.iter().try_for_each(grew_from)
+                }
+                _ => walk(value, false),
             }
         }),
         Value::Null | Value::Bool(_) | Value::Number(_) => Ok(()),
     }
 }
 
+/// JSON with no key twice in any one object.
+struct Once;
+
+impl<'de> Deserialize<'de> for Once {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserializer.deserialize_any(OnceVisitor)
+    }
+}
+
+struct OnceVisitor;
+
+impl<'de> Visitor<'de> for OnceVisitor {
+    type Value = Once;
+
+    fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+        formatter.write_str("JSON with no key twice")
+    }
+
+    fn visit_bool<E: de::Error>(self, _: bool) -> Result<Once, E> {
+        Ok(Once)
+    }
+
+    fn visit_i64<E: de::Error>(self, _: i64) -> Result<Once, E> {
+        Ok(Once)
+    }
+
+    fn visit_u64<E: de::Error>(self, _: u64) -> Result<Once, E> {
+        Ok(Once)
+    }
+
+    fn visit_f64<E: de::Error>(self, _: f64) -> Result<Once, E> {
+        Ok(Once)
+    }
+
+    fn visit_str<E: de::Error>(self, _: &str) -> Result<Once, E> {
+        Ok(Once)
+    }
+
+    fn visit_unit<E: de::Error>(self) -> Result<Once, E> {
+        Ok(Once)
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Once, A::Error> {
+        while seq.next_element::<Once>()?.is_some() {}
+        Ok(Once)
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Once, A::Error> {
+        let mut seen = HashSet::new();
+        while let Some(key) = map.next_key::<String>()? {
+            if !seen.insert(key) {
+                return Err(de::Error::custom("a key twice"));
+            }
+            map.next_value::<Once>()?;
+        }
+        Ok(Once)
+    }
+}
+
 /// One record a view grew from: its `id` is an id, the rest texts.
 fn grew_from(item: &Value) -> Result<(), Why> {
     let Value::Object(fields) = item else {
-        return walk(item);
+        return walk(item, false);
     };
     fields.iter().try_for_each(|(key, value)| {
         text(key)?;
@@ -63,7 +141,7 @@ fn grew_from(item: &Value) -> Result<(), Why> {
                     Ok(())
                 }
             }
-            _ => walk(value),
+            _ => walk(value, false),
         }
     })
 }
@@ -78,13 +156,14 @@ fn text(words: &str) -> Result<(), Why> {
     Ok(())
 }
 
-/// Whether a local path starts anywhere in `words`: at its start or after a
-/// space, a quote, a bracket, `=`, `,`, `;`, `:` or the like (so not inside
-/// a word, as in 和/或, nor a URL's `//`), one of
+/// Whether a local path starts anywhere in `words`: at its start or after
+/// anything that cannot be part of a name in a path (a space, a quote, a
+/// bracket, `:`, a Chinese character as in 读了/Users/me…), one of
 ///
 /// - `~/` then more (a lone `~`, as in ~好的, is no path);
 /// - `/`, a name, `/`, then more (`/Users/me`; one name alone, as in
-///   `/help` or `/tmp`, is not taken for one);
+///   `/help` or `/tmp`, is not taken for one, nor 和/或 whose 或 is no
+///   name, nor `12/15` or a URL's path, which follow a name);
 /// - a drive, `C:\` or `C:/`, then more;
 /// - `\\` then a name (a share);
 ///
@@ -123,35 +202,10 @@ fn holds_path(words: &str) -> bool {
     })
 }
 
-/// A character a path may start right after.
+/// A character a path may start right after: one that is no part of a
+/// name in a path, nor a `/`.
 fn boundary(c: char) -> bool {
-    c.is_whitespace()
-        || matches!(
-            c,
-            '"' | '\''
-                | '`'
-                | '('
-                | '['
-                | '{'
-                | '<'
-                | '='
-                | ','
-                | ';'
-                | ':'
-                | '|'
-                | '，'
-                | '。'
-                | '、'
-                | '；'
-                | '：'
-                | '（'
-                | '「'
-                | '『'
-                | '【'
-                | '《'
-                | '“'
-                | '‘'
-        )
+    !(path_char(c) || c == '/')
 }
 
 /// A character of one name in a path.
@@ -185,12 +239,46 @@ mod tests {
             "file:///Users/me/a.md",
             "~/x",
             "/Users/me/a",
+            // Right after a Chinese character or a mark.
+            "读了/Users/me/plan.md",
+            "放在~/Documents/x里",
+            "看——/Users/me/a",
+            "好！/Users/me/a",
+            "（见）/Users/me/a",
+            "*~/notes/a",
+            ">/tmp/out/a",
         ] {
             assert_eq!(check(words), Err(Why::LocalRef), "{words}");
         }
+        let saved = json!({"output": "已保存到/Users/hitomi/a.md"});
+        assert_eq!(check(&saved.to_string()), Err(Why::LocalRef));
         // A key of a known shape, wherever.
         let key = json!({"grewFrom": [{"id": "sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789", "what": "x"}]});
         assert_eq!(check(&key.to_string()), Err(Why::Secret));
+        // A key only whole: its name and its value apart are words.
+        for whole in [
+            r#"{"password":"hunter22"}"#,
+            r#"{"session_token":"abcdef123"}"#,
+        ] {
+            assert!(keyed_text(whole), "{whole}");
+            assert_eq!(check(whole), Err(Why::Secret), "{whole}");
+        }
+    }
+
+    /// A key twice hides the first from a JSON reading: such evidence is
+    /// read whole as words.
+    #[test]
+    fn a_key_twice_is_read_whole() {
+        let twice = r#"{"q":"放在 /Users/me/x","q":"好"}"#;
+        assert_eq!(
+            serde_json::from_str::<Value>(twice).unwrap()["q"],
+            "好",
+            "a reading keeps the last"
+        );
+        assert_eq!(check(twice), Err(Why::LocalRef));
+        let deeper = r#"{"a":{"q":"commit 9fQ2","q":"好"},"b":[{"x":1,"x":2}]}"#;
+        assert!(serde_json::from_str::<Once>(deeper).is_err());
+        assert!(serde_json::from_str::<Once>(r#"{"a":{"q":1},"b":{"q":2}}"#).is_ok());
     }
 
     /// Her words pass, a `~` or `/` that starts no path too; the ids of
@@ -206,6 +294,11 @@ mod tests {
             "和/或",
             "12/15 见",
             "看 https://example.com/a/b 那篇",
+            "看https://example.com/a/b",
+            "和/或、是/否",
+            "TCP/IP/UDP",
+            "1/2/3 都行",
+            "放在/tmp里",
             "/tmp",
             "",
         ] {
@@ -227,6 +320,11 @@ mod tests {
         // A path is no id.
         let path = json!({"grewFrom": [{"id": "record:/Users/me/s.jsonl", "what": "x"}]});
         assert_eq!(check(&path.to_string()), Err(Why::LocalRef));
+        // Only the evidence's own grewFrom holds ids: one deeper is words.
+        let deeper = json!({"output": {"grewFrom": [{"id": "0123456789abcdef0123456789abcdef"}]}});
+        assert_eq!(check(&deeper.to_string()), Err(Why::Secret));
+        let listed = json!([{"grewFrom": [{"id": "0123456789abcdef0123456789abcdef"}]}]);
+        assert_eq!(check(&listed.to_string()), Err(Why::Secret));
         assert!(may_leave("记得"));
         assert!(!may_leave("~/x"));
     }

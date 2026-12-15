@@ -231,3 +231,54 @@ fn evidence_with_a_path_or_a_key_in_it_keeps_the_body_home() {
         );
     }
 }
+
+/// The host's check before it writes is the wire's: evidence that does not
+/// pass it, left out, lets the memory go; evidence that passes is never
+/// what keeps it back.
+#[test]
+fn what_the_host_checks_first_is_what_the_wire_checks() {
+    for evidence in [
+        r#"{"password":"hunter22"}"#,
+        r#"{"session_token":"abcdef123"}"#,
+        r#"{"output":"已保存到/Users/hitomi/a.md"}"#,
+        "读了/Users/me/plan.md",
+        r#"{"q":"放在 /Users/me/x","q":"好"}"#,
+        r#"{"output":{"grewFrom":[{"id":"0123456789abcdef0123456789abcdef"}]}}"#,
+        "他说周末想去海边。",
+        "~好的",
+        r#"{"about":"海边","grewFrom":[{"id":"0c2573a2514b3b8ec39ddb60f133e266","what":"去海边"}]}"#,
+        "看 https://example.com/a/b 那篇，和/或 12/15",
+    ] {
+        let mut eight = Side::new(Core::Pc);
+        eight.abi = 8;
+        let mut body = named_here(4);
+        let leaves = crate::evidence::may_leave(evidence);
+        if leaves {
+            body["evidence"] = json!(evidence);
+        }
+        let mut site = Side::new(Core::Server);
+        site.write(memory("w4", 4), Some(body.clone()));
+        let sent = site.send_to(&eight, MINE);
+        assert!(
+            sent.batches.iter().all(|batch| batch.withheld.is_empty()),
+            "{evidence}: {leaves}"
+        );
+        assert_eq!(
+            eight.take(sent.batches[0].clone()).bodies["w4"],
+            body,
+            "{evidence}"
+        );
+        // And what does not pass, sent anyway, is kept back.
+        if !leaves {
+            let mut with = named_here(4);
+            with["evidence"] = json!(evidence);
+            let mut site = Side::new(Core::Server);
+            site.write(memory("w4", 4), Some(with));
+            let sent = site.send_to(&eight, MINE);
+            assert!(
+                sent.batches.iter().any(|batch| !batch.withheld.is_empty()),
+                "{evidence}"
+            );
+        }
+    }
+}
