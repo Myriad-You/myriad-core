@@ -19,6 +19,7 @@ pub(super) const TESTED: &[&str] = &[
     "sync.is_empty",
     "sync.legacy_rev",
     "sync.merge_plan",
+    "sync.on_mind_now",
     "sync.persona_diff",
     "sync.rig_package_id",
 ];
@@ -330,4 +331,34 @@ fn a_persona_write_is_diffed_field_by_field() {
         diff["revs"]["zone"]["origin"],
         "dev_8c1e0d5a6f2b4c3d9e7a1b2c3d4e5f60"
     );
+}
+
+/// Of what is on her mind under both ids, both live, the one it is; one off
+/// its id, or two of one id, is refused.
+#[test]
+fn of_two_on_her_mind_the_core_says_which_one_it_is() {
+    let body = |since: i64, about: bool| {
+        let mut body = json!({"what": "那件事", "from": "talk", "since": since,
+            "thoughtAt": since, "steps": 0});
+        if about {
+            body["about"] = json!("owner");
+        }
+        body
+    };
+    let now = |minds: Value| ok("sync.on_mind_now", json!({ "minds": minds }));
+    let both =
+        json!([{"id": "own", "body": body(2, false)}, {"id": "owner", "body": body(1, true)}]);
+    assert_eq!(now(both)["id"], "own");
+    let both =
+        json!([{"id": "own", "body": body(1, false)}, {"id": "owner", "body": body(1, true)}]);
+    assert_eq!(now(both)["id"], "owner");
+    assert_eq!(now(json!([]))["id"], Value::Null);
+    for bad in [
+        json!([{"id": "own", "body": body(1, true)}]),
+        json!([{"id": "mind", "body": body(1, false)}]),
+        json!([{"id": "own", "body": body(1, false)}, {"id": "own", "body": body(2, false)}]),
+    ] {
+        let (status, _) = ffi("sync.on_mind_now", &json!({ "minds": bad }));
+        assert_eq!(status, STATUS_BAD_INPUT);
+    }
 }

@@ -32,8 +32,9 @@ use crate::{
     compare::compared_value,
     entity::{
         AffectAnchorBody, AffectEventBody, ConversationBody, ConversationLine, EntityVersion,
-        FieldHistoryBody, IntentionBody, Kind, OWNER, OutfitBody, OwnerStateBody, PERSONA_ID,
-        PaceBody, ProactiveLineBody, SpeechSaidBody, State, WearingBody, Worn, canonicalize,
+        FieldHistoryBody, IntentionBody, Kind, OWNER, OnMindBody, OutfitBody, OwnerStateBody,
+        PERSONA_ID, PaceBody, ProactiveLineBody, SpeechSaidBody, State, WearingBody, Worn,
+        canonicalize, on_mind_now,
     },
     hlc::{Rev, check_node},
     persona::{FieldClass, PersonaBody, PersonaField, field_class},
@@ -636,7 +637,6 @@ pub fn plan(input: MergeInput) -> Result<MergePlan, SyncError> {
         Kind::SoupGame,
         Kind::Present,
         Kind::Undertone,
-        Kind::OnMind,
     ] {
         match (fixed(&host, kind), fixed(&other, kind)) {
             (Some(kept), Some(theirs)) => {
@@ -652,6 +652,50 @@ pub fn plan(input: MergeInput) -> Result<MergePlan, SyncError> {
             (Some(kept), None) => out.put(kept.clone(), Some(Side::Host)),
             (None, Some(theirs)) => out.put(theirs.clone(), Some(Side::Other)),
             (None, None) => {}
+        }
+    }
+    // What is on her mind: one thing at most, under the id of its audience.
+    // Of what is live on the subject's side (on both, when she is one her),
+    // the one on her mind now (`on_mind_now`; the later version of one id);
+    // the host's other one, live, is written deleted.
+    let mut candidates: Vec<(&EntityVersion, Side)> = of_kind(&host, Kind::OnMind)
+        .map(|entity| (entity, Side::Host))
+        .chain(of_kind(&other, Kind::OnMind).map(|entity| (entity, Side::Other)))
+        .collect();
+    if let Some(subject) = subject
+        && candidates.iter().any(|(_, side)| *side == subject)
+    {
+        candidates.retain(|(_, side)| *side == subject);
+    }
+    let bodies = candidates
+        .iter()
+        .map(|(entity, side)| Ok((*entity, *side, entity.body_as::<OnMindBody>()?)))
+        .collect::<Result<Vec<_>, SyncError>>()?;
+    let now = on_mind_now(
+        bodies
+            .iter()
+            .map(|(entity, _, body)| (entity.id.as_str(), body)),
+    )
+    .map(|(id, _)| id.to_string());
+    if let Some(now) = now {
+        let (entity, side) = bodies
+            .iter()
+            .filter(|(entity, _, _)| entity.id == now)
+            .map(|(entity, side, _)| (*entity, *side))
+            .reduce(|kept, theirs| match (kept.1, theirs.1) {
+                (Side::Host, Side::Other) => later(kept.0, theirs.0),
+                _ => later(theirs.0, kept.0),
+            })
+            .expect("the one on her mind is one of them");
+        out.put(entity.clone(), Some(side));
+        for gone in host
+            .values()
+            .filter(|kept| kept.kind == Kind::OnMind && kept.id != now)
+        {
+            out.put(
+                made(Kind::OnMind, &gone.id, &rev, State::Deleted, &Value::Null)?,
+                None,
+            );
         }
     }
     // Her pace: her usual from that one, the minutes she lazed by day from

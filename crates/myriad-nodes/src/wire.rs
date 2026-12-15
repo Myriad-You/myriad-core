@@ -212,7 +212,7 @@ pub enum Why {
     /// More than [`MAX_BODY_BYTES`] canonical bytes.
     TooLarge,
     /// A span or an entry tagged with an audience its row's may not hold,
-    /// or what is on her mind about someone in a row of another audience.
+    /// or what is on her mind under the id of another audience.
     AudienceTag,
 }
 
@@ -833,8 +833,8 @@ fn carry_as(row: &Row, body: &Value, shared_only: bool) -> Result<(Vec<u8>, Valu
         if about.is_some_and(|about| about != row.object) {
             return Err(Why::BadBody);
         }
-        // What is on her mind about the owner is between her and them; her
-        // own is hers.
+        // What is on her mind about the owner (id `owner`) is between her and
+        // them; her own (id `own`) is hers, gone or not.
         if row.kind == "state.write" && !payloads::state_fits(&row.audience, body) {
             return Err(Why::AudienceTag);
         }

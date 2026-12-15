@@ -229,36 +229,45 @@ fn what_is_on_her_mind_crosses_about_nobody_or_the_owner() {
     use chrono::{TimeZone, Utc};
     use myriad_merope::on_mind::OnMind;
     let fixture = entity_fixture(Kind::OnMind);
-    let fresh = |edit: &dyn Fn(&mut Value)| {
+    let under = |id: &str, edit: &dyn Fn(&mut Value)| {
         let mut entity = fixture.clone();
+        entity.id = id.into();
         entity.digest.clear();
         edit(&mut entity.body);
         crate::canonicalize(entity)
     };
+    let fresh = |edit: &dyn Fn(&mut Value)| under("own", edit);
     assert!(fresh(&|_| {}).is_ok());
-    assert!(fresh(&|body| body["about"] = json!("owner")).is_ok());
-    assert!(fresh(&|body| body["about"] = json!("7")).is_err());
+    // Its id is its audience's: her own under `own`, the owner's under
+    // `owner`, and neither under the other's.
+    let about_owner = |body: &mut Value| body["about"] = json!("owner");
+    assert!(under("owner", &about_owner).is_ok());
+    assert!(fresh(&about_owner).is_err());
+    assert!(under("owner", &|_| {}).is_err());
+    assert!(under("owner", &|body| body["about"] = json!("7")).is_err());
     assert!(fresh(&|body| body["what"] = json!(" ")).is_err());
     assert!(fresh(&|body| body["thoughtAt"] = json!(1)).is_err());
     assert!(fresh(&|body| body["mood"] = json!(1)).is_err());
-    let mut gone = fixture.clone();
-    gone.state = crate::State::Deleted;
-    gone.body = Value::Null;
-    gone.digest.clear();
-    assert!(crate::canonicalize(gone).is_ok());
-    let mut elsewhere = fixture;
-    elsewhere.id = "mind2".into();
-    elsewhere.digest.clear();
-    assert!(crate::canonicalize(elsewhere).is_err());
+    for id in ["own", "owner"] {
+        let mut gone = fixture.clone();
+        gone.id = id.into();
+        gone.state = crate::State::Deleted;
+        gone.body = Value::Null;
+        gone.digest.clear();
+        assert!(crate::canonicalize(gone).is_ok());
+    }
+    assert!(under("mind", &|_| {}).is_err());
 
     let at = Utc.timestamp_micros(1_760_000_000_000_000).unwrap();
     let theirs = OnMind::new("他说的那家店", Some(7), "talk", at).unwrap();
     assert_eq!(entity::OnMindBody::of(&theirs, Some(9)), None);
     let crossed = entity::OnMindBody::of(&theirs, Some(7)).unwrap();
     assert_eq!(crossed.about.as_deref(), Some("owner"));
+    assert_eq!(crossed.id(), "owner");
     assert_eq!(crossed.to_on_mind(Some(42)).unwrap().about, Some(42));
     let own = OnMind::new("书里那一章", None, "serial:x", at).unwrap();
     let crossed = entity::OnMindBody::of(&own, None).unwrap();
+    assert_eq!(crossed.id(), "own");
     assert_eq!(crossed.to_on_mind(None).unwrap(), own);
     assert_eq!(
         serde_json::to_value(&crossed).unwrap(),
@@ -296,4 +305,43 @@ fn a_memorys_later_fields_keep_their_bounds() {
             .unwrap()
             .canonical_bytes()
     );
+}
+
+/// Both live (a side wrote a new one and the other's deletion has not come
+/// yet): the one that came to her later, then the one thought further
+/// later, then the owner's.
+#[test]
+fn of_two_on_her_mind_the_later_one_is_it() {
+    let body = |since: i64, thought_at: i64, about: bool| entity::OnMindBody {
+        what: "那件事".into(),
+        so_far: String::new(),
+        about: about.then(|| "owner".to_string()),
+        from: "talk".into(),
+        since,
+        thought_at,
+        steps: 0,
+    };
+    let now = |own: &entity::OnMindBody, owner: &entity::OnMindBody| {
+        let minds = [("own", own), ("owner", owner)];
+        entity::on_mind_now(minds).map(|(id, _)| id.to_string())
+    };
+    assert_eq!(
+        now(&body(2, 2, false), &body(1, 9, true)).as_deref(),
+        Some("own")
+    );
+    assert_eq!(
+        now(&body(1, 3, false), &body(1, 2, true)).as_deref(),
+        Some("own")
+    );
+    assert_eq!(
+        now(&body(1, 2, false), &body(1, 2, true)).as_deref(),
+        Some("owner")
+    );
+    // The order they are given in does not matter.
+    let (own, owner) = (body(1, 2, false), body(1, 2, true));
+    assert_eq!(
+        entity::on_mind_now([("owner", &owner), ("own", &own)]).map(|(id, _)| id),
+        Some("owner")
+    );
+    assert_eq!(entity::on_mind_now([]), None);
 }

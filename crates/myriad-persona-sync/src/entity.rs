@@ -202,7 +202,6 @@ impl Kind {
             Kind::Pace => Some(PACE_ID),
             Kind::Present => Some(PRESENT_ID),
             Kind::Undertone => Some(UNDERTONE_ID),
-            Kind::OnMind => Some(ON_MIND_ID),
             _ => None,
         }
     }
@@ -258,8 +257,31 @@ pub const PACE_ID: &str = "pace";
 pub const UNDERTONE_ID: &str = "undertone";
 /// What she is doing now: its id.
 pub const PRESENT_ID: &str = "now";
-/// What stays on her mind: its id. There is one thing at most.
-pub const ON_MIND_ID: &str = "mind";
+/// What stays on her mind, of her own things: its id, in her own audience
+/// (`own:`).
+pub const ON_MIND_OWN_ID: &str = "own";
+/// What stays on her mind about the owner: its id, between her and the
+/// owner (personal). Each audience holds its own one, so a side that holds
+/// only one audience folds it whole; at most one of the two is live, which
+/// the writing side keeps (it writes the other deleted when it writes a new
+/// one) and [`on_mind_now`] settles when both are.
+pub const ON_MIND_OWNER_ID: &str = OWNER;
+/// The ids of what stays on her mind, sorted.
+pub const ON_MIND_IDS: [&str; 2] = [ON_MIND_OWN_ID, ON_MIND_OWNER_ID];
+
+/// Of what is on her mind under both ids, the one it is when both are live
+/// (one side wrote a new one and the other's deletion has not come yet, or
+/// two sides each wrote one): the one that came to her later (`since`),
+/// then the one she thought further later (`thoughtAt`), then the owner's.
+/// Every side settles the same way from the bodies alone; none when given
+/// none.
+pub fn on_mind_now<'a>(
+    minds: impl IntoIterator<Item = (&'a str, &'a OnMindBody)>,
+) -> Option<(&'a str, &'a OnMindBody)> {
+    minds
+        .into_iter()
+        .max_by_key(|(id, body)| (body.since, body.thought_at, *id == ON_MIND_OWNER_ID))
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -336,11 +358,7 @@ pub fn canonicalize(mut entity: EntityVersion) -> Result<EntityVersion, SyncErro
     let what =
         |message: String| SyncError::new(format!("{} {:?}: {message}", entity.kind, entity.id));
     check_id(&entity.id).map_err(|error| what(error.to_string()))?;
-    if let Some(fixed) = entity.kind.fixed_id()
-        && entity.id != fixed
-    {
-        return Err(what(format!("the id of a {} is {fixed:?}", entity.kind)));
-    }
+    check_kind_id(entity.kind, &entity.id).map_err(|error| what(error.to_string()))?;
     check_node(&entity.origin).map_err(|error| what(error.to_string()))?;
     if !entity.kind.states().contains(&entity.state) {
         return Err(what(format!(
@@ -367,11 +385,7 @@ pub fn canonicalize(mut entity: EntityVersion) -> Result<EntityVersion, SyncErro
 /// `state.write` rows carry (`myriad_persona_log::payloads`).
 pub fn check_body(kind: Kind, state: State, id: &str, body: Value) -> Result<Value, SyncError> {
     check_id(id)?;
-    if let Some(fixed) = kind.fixed_id()
-        && id != fixed
-    {
-        return Err(SyncError::new(format!("the id of a {kind} is {fixed:?}")));
-    }
+    check_kind_id(kind, id)?;
     if !kind.states().contains(&state) {
         return Err(SyncError::new(format!("a {kind} cannot be {state:?}")));
     }
@@ -457,6 +471,22 @@ fn holds_later_fields(entity: &EntityVersion) -> bool {
             .any(|field| entity.body.get(field).is_some_and(|value| !value.is_null()))
 }
 
+/// The id a kind's entity must have: its one id, or for what is on her mind
+/// one of its two.
+fn check_kind_id(kind: Kind, id: &str) -> Result<(), SyncError> {
+    if let Some(fixed) = kind.fixed_id()
+        && id != fixed
+    {
+        return Err(SyncError::new(format!("the id of a {kind} is {fixed:?}")));
+    }
+    if kind == Kind::OnMind && !ON_MIND_IDS.contains(&id) {
+        return Err(SyncError::new(format!(
+            "the id of an on_mind is one of {ON_MIND_IDS:?}"
+        )));
+    }
+    Ok(())
+}
+
 fn check_id(id: &str) -> Result<(), SyncError> {
     if id.is_empty() || id.chars().count() > MAX_ID_CHARS {
         return Err(SyncError::new(format!(
@@ -502,7 +532,16 @@ fn normalize_body(kind: Kind, state: State, id: &str, body: Value) -> Result<Val
             memory.check_body()?;
             serde_json::to_value(memory).map_err(SyncError::from_json)?
         }
-        Kind::OnMind => checked::<OnMindBody>(body)?,
+        Kind::OnMind => {
+            let body = checked::<OnMindBody>(body)?;
+            if (body["about"] == OWNER) != (id == ON_MIND_OWNER_ID) {
+                return Err(SyncError::new(format!(
+                    "what is on her mind about the owner is {ON_MIND_OWNER_ID:?}, her own \
+                     {ON_MIND_OWN_ID:?}"
+                )));
+            }
+            body
+        }
         Kind::Outfit => checked::<OutfitBody>(body)?,
         Kind::Persona => checked::<PersonaBody>(body)?,
         Kind::SerialFollowing => {
@@ -1239,10 +1278,11 @@ impl CheckBody for PaceBody {
 
 /// What stays on her mind (format version 4; the rules are
 /// `myriad_merope::on_mind`): the one thing she keeps turning over, as it
-/// crosses. Who it is about is nobody (her own things) or `"owner"`: one
-/// about anyone else never leaves the side that keeps it, for their id
-/// would. Nothing on her mind, the usual, is the entity deleted. Times are
-/// Unix microseconds.
+/// crosses. Who it is about is nobody (her own things, id
+/// [`ON_MIND_OWN_ID`]) or `"owner"` (id [`ON_MIND_OWNER_ID`]): one about
+/// anyone else never leaves the side that keeps it, for their id would.
+/// Nothing on her mind, the usual, is the entity deleted. Times are Unix
+/// microseconds.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct OnMindBody {
@@ -1264,6 +1304,14 @@ pub struct OnMindBody {
 }
 
 impl OnMindBody {
+    /// The id it crosses under: by whom it is about.
+    pub fn id(&self) -> &'static str {
+        match self.about {
+            Some(_) => ON_MIND_OWNER_ID,
+            None => ON_MIND_OWN_ID,
+        }
+    }
+
     /// The record a side keeps as it crosses; `owner` is the id that side
     /// keeps the owner under. None when it is about anyone else (or about
     /// someone, and the side names no owner).

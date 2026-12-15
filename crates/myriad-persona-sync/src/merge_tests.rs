@@ -346,3 +346,70 @@ fn one_birth_apart_comes_together_by_id() {
 fn names_that_differ_need_a_subject() {
     assert!(plan(input(fixture("other"), None)).is_err());
 }
+
+fn mind(id: &str, since: i64, rev: &str) -> EntityVersion {
+    let mut body = json!({"what": format!("{id} 的那件事"), "from": "talk", "since": since,
+        "thoughtAt": since, "steps": 0});
+    if id == "owner" {
+        body["about"] = json!("owner");
+    }
+    canonicalize(
+        serde_json::from_value(
+            json!({"kind": "on_mind", "id": id, "rev": rev, "origin": "site",
+            "state": "live", "digest": "", "body": body}),
+        )
+        .unwrap(),
+    )
+    .unwrap()
+}
+
+fn live_minds(plan: &MergePlan) -> Vec<&str> {
+    plan.entities
+        .iter()
+        .filter(|entity| entity.kind == Kind::OnMind && entity.state == State::Live)
+        .map(|entity| entity.id.as_str())
+        .collect()
+}
+
+/// What is on her mind comes out of a merge one at most: of the live ones
+/// (the subject's, when she is the subject's her), the one that came to her
+/// later; the host's other one is written deleted.
+#[test]
+fn what_is_on_her_mind_comes_out_of_a_merge_one_at_most() {
+    let rev = "001760000000500-000000-site";
+    let mut one = input(named(fixture("other"), "Merope"), None);
+    one.host.push(mind("own", 1, rev));
+    one.other
+        .push(mind("owner", 2, "001760000000600-000000-dev_mac1"));
+    let plan = plan(one).unwrap();
+    assert_eq!(live_minds(&plan), ["owner"]);
+    assert_eq!(entity(&plan, Kind::OnMind, "own").state, State::Deleted);
+    assert!(
+        plan.writes
+            .iter()
+            .any(|write| write.kind == Kind::OnMind && write.id == "own" && write.replaces)
+    );
+
+    // Both live on the host alone (the other's deletion has not come): the
+    // later stays, and the other goes.
+    let mut both = input(named(fixture("other"), "Merope"), None);
+    both.host.push(mind("own", 3, rev));
+    both.host.push(mind("owner", 2, rev));
+    let plan = super::plan(both).unwrap();
+    assert_eq!(live_minds(&plan), ["own"]);
+    assert_eq!(entity(&plan, Kind::OnMind, "owner").state, State::Deleted);
+
+    // Her names differ and she is the Mac's: its one, older or not.
+    let mut theirs = input(fixture("other"), Some(Side::Other));
+    theirs.host.push(mind("owner", 5, rev));
+    theirs
+        .other
+        .push(mind("own", 1, "001760000000600-000000-dev_mac1"));
+    let plan = super::plan(theirs).unwrap();
+    assert_eq!(live_minds(&plan), ["own"]);
+    assert_eq!(entity(&plan, Kind::OnMind, "owner").state, State::Deleted);
+
+    // Nothing on her mind on either side: nothing written.
+    let plan = super::plan(input(named(fixture("other"), "Merope"), None)).unwrap();
+    assert!(!has(&plan, Kind::OnMind, "own") && !has(&plan, Kind::OnMind, "owner"));
+}

@@ -506,8 +506,9 @@ pub const STATE_AUDIENCES: [(&str, StateAudience); 18] = [
     ("affect_event", StateAudience::Partner),
     ("diary", StateAudience::Either),
     ("intention", StateAudience::Partner),
-    // Her own, or between her and the owner when it is about them: by its
-    // body's `about` ([`state_fits`]). One about anyone else never crosses.
+    // Her own (id `own`), or between her and the owner when it is about
+    // them (id `owner`): by its id ([`state_fits`]). One about anyone else
+    // never crosses.
     ("on_mind", StateAudience::Either),
     ("outfit", StateAudience::Own),
     ("owner_state", StateAudience::Partner),
@@ -536,19 +537,21 @@ pub fn state_audience(kind: &str) -> Option<StateAudience> {
 
 /// Whether a `state.write` payload fits the audience of its row, past what
 /// its kind allows ([`state_audience`]): what is on her mind about the owner
-/// is between her and the owner alone, and her own is hers; what went
-/// (no body) fits either. Every other kind fits by its kind.
+/// (id `owner`) is between her and the owner alone, and her own (id `own`)
+/// is hers, gone or not: each id lives in one audience. Every other kind
+/// fits by its kind.
 pub fn state_fits(audience: &str, payload: &Value) -> bool {
-    if payload["kind"] != "on_mind" || payload["body"].is_null() {
+    if payload["kind"] != "on_mind" {
         return true;
     }
     let audience = crate::row::Audience::parse(audience);
-    match payload["body"]["about"].as_str() {
-        Some(_) => matches!(
+    if payload["id"] == myriad_persona_sync::entity::ON_MIND_OWNER_ID {
+        matches!(
             audience,
             Ok(crate::row::Audience::Personal(members)) if !members.contains(',')
-        ),
-        None => matches!(audience, Ok(crate::row::Audience::Own)),
+        )
+    } else {
+        matches!(audience, Ok(crate::row::Audience::Own))
     }
 }
 
@@ -1030,26 +1033,44 @@ mod tests {
     }
 
     /// What is on her mind is a record of format 4: refused in 3, read in 4,
-    /// not taken in a format past this core's.
+    /// not taken in a format past this core's. Its id says its audience,
+    /// gone or not, and who it is about.
     #[test]
     fn what_is_on_her_mind_is_a_record_of_format_4() {
         let mind = |format: u32| {
-            json!({"at": 1, "format": format, "kind": "on_mind", "id": "mind", "state": "live",
+            json!({"at": 1, "format": format, "kind": "on_mind", "id": "own", "state": "live",
                 "body": {"what": "那首歌最后一句", "from": "song:x", "since": 1, "thoughtAt": 1, "steps": 0}})
         };
         assert_eq!(check("state.write", &mind(4)), Ok(true));
         assert!(check("state.write", &mind(3)).is_err());
         assert_eq!(check("state.write", &mind(5)), Ok(false));
-        let gone = json!({"at": 1, "format": 4, "kind": "on_mind", "id": "mind", "state": "deleted",
-            "body": null});
-        assert_eq!(check("state.write", &gone), Ok(true));
+        let gone = |id: &str| {
+            json!({"at": 1, "format": 4, "kind": "on_mind", "id": id, "state": "deleted",
+                "body": null})
+        };
+        assert_eq!(check("state.write", &gone("own")), Ok(true));
+        assert_eq!(check("state.write", &gone("owner")), Ok(true));
+        assert!(check("state.write", &gone("mind")).is_err());
         let mut about = mind(4);
         about["body"]["about"] = json!("owner");
+        // About the owner under her own id, or her own under the owner's.
+        assert!(check("state.write", &about).is_err());
+        about["id"] = json!("owner");
+        assert_eq!(check("state.write", &about), Ok(true));
+        let mut unsaid = about.clone();
+        unsaid["body"]["about"] = Value::Null;
+        assert!(check("state.write", &unsaid).is_err());
         assert!(state_fits("personal:partner_x", &about));
+        assert!(!state_fits("personal:partner_x,partner_y", &about));
         assert!(!state_fits("own:", &about));
         assert!(state_fits("own:", &mind(4)));
         assert!(!state_fits("personal:partner_x", &mind(4)));
-        assert!(state_fits("own:", &gone) && state_fits("personal:partner_x", &gone));
+        assert!(
+            state_fits("own:", &gone("own")) && !state_fits("personal:partner_x", &gone("own"))
+        );
+        assert!(
+            state_fits("personal:partner_x", &gone("owner")) && !state_fits("own:", &gone("owner"))
+        );
         // Every other kind fits by its kind alone.
         assert!(state_fits("own:", &json!({"kind": "pace", "body": {}})));
     }

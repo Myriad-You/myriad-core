@@ -535,6 +535,7 @@ const CALLS: &[(&str, Call)] = &[
     ("sync.legacy_rev", sync::legacy_rev),
     ("sync.manifest", archive::manifest),
     ("sync.merge_plan", sync::merge_plan),
+    ("sync.on_mind_now", sync::on_mind_now),
     ("sync.persona_diff", sync::persona_diff),
     ("sync.rig_package_id", sync::rig_package_id),
     ("talk_shape.describe", chat_app::describe),

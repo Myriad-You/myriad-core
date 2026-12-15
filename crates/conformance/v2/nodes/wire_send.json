@@ -9417,7 +9417,7 @@
               "what": "那首歌最后一句到底在说谁"
             },
             "format": 4,
-            "id": "mind",
+            "id": "own",
             "kind": "on_mind",
             "state": "live"
           }
@@ -9438,7 +9438,7 @@
             "hlc": "001760000000002-000000-site",
             "id": "o1",
             "kind": "state.write",
-            "object": "state:on_mind:mind",
+            "object": "state:on_mind:own",
             "origin": "site",
             "payload": {
               "ref": "doc:o1"
@@ -9475,7 +9475,7 @@
             "hlc": "001760000000002-000000-site",
             "id": "o1",
             "kind": "state.write",
-            "object": "state:on_mind:mind",
+            "object": "state:on_mind:own",
             "origin": "site",
             "replicate": "shared",
             "version": 1
@@ -9503,7 +9503,7 @@
               "what": "那首歌最后一句到底在说谁"
             },
             "format": 4,
-            "id": "mind",
+            "id": "own",
             "kind": "on_mind",
             "state": "live"
           }
@@ -9524,7 +9524,7 @@
             "hlc": "001760000000002-000000-site",
             "id": "o1",
             "kind": "state.write",
-            "object": "state:on_mind:mind",
+            "object": "state:on_mind:own",
             "origin": "site",
             "payload": {
               "ref": "doc:o1"
@@ -9541,7 +9541,7 @@
             "audience": "own:",
             "payloads": [
               {
-                "data": "eyJhdCI6MTc2MDAwMDAwMDAwMiwiYm9keSI6eyJmcm9tIjoic29uZzpncmF5LXJvYWQiLCJzaW5jZSI6MTc2MDAwMDAwMDAwMDAwMCwic29GYXIiOiLlg4/mmK/lnKjor7TnprvlvIDnmoTkuroiLCJzdGVwcyI6MSwidGhvdWdodEF0IjoxNzYwMDAxODAwMDAwMDAwLCJ3aGF0Ijoi6YKj6aaW5q2M5pyA5ZCO5LiA5Y+l5Yiw5bqV5Zyo6K+06LCBIn0sImZvcm1hdCI6NCwiaWQiOiJtaW5kIiwia2luZCI6Im9uX21pbmQiLCJzdGF0ZSI6ImxpdmUifQ==",
+                "data": "eyJhdCI6MTc2MDAwMDAwMDAwMiwiYm9keSI6eyJmcm9tIjoic29uZzpncmF5LXJvYWQiLCJzaW5jZSI6MTc2MDAwMDAwMDAwMDAwMCwic29GYXIiOiLlg4/mmK/lnKjor7TnprvlvIDnmoTkuroiLCJzdGVwcyI6MSwidGhvdWdodEF0IjoxNzYwMDAxODAwMDAwMDAwLCJ3aGF0Ijoi6YKj6aaW5q2M5pyA5ZCO5LiA5Y+l5Yiw5bqV5Zyo6K+06LCBIn0sImZvcm1hdCI6NCwiaWQiOiJvd24iLCJraW5kIjoib25fbWluZCIsInN0YXRlIjoibGl2ZSJ9",
                 "ref": "doc:o1"
               }
             ],
@@ -9554,7 +9554,7 @@
                 "hlc": "001760000000002-000000-site",
                 "id": "o1",
                 "kind": "state.write",
-                "object": "state:on_mind:mind",
+                "object": "state:on_mind:own",
                 "origin": "site",
                 "payload": {
                   "ref": "doc:o1"
@@ -9583,7 +9583,7 @@
               "what": "那首歌最后一句到底在说谁"
             },
             "format": 4,
-            "id": "mind",
+            "id": "owner",
             "kind": "on_mind",
             "state": "live"
           }
@@ -9604,7 +9604,7 @@
             "hlc": "001760000000002-000000-site",
             "id": "o1",
             "kind": "state.write",
-            "object": "state:on_mind:mind",
+            "object": "state:on_mind:owner",
             "origin": "site",
             "payload": {
               "ref": "doc:o1"
@@ -9628,7 +9628,79 @@
                 "hlc": "001760000000002-000000-site",
                 "id": "o1",
                 "kind": "state.write",
-                "object": "state:on_mind:mind",
+                "object": "state:on_mind:owner",
+                "origin": "site",
+                "payload": {
+                  "ref": "doc:o1"
+                },
+                "replicate": "shared",
+                "version": 1
+              }
+            ],
+            "withheld": [
+              {
+                "id": "o1",
+                "why": "audience_tag"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "bodies": {
+          "o1": {
+            "at": 1760000000002,
+            "body": null,
+            "format": 4,
+            "id": "owner",
+            "kind": "on_mind",
+            "state": "deleted"
+          }
+        },
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 8,
+        "rows": [
+          {
+            "audience": "own:",
+            "author": "her",
+            "dseq": 1,
+            "epoch": 1,
+            "hlc": "001760000000002-000000-site",
+            "id": "o1",
+            "kind": "state.write",
+            "object": "state:on_mind:owner",
+            "origin": "site",
+            "payload": {
+              "ref": "doc:o1"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "what went from her mind about the owner stays home in her own audience too: the id says the audience, gone or not",
+      "output": {
+        "batches": [
+          {
+            "audience": "own:",
+            "rows": [
+              {
+                "audience": "own:",
+                "author": "her",
+                "dseq": 1,
+                "epoch": 1,
+                "hlc": "001760000000002-000000-site",
+                "id": "o1",
+                "kind": "state.write",
+                "object": "state:on_mind:owner",
                 "origin": "site",
                 "payload": {
                   "ref": "doc:o1"

@@ -68,6 +68,43 @@ pub(super) fn merge_plan(raw: &[u8]) -> Result<Value, Failure> {
     serde_json::to_value(plan).map_err(refused)
 }
 
+/// `{minds: [{id, body}]}` (what is on her mind as this side holds it,
+/// live: up to one of each id) → `{id}`: the one it is, by
+/// `myriad_persona_sync::entity::on_mind_now`; null when given none.
+pub(super) fn on_mind_now(raw: &[u8]) -> Result<Value, Failure> {
+    use myriad_persona_sync::{
+        Kind, State,
+        entity::{OnMindBody, check_body, on_mind_now as now},
+    };
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Mind {
+        id: String,
+        body: Value,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        minds: Vec<Mind>,
+    }
+    let req: In = input(raw)?;
+    let minds = req
+        .minds
+        .into_iter()
+        .map(|mind| {
+            let body =
+                check_body(Kind::OnMind, State::Live, &mind.id, mind.body).map_err(refused)?;
+            let body: OnMindBody = serde_json::from_value(body).map_err(refused)?;
+            Ok((mind.id, body))
+        })
+        .collect::<Result<Vec<_>, Failure>>()?;
+    if minds.len() > 2 || (minds.len() == 2 && minds[0].0 == minds[1].0) {
+        return Err(refused("what is on her mind is one of each id at most"));
+    }
+    let id = now(minds.iter().map(|(id, body)| (id.as_str(), body))).map(|(id, _)| id);
+    Ok(json!({ "id": id }))
+}
+
 pub(super) fn is_empty(raw: &[u8]) -> Result<Value, Failure> {
     let holdings: Holdings = input(raw)?;
     Ok(json!({ "empty": holds_nothing(&holdings) }))
