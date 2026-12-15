@@ -244,6 +244,7 @@ const CALLS: &[(&str, Call)] = &[
     ("memory.bounded_evidence", record::bounded_evidence),
     ("memory.clean_concepts", record::clean_concepts),
     ("memory.cosine", recall::cosine),
+    ("memory.evidence_may_leave", record::evidence_may_leave),
     ("memory.fade_excess", record::fade_excess),
     ("memory.gap_in", memory::gap_in),
     ("memory.meaning_for", memory::meaning_for),

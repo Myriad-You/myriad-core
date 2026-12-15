@@ -15,7 +15,7 @@ use myriad_persona_sync::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::input;
+use super::{input, quiet_input};
 use crate::Failure;
 
 fn refused(error: impl std::fmt::Display) -> Failure {
@@ -70,7 +70,8 @@ pub(super) fn merge_plan(raw: &[u8]) -> Result<Value, Failure> {
 
 /// `{minds: [{id, body}]}` (what is on her mind as this side holds it,
 /// live: up to one of each id) → `{id}`: the one it is, by
-/// `myriad_persona_sync::entity::on_mind_now`; null when given none.
+/// `myriad_persona_sync::entity::on_mind_now`; null when given none. What
+/// is on her mind is her words: a refusal quotes none of it.
 pub(super) fn on_mind_now(raw: &[u8]) -> Result<Value, Failure> {
     use myriad_persona_sync::{
         Kind, State,
@@ -87,14 +88,15 @@ pub(super) fn on_mind_now(raw: &[u8]) -> Result<Value, Failure> {
     struct In {
         minds: Vec<Mind>,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     let minds = req
         .minds
         .into_iter()
         .map(|mind| {
+            let off = || refused("what is on her mind is off its id or its shape");
             let body =
-                check_body(Kind::OnMind, State::Live, &mind.id, mind.body).map_err(refused)?;
-            let body: OnMindBody = serde_json::from_value(body).map_err(refused)?;
+                check_body(Kind::OnMind, State::Live, &mind.id, mind.body).map_err(|_| off())?;
+            let body: OnMindBody = serde_json::from_value(body).map_err(|_| off())?;
             Ok((mind.id, body))
         })
         .collect::<Result<Vec<_>, Failure>>()?;

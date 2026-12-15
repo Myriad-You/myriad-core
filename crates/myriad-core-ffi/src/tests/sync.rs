@@ -362,3 +362,24 @@ fn of_two_on_her_mind_the_core_says_which_one_it_is() {
         assert_eq!(status, STATUS_BAD_INPUT);
     }
 }
+
+/// What is on her mind is her words: a refusal names none of the values it
+/// was given.
+#[test]
+fn what_is_on_her_mind_is_refused_quoting_none_of_it() {
+    let body = json!({"what": "41234 那件事", "from": "talk", "since": 1, "thoughtAt": 1,
+        "steps": 0});
+    for bad in [
+        json!({ "minds": [{"id": 41_234, "body": body}] }),
+        json!({ "minds": [{"id": "own", "body": {"what": 41_234, "from": "talk", "since": 1,
+            "thoughtAt": 1}}] }),
+        json!({ "minds": [{"id": "owner", "body": body}] }),
+        json!({ "minds": [{"id": "41234", "body": body}] }),
+        json!({ "minds": 41_234 }),
+    ] {
+        let (status, out) = ffi("sync.on_mind_now", &bad);
+        assert_eq!(status, STATUS_BAD_INPUT, "{out}");
+        let message = out["error"]["message"].as_str().unwrap_or("");
+        assert!(!message.contains("41234"), "{message}");
+    }
+}

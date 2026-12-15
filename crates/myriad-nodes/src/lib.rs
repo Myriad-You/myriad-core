@@ -83,6 +83,7 @@ use std::fmt;
 pub mod body;
 pub mod cards;
 pub mod entries;
+pub mod evidence;
 pub mod fold;
 pub mod home;
 pub mod intents;

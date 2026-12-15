@@ -98,6 +98,19 @@ pub(super) fn bounded_evidence(raw: &[u8]) -> Result<Value, Failure> {
     Ok(json!({ "evidence": record::bounded_evidence(&req.evidence) }))
 }
 
+/// `{evidence}` → `{ok}`: whether a memory's evidence may go out with it
+/// (`myriad_nodes::evidence::may_leave`). A host asks before it writes the
+/// memory and writes it without evidence when not.
+pub(super) fn evidence_may_leave(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        evidence: String,
+    }
+    let req: In = quiet_input(raw)?;
+    Ok(json!({ "ok": myriad_nodes::evidence::may_leave(&req.evidence) }))
+}
+
 /// `{}` → `{sources: [{source, kept, concepts}], keptApart, ownSaid,
 /// holdsBack}`.
 pub(super) fn sources(raw: &[u8]) -> Result<Value, Failure> {

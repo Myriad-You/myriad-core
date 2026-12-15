@@ -455,7 +455,7 @@ pub struct Taken {
 }
 
 /// Whether an id is a local file or path, after its `<type>:`.
-fn local_path(id: &str) -> bool {
+pub(crate) fn local_path(id: &str) -> bool {
     let (kind, rest) = id.split_once(':').unwrap_or(("", id));
     let drive = rest.as_bytes().get(1..3) == Some(b":\\".as_slice())
         || rest.as_bytes().get(1..3) == Some(b":/".as_slice());
@@ -467,14 +467,14 @@ fn local_path(id: &str) -> bool {
 }
 
 /// Whether one of her texts holds anything the secret scan wipes.
-fn secret(text: &str) -> bool {
+pub(crate) fn secret(text: &str) -> bool {
     !secrets::scan(text).wiped.is_empty()
 }
 
 /// Whether a string that is not her words (an id, a token, a map's key)
 /// holds a key of a known shape. Random-looking runs pass: ids and digests
 /// read as random.
-fn keyed_text(text: &str) -> bool {
+pub(crate) fn keyed_text(text: &str) -> bool {
     secrets::scan(text)
         .wiped
         .iter()
@@ -733,19 +733,22 @@ fn payload(kind: &str, body: &Value) -> Result<(), Why> {
     let mut texts: Vec<&str> = Vec::new();
     let mut ids: Vec<&str> = Vec::new();
     for (key, value) in fields {
+        // A memory's evidence, words or a record of what it rests on: by
+        // its own rule (`crate::evidence`), a path anywhere in it too.
+        if (kind, key.as_str()) == ("memory.write", "evidence") {
+            crate::evidence::check(value.as_str().ok_or(Why::BadBody)?)?;
+            continue;
+        }
         // Every string in it, however deep: a record's body (`state.write`)
         // and a field's value hold their words further in.
         let mut strings: Vec<&str> = Vec::new();
         strings_in(value, &mut strings);
         // A record's body and a field's value are full of ids, digests and
         // links beside her words: held to the path and known-key rules
-        // only, as ids are, since a digest reads as random. So is a
-        // memory's evidence: a small record of what it was, with the ids
-        // of what it grew from (`myriad_merope::views`), which the random
-        // run rule would take for keys.
+        // only, as ids are, since a digest reads as random.
         let record = matches!(
             (kind, key.as_str()),
-            ("state.write", "body") | ("persona.field", "value") | ("memory.write", "evidence")
+            ("state.write", "body") | ("persona.field", "value")
         );
         if record || PAYLOAD_IDS.contains(&key.as_str()) {
             ids.extend(strings);

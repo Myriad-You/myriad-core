@@ -191,3 +191,43 @@ fn a_memory_with_what_abi_8_added_goes_whole_to_8_and_waits_for_7() {
     assert_eq!(taken.bodies["w2"], more);
     assert!(taken.withheld.is_empty());
 }
+
+/// Evidence with a local path in its middle (a tool's output put in) or a
+/// random-looking key keeps its row's body home, as a text's would; the
+/// host checks it first (`evidence::may_leave`) and writes the memory
+/// without it.
+#[test]
+fn evidence_with_a_path_or_a_key_in_it_keeps_the_body_home() {
+    let mut eight = Side::new(Core::Pc);
+    eight.abi = 8;
+    for (n, evidence) in [
+        r#"{"tool":"read","output":"读了 /Users/me/notes/plan.md"}"#,
+        r#"{"done":["拿到了 3f9a2b7c4d1e8f6a0b5c9d2e7f4a1b8c3d6e9f0a11223344"]}"#,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut site = Side::new(Core::Server);
+        let mut body = named_here(3);
+        body["evidence"] = json!(evidence);
+        assert!(!crate::evidence::may_leave(evidence));
+        site.write(memory("w3", 3), Some(body));
+        let sent = site.send_to(&eight, MINE);
+        let withheld: Vec<&str> = sent
+            .batches
+            .iter()
+            .flat_map(|batch| &batch.withheld)
+            .map(|one| one.id.as_str())
+            .collect();
+        assert_eq!(withheld, ["w3"], "{n}");
+        // Without it, the memory goes.
+        let mut site = Side::new(Core::Server);
+        site.write(memory("w3", 3), Some(named_here(3)));
+        assert!(
+            site.send_to(&eight, MINE)
+                .batches
+                .iter()
+                .all(|batch| batch.withheld.is_empty())
+        );
+    }
+}

@@ -1463,8 +1463,12 @@ pub struct EmbeddingModel {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Embedding {
     pub memory_id: String,
-    /// Of the text embedded: the first 16 bytes of sha256 of the trimmed
-    /// content, in hex.
+    /// Of the text embedded: the first 16 bytes of sha256, in hex, of the
+    /// memory as recall reads it, trimmed: `myriad_merope::cues::as_read`
+    /// of its content and its `when` (the content, then each `when` a
+    /// line; the content alone when it has none). A side that takes a
+    /// vector whose digest is not that of the memory it takes embeds it
+    /// again.
     pub digest: String,
     /// f32 little-endian, base64.
     pub vector: String,

@@ -13,6 +13,7 @@ use crate::STATUS_BAD_INPUT;
 pub(super) const TESTED: &[&str] = &[
     "memory.bounded_evidence",
     "memory.clean_concepts",
+    "memory.evidence_may_leave",
     "memory.fade_excess",
     "memory.record_check",
     "memory.record_limits",
@@ -327,4 +328,29 @@ fn what_fades_past_the_limit_is_what_the_crate_fades_for_either_host() {
         &json!({ "rows": [], "now": micros(now()) }),
     );
     assert_eq!(status, STATUS_BAD_INPUT);
+}
+
+/// Whether a memory's evidence may go out: words go, a path or a key
+/// anywhere in it does not (in JSON too), the ids it grew from go; the
+/// evidence is never quoted back.
+#[test]
+fn a_memorys_evidence_goes_out_without_a_path_or_a_key() {
+    let may = |evidence: &str| {
+        ok("memory.evidence_may_leave", json!({ "evidence": evidence }))["ok"]
+            .as_bool()
+            .unwrap()
+    };
+    assert!(may("他说周末想去海边。"));
+    assert!(may("~好的"));
+    assert!(may(
+        r#"{"about":"海边","grewFrom":[{"id":"0c2573a2514b3b8ec39ddb60f133e266","what":"去海边"}]}"#
+    ));
+    assert!(!may(r#"{"output":"读了 /Users/me/plan.md 的第三段"}"#));
+    assert!(!may(
+        r#"{"done":["拿到了 3f9a2b7c4d1e8f6a0b5c9d2e7f4a1b8c3d6e9f0a11223344"]}"#
+    ));
+    assert!(!may("放在 ~/Documents/x 里"));
+    let (status, out) = ffi("memory.evidence_may_leave", &json!({ "evidence": 41_234 }));
+    assert_eq!(status, STATUS_BAD_INPUT);
+    assert!(!out.to_string().contains("41234"), "{out}");
 }
