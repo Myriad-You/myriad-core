@@ -16,7 +16,9 @@
 //!
 //! So a field added to a shaped payload reaches no core that does not name
 //! it, and the memory it is on reaches it empty: such a row needs the ABI
-//! that names the field (`needs_abi`), as a line's `passed` does.
+//! that names the field (`needs_abi`), as a line's `passed` does. A
+//! memory's `evidence`, `refs` and `happened` are such fields (ABI 8): the
+//! last test here holds them to it.
 
 use myriad_persona_log::{
     FoldInput,
@@ -138,4 +140,54 @@ fn a_body_with_a_later_field_is_dropped_when_taken_and_its_row_stays() {
     // What it holds without its body it cannot pass on either.
     let onward = mac.send_to(&Side::named(Core::Pc, "dev_air"), MINE);
     assert!(onward.batches.iter().all(|batch| batch.payloads.is_empty()));
+}
+
+/// A memory that says why it is kept, what it rests on and when it
+/// happened needs ABI 8: a side of 7 gets nothing of the batch while it
+/// would go (its core would keep the body back, as above), a side of 8 gets
+/// it whole and takes its body as written. A memory without them goes to
+/// either, byte for byte as before.
+#[test]
+fn a_memory_with_what_abi_8_added_goes_whole_to_8_and_waits_for_7() {
+    let mut site = Side::new(Core::Server);
+    site.write(memory("w1", 1), Some(named_here(1)));
+    let mut seven = Side::new(Core::Pc);
+    seven.abi = 7;
+    let mut eight = Side::new(Core::Pc);
+    eight.abi = 8;
+    // Without them: to 7 as to 8.
+    let plain = site.send_to(&seven, MINE);
+    assert!(!plain.too_old);
+    assert_eq!(plain.batches, site.send_to(&eight, MINE).batches);
+    assert_eq!(
+        seven.take(plain.batches[0].clone()).bodies["w1"],
+        named_here(1)
+    );
+
+    let mut more = named_here(2);
+    more["evidence"] = json!(
+        "{\"about\":\"骑车\",\"grewFrom\":[{\"id\":\"0c2573a2514b3b8ec39ddb60f133e266\",\"what\":\"河边\"}]}"
+    );
+    more["refs"] = json!(["message:m-7", "message:m-9"]);
+    more["happened"] = json!({"from": "2026-10", "about": true});
+    assert!(matches!(payloads::check("memory.write", &more), Ok(true)));
+    site.write(memory("w2", 2), Some(more.clone()));
+
+    let waits = site.send_to(&seven, MINE);
+    assert!(waits.too_old, "the whole batch waits for 7");
+    assert!(waits.batches.is_empty());
+
+    let sent = site.send_to(&eight, MINE);
+    assert!(!sent.too_old);
+    let payloads: Vec<&str> = sent
+        .batches
+        .iter()
+        .flat_map(|batch| &batch.payloads)
+        .map(|one| one.reference.as_str())
+        .collect();
+    assert_eq!(payloads, ["doc:w1", "doc:w2"]);
+    assert!(sent.batches.iter().all(|batch| batch.withheld.is_empty()));
+    let taken = eight.take(sent.batches[0].clone());
+    assert_eq!(taken.bodies["w2"], more);
+    assert!(taken.withheld.is_empty());
 }

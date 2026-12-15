@@ -22,9 +22,13 @@ mod calls;
 /// rows; 5: `lease.move` takes no takeover and no place of the holder's or
 /// the owner's, and her log reads as in 4; 6: a card's `effects`, `undo`,
 /// `icon` and `idle`, which a core below 6 refuses with the whole card; 7:
-/// a `segment.line`'s `passed`, whose line's body a core below 7 withholds).
+/// a `segment.line`'s `passed`, whose line's body a core below 7 withholds;
+/// 8: a `memory.write`'s `evidence`, `refs` and `happened`, whose body a
+/// core below 8 withholds, the entity kind `on_mind`, whose rows it refuses
+/// with the whole batch, and `state.write` in `myriad.her` format 4, which
+/// it keeps back for good).
 /// Adding a call or an optional field an older core takes does not bump it.
-pub const ABI_VERSION: u32 = 7;
+pub const ABI_VERSION: u32 = 8;
 
 /// The upstream commit this library was built from (see `build.rs`).
 pub const UPSTREAM_COMMIT: &str = env!("MYRIAD_CORE_UPSTREAM_COMMIT");

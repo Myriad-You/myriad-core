@@ -21,9 +21,11 @@ pub use myriad_canonical as canonical;
 pub mod compare;
 pub mod entity;
 pub mod hlc;
+pub mod memory;
 pub mod merge;
 pub mod persona;
 mod rig;
+pub mod token;
 
 pub use affect::AffectImpulse;
 pub use canonical::{digest, write_canonical_json};
@@ -62,5 +64,7 @@ impl fmt::Display for SyncError {
 
 impl std::error::Error for SyncError {}
 
+#[cfg(test)]
+mod format_tests;
 #[cfg(test)]
 mod tests;

@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use super::*;
 use crate::canonical::canonical_bytes;
 
-fn fixtures() -> PathBuf {
+pub(crate) fn fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures")
 }
 
@@ -27,7 +27,7 @@ fn blessing() -> bool {
 
 /// Checks `bytes` against the golden file (one trailing newline), or
 /// rewrites it when blessing.
-fn golden(path: &str, bytes: &[u8]) {
+pub(crate) fn golden(path: &str, bytes: &[u8]) {
     let path = fixtures().join(path);
     if blessing() {
         let mut out = bytes.to_vec();
@@ -45,7 +45,7 @@ fn golden(path: &str, bytes: &[u8]) {
     );
 }
 
-fn entity_fixture(kind: Kind) -> EntityVersion {
+pub(crate) fn entity_fixture(kind: Kind) -> EntityVersion {
     let path = fixtures().join(format!("entities/{kind}.json"));
     let raw = std::fs::read(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
     serde_json::from_slice(&raw).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
@@ -682,12 +682,12 @@ fn a_version_2_envelope_and_export_file_still_read() {
     );
 }
 
-/// This side writes version 3, the first with `speech_said`: a version 2
-/// envelope that holds one is refused, and a version this side does not
-/// know is refused by its number, in an envelope and in a file's header.
+/// `speech_said` came in version 3: a version 2 envelope that holds one is
+/// refused, and a version this side does not know is refused by its
+/// number, in an envelope and in a file's header.
 #[test]
 fn speech_said_comes_in_version_3_and_an_unknown_version_is_refused_by_number() {
-    let raw = std::fs::read(fixtures().join("envelope.json")).unwrap();
+    let raw = std::fs::read(fixtures().join("v3/envelope.json")).unwrap();
     let envelope: Envelope = serde_json::from_slice(&raw).unwrap();
     assert_eq!(envelope.format_version, 3);
     for kind in [Kind::SpeechSaid, Kind::Undertone] {
@@ -699,18 +699,18 @@ fn speech_said_comes_in_version_3_and_an_unknown_version_is_refused_by_number() 
     let error = entity::canonicalize_envelope(old).unwrap_err().to_string();
     assert!(error.contains("no speech_said"), "{error}");
     let mut next = envelope;
-    next.format_version = 4;
+    next.format_version = 5;
     let error = entity::canonicalize_envelope(next).unwrap_err().to_string();
-    assert!(error.contains("format version 4"), "{error}");
+    assert!(error.contains("format version 5"), "{error}");
 
     let file = std::fs::read(fixtures().join("archive/her.her-archive")).unwrap();
     let mut header = archive::open(SAMPLE_PASSPHRASE, &file, false)
         .unwrap()
         .header;
-    assert_eq!(header.format_version, 3);
-    header.format_version = 4;
+    assert_eq!(header.format_version, FORMAT_VERSION);
+    header.format_version = 5;
     let error = header.check().unwrap_err().to_string();
-    assert!(error.contains("format version 4"), "{error}");
+    assert!(error.contains("format version 5"), "{error}");
 }
 
 /// The golden archive is what the crate seals from its inputs, and opens

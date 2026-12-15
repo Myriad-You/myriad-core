@@ -284,6 +284,21 @@ pub struct MemoryWrite {
     /// at most [`MEMORY_WHEN_CHARS`] chars.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub when: Vec<String>,
+    /// Why it is kept, as the writing side kept it: a quote, or a small
+    /// record of what it was (a view's JSON says what the view is about,
+    /// `myriad_merope::views::view_of`). Not blank, at most
+    /// [`MAX_EVIDENCE_CHARS`] chars (ABI 8).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<String>,
+    /// The originals it rests on: `<type>:<id>` of the writing side's own
+    /// (`message:<id>`…), never a `memory:`; sorted, each once, at most
+    /// [`MAX_MEMORY_REFS`] (ABI 8).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refs: Vec<String>,
+    /// When what it tells of happened, not when it was said: as a snapshot's
+    /// memory and a node's entry say it (ABI 8).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub happened: Option<Happened>,
 }
 
 /// Who a memory came from ([`MemoryWrite::speaker`]).
@@ -297,9 +312,12 @@ pub enum MemorySpeaker {
 /// The longest word a side names where it learned a memory with.
 pub const MAX_MEMORY_SOURCE: usize = 32;
 /// How many moments a memory is kept for, and how long each is: the same
-/// bounds as the extraction that writes them (`chat_remember`'s `whenFor`).
-pub const MAX_MEMORY_WHEN: usize = 3;
-pub const MEMORY_WHEN_CHARS: usize = 60;
+/// bounds as the extraction that writes them (`chat_remember`'s `whenFor`),
+/// and as a snapshot's memory (`myriad_persona_sync::memory`).
+pub use myriad_persona_sync::memory::{
+    Happened, MAX_EVIDENCE_CHARS, MAX_REFS as MAX_MEMORY_REFS, MAX_WHEN as MAX_MEMORY_WHEN,
+    WHEN_CHARS as MEMORY_WHEN_CHARS,
+};
 
 /// A memory retired: why, and the one that holds it now when another does.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -447,11 +465,12 @@ pub struct StateWrite {
 }
 
 /// The entity kinds a `state.write` row carries, sorted.
-pub const STATE_KINDS: [&str; 17] = [
+pub const STATE_KINDS: [&str; 18] = [
     "affect_anchor",
     "affect_event",
     "diary",
     "intention",
+    "on_mind",
     "outfit",
     "owner_state",
     "pace",
@@ -480,13 +499,16 @@ pub enum StateAudience {
 }
 
 /// Each kind of [`STATE_KINDS`] and whom its rows are for.
-pub const STATE_AUDIENCES: [(&str, StateAudience); 17] = [
+pub const STATE_AUDIENCES: [(&str, StateAudience); 18] = [
     ("affect_anchor", StateAudience::Partner),
     // A change of her mood toward the owner (the only one that crosses,
     // `AffectEventBody.subject`), as `affect.change` toward them is.
     ("affect_event", StateAudience::Partner),
     ("diary", StateAudience::Either),
     ("intention", StateAudience::Partner),
+    // Her own, or between her and the owner when it is about them: by its
+    // body's `about` ([`state_fits`]). One about anyone else never crosses.
+    ("on_mind", StateAudience::Either),
     ("outfit", StateAudience::Own),
     ("owner_state", StateAudience::Partner),
     ("pace", StateAudience::Own),
@@ -510,6 +532,24 @@ pub fn state_audience(kind: &str) -> Option<StateAudience> {
         .iter()
         .find(|(named, _)| *named == kind)
         .map(|(_, audience)| *audience)
+}
+
+/// Whether a `state.write` payload fits the audience of its row, past what
+/// its kind allows ([`state_audience`]): what is on her mind about the owner
+/// is between her and the owner alone, and her own is hers; what went
+/// (no body) fits either. Every other kind fits by its kind.
+pub fn state_fits(audience: &str, payload: &Value) -> bool {
+    if payload["kind"] != "on_mind" || payload["body"].is_null() {
+        return true;
+    }
+    let audience = crate::row::Audience::parse(audience);
+    match payload["body"]["about"].as_str() {
+        Some(_) => matches!(
+            audience,
+            Ok(crate::row::Audience::Personal(members)) if !members.contains(',')
+        ),
+        None => matches!(audience, Ok(crate::row::Audience::Own)),
+    }
 }
 
 /// The object a `state.write` row of entity `kind` and `id` is about.
@@ -713,14 +753,32 @@ pub fn check(kind: &str, payload: &Value) -> Result<bool, LogError> {
                     "a memory.write payload names where it was learned with another kind of word",
                 ));
             }
-            if memory.when.len() > MAX_MEMORY_WHEN
-                || memory
-                    .when
-                    .iter()
-                    .any(|when| when.trim().is_empty() || when.chars().count() > MEMORY_WHEN_CHARS)
-            {
+            if !myriad_persona_sync::memory::when_holds(&memory.when) {
                 return Err(LogError::new(
                     "a memory.write payload says when it would come to mind out of its bounds",
+                ));
+            }
+            if memory
+                .evidence
+                .as_deref()
+                .is_some_and(|evidence| !myriad_persona_sync::memory::evidence_holds(evidence))
+            {
+                return Err(LogError::new(
+                    "a memory.write payload's evidence is blank or too long",
+                ));
+            }
+            if !myriad_persona_sync::memory::refs_hold(&memory.refs) {
+                return Err(LogError::new(
+                    "a memory.write payload's refs are not originals, sorted, each once",
+                ));
+            }
+            if memory
+                .happened
+                .as_ref()
+                .is_some_and(|happened| happened.check().is_err())
+            {
+                return Err(LogError::new(
+                    "a memory.write payload says when it happened in no form it takes",
                 ));
             }
         }
@@ -782,6 +840,11 @@ pub fn check(kind: &str, payload: &Value) -> Result<bool, LogError> {
                     "a state.write payload is in no format this core reads",
                 ));
             }
+            if entity.since() > state.format {
+                return Err(LogError::new(
+                    "a state.write payload is of a kind its format does not hold",
+                ));
+            }
             let body = myriad_persona_sync::entity::check_body(
                 entity,
                 state.state,
@@ -789,6 +852,8 @@ pub fn check(kind: &str, payload: &Value) -> Result<bool, LogError> {
                 state.body.clone(),
             )
             .map_err(|_| LogError::new("a state.write payload's body is not of its kind"))?;
+            // One in this side's format is in its one form; one in an
+            // earlier format is read as that format's shape.
             if state.format == myriad_persona_sync::FORMAT_VERSION && body != state.body {
                 return Err(LogError::new(
                     "a state.write payload's body is not in its one form",
@@ -928,6 +993,65 @@ mod tests {
         )
         .unwrap();
         assert_eq!(unnamed.passed[0].from, "");
+    }
+
+    /// A memory says why it is kept, what it rests on and when it happened
+    /// (ABI 8), by those names and shapes; one without them is written as
+    /// before, byte for byte.
+    #[test]
+    fn a_memory_says_its_evidence_refs_and_when_it_happened_and_one_without_is_as_before() {
+        let plain = json!({"at": 4, "text": "第一次一起看雨", "kind": "narrative",
+            "speaker": "her", "source": "spoke_up", "when": ["有人说起下雨天时"]});
+        let read: MemoryWrite = serde_json::from_value(plain.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&read).unwrap(), plain);
+        let mut more = plain.clone();
+        more["evidence"] = json!("{\"about\":\"雨天\"}");
+        more["refs"] = json!(["message:m_1", "message:m_2"]);
+        more["happened"] = json!({"from": "2026-10-18"});
+        assert_eq!(check("memory.write", &more), Ok(true));
+        let read: MemoryWrite = serde_json::from_value(more.clone()).unwrap();
+        assert_eq!(read.refs, ["message:m_1", "message:m_2"]);
+        assert_eq!(read.happened.as_ref().unwrap().from, "2026-10-18");
+        assert_eq!(serde_json::to_value(&read).unwrap(), more);
+        for (field, bad) in [
+            ("evidence", json!("  ")),
+            ("evidence", json!("字".repeat(MAX_EVIDENCE_CHARS + 1))),
+            ("refs", json!(["memory:m-1"])),
+            ("refs", json!(["message:b", "message:a"])),
+            ("refs", json!(["message:a", "message:a"])),
+            ("refs", json!(["m_1"])),
+            ("happened", json!({"from": "上个月"})),
+            ("happened", json!({"from": "2026-10", "to": "2026-10"})),
+        ] {
+            let mut body = plain.clone();
+            body[field] = bad.clone();
+            assert!(check("memory.write", &body).is_err(), "{field} {bad}");
+        }
+    }
+
+    /// What is on her mind is a record of format 4: refused in 3, read in 4,
+    /// not taken in a format past this core's.
+    #[test]
+    fn what_is_on_her_mind_is_a_record_of_format_4() {
+        let mind = |format: u32| {
+            json!({"at": 1, "format": format, "kind": "on_mind", "id": "mind", "state": "live",
+                "body": {"what": "那首歌最后一句", "from": "song:x", "since": 1, "thoughtAt": 1, "steps": 0}})
+        };
+        assert_eq!(check("state.write", &mind(4)), Ok(true));
+        assert!(check("state.write", &mind(3)).is_err());
+        assert_eq!(check("state.write", &mind(5)), Ok(false));
+        let gone = json!({"at": 1, "format": 4, "kind": "on_mind", "id": "mind", "state": "deleted",
+            "body": null});
+        assert_eq!(check("state.write", &gone), Ok(true));
+        let mut about = mind(4);
+        about["body"]["about"] = json!("owner");
+        assert!(state_fits("personal:partner_x", &about));
+        assert!(!state_fits("own:", &about));
+        assert!(state_fits("own:", &mind(4)));
+        assert!(!state_fits("personal:partner_x", &mind(4)));
+        assert!(state_fits("own:", &gone) && state_fits("personal:partner_x", &gone));
+        // Every other kind fits by its kind alone.
+        assert!(state_fits("own:", &json!({"kind": "pace", "body": {}})));
     }
 
     #[test]

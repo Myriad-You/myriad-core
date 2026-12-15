@@ -23,5 +23,7 @@ myriad-agent-rules = { path = "../myriad-agent-rules" }
 myriad-merope = { path = "../myriad-merope" }
 myriad-nodes = { path = "../myriad-nodes" }
 myriad-persona-log = { path = "../myriad-persona-log" }
+# A memory's bounds shared with the snapshot and her log (`memory`).
+myriad-persona-sync = { path = "../myriad-persona-sync" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }

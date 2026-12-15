@@ -37,6 +37,7 @@ const ENTITIES: &[(Kind, &[u8])] = &[
     (Kind::FieldHistory, fixture!("entities/field_history.json")),
     (Kind::Intention, fixture!("entities/intention.json")),
     (Kind::Memory, fixture!("entities/memory.json")),
+    (Kind::OnMind, fixture!("entities/on_mind.json")),
     (Kind::Outfit, fixture!("entities/outfit.json")),
     (Kind::OwnerState, fixture!("entities/owner_state.json")),
     (Kind::Pace, fixture!("entities/pace.json")),
@@ -89,6 +90,7 @@ fn every_golden_entity_comes_back_in_its_own_bytes() {
 #[test]
 fn an_entity_that_breaks_the_format_is_bad_input() {
     let mut memory: Value = serde_json::from_slice(ENTITIES[6].1).unwrap();
+    assert_eq!(ENTITIES[6].0, Kind::Memory);
     memory["body"]["audience"]["members"] = json!(["7"]);
     let (status, out) = ffi("sync.canonicalize", &json!({ "entities": [memory] }));
     assert_eq!(status, STATUS_BAD_INPUT);

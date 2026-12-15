@@ -222,6 +222,7 @@ fn category_of(entity: &EntityVersion) -> Result<Option<Category>, SyncError> {
         Kind::Conversation
         | Kind::FieldHistory
         | Kind::Intention
+        | Kind::OnMind
         | Kind::OwnerState
         | Kind::Pace
         | Kind::Present

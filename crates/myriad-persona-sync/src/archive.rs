@@ -168,7 +168,8 @@ impl Kdf {
 pub struct ArchiveHeader {
     pub format: String,
     pub version: u32,
-    /// The `myriad.her` version of the envelopes inside.
+    /// The `myriad.her` version of the envelopes inside: no page is of a
+    /// later one.
     pub format_version: u32,
     pub kdf: Kdf,
     pub cipher: String,
@@ -219,6 +220,19 @@ fn is_partner_id(id: &str) -> bool {
 
 fn is_false(value: &bool) -> bool {
     !*value
+}
+
+/// An envelope page is in no later version than its file's header says: a
+/// side that reads only the header's version would read the header, then
+/// fail on the page.
+fn check_page_format(header: &ArchiveHeader, page: u32) -> Result<(), SyncError> {
+    if page > header.format_version {
+        return Err(SyncError::new(format!(
+            "an envelope page is in format version {page}, later than the file's {}",
+            header.format_version
+        )));
+    }
+    Ok(())
 }
 
 /// A page of a partner's private talk is only in a file whose header names
@@ -574,6 +588,16 @@ impl Sealer {
             let page: serde_json::Value = serde_json::from_slice(payload)
                 .map_err(|_| SyncError::new("a log page is not JSON"))?;
             check_page_partner(&self.header, &page)?;
+        }
+        if matches!(part, Part::Envelope { .. }) {
+            #[derive(Deserialize)]
+            #[serde(rename_all = "camelCase")]
+            struct Page {
+                format_version: u32,
+            }
+            let page: Page = serde_json::from_slice(payload)
+                .map_err(|_| SyncError::new("an envelope page says no format version"))?;
+            check_page_format(&self.header, page.format_version)?;
         }
         if let Part::End { manifest } = part
             && manifest.digest != self.header.digest
@@ -1227,6 +1251,7 @@ pub fn check_parts(
                 let envelope: Envelope = serde_json::from_slice(&payload)
                     .map_err(|error| SyncError::new(format!("an envelope page: {error}")))?;
                 let envelope = canonicalize_envelope(envelope)?;
+                check_page_format(&header, envelope.format_version)?;
                 if envelope.lineage != header.lineage {
                     return Err(SyncError::new("a page is of another lineage than the file"));
                 }

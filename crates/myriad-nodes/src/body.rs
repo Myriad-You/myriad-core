@@ -727,8 +727,9 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
-/// The reference form that names a memory row: `memory:<id>`.
-pub const MEMORY_REF: &str = "memory:";
+/// The reference form that names a memory row: `memory:<id>` (kept below,
+/// where a memory's own refs are read the same way).
+pub use myriad_persona_sync::memory::MEMORY_REF;
 
 /// The forms a ground (`because`) names a span, an entry and a loose end
 /// of her inbox by: `span:<row>`, `entry:<row>`, `loose:<id>`.
@@ -738,9 +739,7 @@ pub const LOOSE_REF: &str = "loose:";
 
 /// Whether a reference on an entry points at an original (a message, a
 /// record…), not at the memory row the entry is the place of.
-pub fn is_original(reference: &str) -> bool {
-    !reference.starts_with(MEMORY_REF)
-}
+pub use myriad_persona_sync::memory::is_original;
 
 /// One row's body, by its kind.
 #[derive(Debug, Clone, PartialEq, Eq)]

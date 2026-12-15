@@ -16,8 +16,9 @@ pub const MAX_ACTIVE: u64 = 1000;
 pub const MAX_CONCEPTS: usize = 5;
 pub const MAX_ALIASES: usize = 5;
 pub const MAX_CONCEPT_CHARS: usize = 24;
-/// Evidence is a quote or a small record of what it was, not the material.
-pub const MAX_EVIDENCE_CHARS: usize = 4000;
+/// Evidence is a quote or a small record of what it was, not the material
+/// (kept below, where her log bounds a memory's evidence by it too).
+pub use myriad_persona_sync::memory::MAX_EVIDENCE_CHARS;
 /// Why a row was retired is a word: `superseded`, `deleted`, `faded`.
 pub const MAX_REASON_CHARS: usize = 16;
 /// How much a memory matters when what wrote it gave no number.

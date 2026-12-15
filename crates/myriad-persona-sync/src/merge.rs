@@ -636,6 +636,7 @@ pub fn plan(input: MergeInput) -> Result<MergePlan, SyncError> {
         Kind::SoupGame,
         Kind::Present,
         Kind::Undertone,
+        Kind::OnMind,
     ] {
         match (fixed(&host, kind), fixed(&other, kind)) {
             (Some(kept), Some(theirs)) => {
