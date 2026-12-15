@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use base64::Engine as _;
+use chrono::Datelike;
 use myriad_agent_rules::memory::rank;
 use myriad_memory::{
     recall::{self, Asked, Own, Recalled, Row, Tried, Turn},
@@ -61,6 +62,45 @@ pub(super) fn cosine(raw: &[u8]) -> Result<Value, Failure> {
         })
         .collect::<Result<Vec<f64>, Failure>>()?;
     Ok(json!({ "cosine": cosine }))
+}
+
+/// `{content, source, speaker, evidence?, at, now, zone}` → `{text}`: one
+/// memory row as a line for her (`recall::known::as_known`), dated the day
+/// of `at` (microseconds, when she came to know it) in `zone` (an IANA name
+/// or `±HH:MM`), the year left out when it is the year of `now` there. An
+/// empty `text` is no line: what is left of the words is nothing. What
+/// comes in is what people said, so a refusal quotes none of it.
+pub(super) fn as_known(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        content: String,
+        source: String,
+        speaker: String,
+        #[serde(default)]
+        evidence: Option<String>,
+        at: i64,
+        now: i64,
+        zone: String,
+    }
+    let req: In = quiet_input(raw)?;
+    let learned_at = at(req.at)?;
+    let now = at(req.now)?;
+    let zone = Zone::parse(&req.zone)?;
+    let (learned, year) = on_zone!(zone, |zone| (
+        learned_at.with_timezone(&zone).date_naive(),
+        now.with_timezone(&zone).year()
+    ));
+    Ok(json!({
+        "text": recall::known::as_known(
+            &req.content,
+            learned,
+            year,
+            &req.source,
+            &req.speaker,
+            req.evidence.as_deref(),
+        )
+    }))
 }
 
 /// `{}` → `{picked, entries, aboutThem, together, resident, residentChars,

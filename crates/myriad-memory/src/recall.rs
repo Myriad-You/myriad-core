@@ -18,7 +18,8 @@
 //!
 //! Pure: the audience as shown, the ranking and the time in; lines out.
 //! Which rows are candidates (the audience, what is kept apart, what is
-//! still held) and how a memory row reads as a line are the host's.
+//! still held) are the host's; how a memory row reads as a line is
+//! [`known::as_known`], which the host calls for each row it gives.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Display;
@@ -35,6 +36,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::shown::{Entry, Node, Shown, cited};
 
+pub mod known;
 pub mod since;
 
 /// Heard pieces about them shown, at most (the native budget).

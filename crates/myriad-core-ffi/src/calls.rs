@@ -239,6 +239,7 @@ const CALLS: &[(&str, Call)] = &[
     ("memes.read_kept", chat_app::read_kept),
     ("memes.section", chat_app::meme_section),
     ("memory.always_known", memory::always_known),
+    ("memory.as_known", recall::as_known),
     ("memory.as_read", memory::as_read),
     ("memory.base_level", memory::base_level),
     ("memory.bounded_evidence", record::bounded_evidence),

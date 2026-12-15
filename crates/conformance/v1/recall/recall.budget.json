@@ -1,0 +1,32 @@
+{
+  "call": "recall.budget",
+  "cases": [
+    {
+      "input": {},
+      "name": "what compose goes by when given none",
+      "output": {
+        "aboutThem": 5,
+        "ended": 2,
+        "entries": 3,
+        "heard": 2,
+        "listed": 80,
+        "picked": 3,
+        "resident": 24,
+        "residentChars": 600,
+        "residentSuffixChars": 0,
+        "standing": 8,
+        "together": 24
+      }
+    },
+    {
+      "input": {
+        "picked": 3
+      },
+      "name": "refused: it takes nothing",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

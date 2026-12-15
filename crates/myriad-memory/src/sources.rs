@@ -41,6 +41,11 @@ pub const HOLDS_BACK: [&str; 2] = [not_to_keep::ASKED_SOURCE, not_to_keep::LEFT_
 /// of them.
 pub const OWN_SAID: &str = own_said::SOURCE;
 
+/// What she herself told someone and would remember saying (a
+/// recommendation, a promise, an answer they may come back to): an
+/// ordinary source, read as what she told them.
+pub const SAID_SOURCE: &str = "said";
+
 /// How a source's rows are read. None of the three comes to mind with
 /// ordinary memories. The site's ordinary recall leaves out only
 /// [`KEPT_APART`] by this table (what holds her back it never reads as a
