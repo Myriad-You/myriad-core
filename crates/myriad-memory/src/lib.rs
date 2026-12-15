@@ -4,7 +4,7 @@
 //! and when it runs stay with the host.
 
 pub mod fade;
-pub mod record;
-pub mod sources;
 pub mod recall;
+pub mod record;
 pub mod shown;
+pub mod sources;

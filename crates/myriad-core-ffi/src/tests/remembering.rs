@@ -238,3 +238,32 @@ fn the_cosine_is_the_crates_own_bit_for_bit() {
         assert_ne!(status, STATUS_OK, "{bad}");
     }
 }
+
+/// Their words go into these calls: a failure names a field at most, never
+/// a value it was given (`quiet_input`, as `memory.record_check` does).
+#[test]
+fn a_bad_input_names_no_value_it_was_given() {
+    use crate::STATUS_BAD_INPUT;
+    for (call, bad) in [
+        ("remembering.pieces", json!({ "text": 41_234 })),
+        (
+            "remembering.overlap",
+            json!({ "query": "x", "texts": [41_234] }),
+        ),
+        (
+            "remembering.excerpt",
+            json!({ "message": 41_234, "query": "x", "maxChars": 10 }),
+        ),
+        (
+            "remembering.looked_back_section",
+            json!({ "found": [{ "date": 41_234 }], "group": false }),
+        ),
+        ("remembering.reaches_back", json!({ "message": 41_234 })),
+        ("remembering.about_her", json!({ "message": 41_234 })),
+    ] {
+        let (status, out) = ffi(call, &bad);
+        assert_eq!(status, STATUS_BAD_INPUT, "{call}: {out}");
+        let message = out["error"]["message"].as_str().unwrap_or("");
+        assert!(!message.contains("41234"), "{call}: {message}");
+    }
+}

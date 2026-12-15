@@ -8,7 +8,7 @@ use myriad_merope::remembering::{self, Who};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{input, text};
+use super::{quiet_input, text};
 use crate::Failure;
 
 /// `{text}` → `{pieces}`: the pieces a search looks for in `text`
@@ -19,7 +19,7 @@ pub(super) fn pieces(raw: &[u8]) -> Result<Value, Failure> {
     struct In {
         text: String,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     let mut pieces: Vec<String> = remembering::pieces(&req.text).into_iter().collect();
     pieces.sort();
     Ok(json!({ "pieces": pieces }))
@@ -34,7 +34,7 @@ pub(super) fn overlap(raw: &[u8]) -> Result<Value, Failure> {
         query: String,
         texts: Vec<String>,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     let asked = remembering::pieces(&req.query);
     let overlap: Vec<usize> = req
         .texts
@@ -55,7 +55,7 @@ pub(super) fn excerpt(raw: &[u8]) -> Result<Value, Failure> {
         query: String,
         max_chars: usize,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     Ok(text(Some(remembering::excerpt(
         &req.message,
         &req.query,
@@ -89,7 +89,7 @@ pub(super) fn looked_back_section(raw: &[u8]) -> Result<Value, Failure> {
         found: Vec<Found>,
         group: bool,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     let found: Vec<(String, Who, String)> = req
         .found
         .into_iter()
@@ -118,13 +118,13 @@ struct Message {
 /// `{message}` → `{reachesBack}`: whether `message` asks back to something
 /// before (`remembering::reaches_back`), so she stops to recall.
 pub(super) fn reaches_back(raw: &[u8]) -> Result<Value, Failure> {
-    let req: Message = input(raw)?;
+    let req: Message = quiet_input(raw)?;
     Ok(json!({ "reachesBack": remembering::reaches_back(&req.message) }))
 }
 
 /// `{message}` → `{aboutHer}`: whether `message` asks about her
 /// (`remembering::about_her`), so her own life comes to mind.
 pub(super) fn about_her(raw: &[u8]) -> Result<Value, Failure> {
-    let req: Message = input(raw)?;
+    let req: Message = quiet_input(raw)?;
     Ok(json!({ "aboutHer": remembering::about_her(&req.message) }))
 }
