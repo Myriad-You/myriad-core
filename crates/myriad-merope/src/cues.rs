@@ -3,6 +3,7 @@
 //! see `chat_remember`), the same asked of the facts alone.
 
 use serde_json::{Value, json};
+use sha2::{Digest as _, Sha256};
 
 pub const SCHEMA_NAME: &str = "merope_memory_cues";
 /// Facts asked about at once.
@@ -30,6 +31,32 @@ pub fn clean(cues: &[String]) -> Vec<String> {
     }
     kept.truncate(KEPT);
     kept
+}
+
+/// The cues of one memory two ends keep, put together: neither end's stands
+/// over the other's. Each as [`clean`] keeps it; every one of both while they
+/// fit within [`KEPT`], and beyond that the first few by a digest of their
+/// words, so which end is asked, which wrote last and how often they are put
+/// together change nothing: `merge(a, b)` is `merge(b, a)`, and putting in
+/// again what went in already changes nothing. Both ends so come to the same.
+/// The same cues on both, or none on one, stay in the order they have.
+pub fn merge(here: &[String], there: &[String]) -> Vec<String> {
+    let (here, there) = (clean(here), clean(there));
+    if there.is_empty() || here == there {
+        return here;
+    }
+    if here.is_empty() {
+        return there;
+    }
+    let mut both = here;
+    for cue in there {
+        if !both.contains(&cue) {
+            both.push(cue);
+        }
+    }
+    both.sort_by_cached_key(|cue| (Sha256::digest(cue.as_bytes()).to_vec(), cue.clone()));
+    both.truncate(KEPT);
+    both
 }
 
 /// A memory as recall reads it, by words and by meaning (and what is
@@ -110,6 +137,65 @@ pub fn parse(raw: &str, asked: usize) -> Option<Vec<(usize, Vec<String>)>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn two_ends_cues_come_together_the_same_whoever_is_asked() {
+        let owned = |cues: &[&str]| -> Vec<String> { cues.iter().map(|c| c.to_string()).collect() };
+        let none: Vec<String> = Vec::new();
+        let all = [
+            "说起宠物时",
+            "说起周末时",
+            "聊到咖啡时",
+            "下雨天",
+            "有人问书",
+            "搬家",
+        ];
+        // Alone, or the same on both: as they are, in their order.
+        let here = owned(&["说起宠物时", "说起周末时"]);
+        assert_eq!(merge(&here, &none), here);
+        assert_eq!(merge(&none, &here), here);
+        assert_eq!(merge(&here, &here), here);
+        assert_eq!(merge(&none, &none), none);
+        // Within the room, every one of both.
+        let both = merge(&here, &owned(&["聊到咖啡时", " 说起周末时 "]));
+        assert_eq!(both.len(), 3);
+        assert!(here.iter().all(|cue| both.contains(cue)));
+        assert!(both.contains(&"聊到咖啡时".to_string()));
+        // Whatever the two, in whatever order, again or by a third end: the same.
+        let sets: Vec<Vec<String>> = (0..64u32)
+            .filter(|bits| bits.count_ones() <= KEPT as u32)
+            .map(|bits| {
+                (0..all.len())
+                    .filter(|one| bits & (1 << one) != 0)
+                    .map(|one| all[one].to_string())
+                    .collect()
+            })
+            .collect();
+        for a in &sets {
+            for b in &sets {
+                let ab = merge(a, b);
+                assert!(ab.len() <= KEPT);
+                assert!(ab.iter().all(|cue| a.contains(cue) || b.contains(cue)));
+                if a != b || a.is_empty() {
+                    assert_eq!(ab, merge(b, a));
+                }
+                let kept = |cues: Vec<String>| {
+                    let mut cues = cues;
+                    cues.sort();
+                    cues
+                };
+                assert_eq!(kept(merge(&ab, a)), kept(ab.clone()));
+                assert_eq!(kept(merge(&ab, b)), kept(ab.clone()));
+                for c in &sets {
+                    assert_eq!(
+                        kept(merge(&ab, c)),
+                        kept(merge(a, &merge(b, c))),
+                        "{a:?} {b:?} {c:?}"
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn cues_are_kept_short_once_and_few_and_read_after_what_it_says() {

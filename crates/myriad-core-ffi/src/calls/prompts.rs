@@ -14,7 +14,7 @@ use myriad_merope::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{Nothing, Zone, at, input, on_zone, text};
+use super::{Nothing, Zone, at, input, on_zone, quiet_input, text};
 use crate::Failure;
 
 #[derive(Deserialize)]
@@ -472,7 +472,7 @@ pub(super) fn remembering_share(raw: &[u8]) -> Result<Value, Failure> {
         limit: usize,
         brought: usize,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     let tries: Vec<remembering::Try> = req
         .tries
         .into_iter()
@@ -493,7 +493,7 @@ pub(super) fn remembering_read(raw: &[u8]) -> Result<Value, Failure> {
     struct In {
         output: String,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     Ok(match remembering::parse(&req.output) {
         None => Value::Null,
         Some(cues) => {

@@ -401,6 +401,19 @@ pub(super) fn as_read(raw: &[u8]) -> Result<Value, Failure> {
     Ok(json!({ "texts": texts }))
 }
 
+/// `{here, there}` → `{when}`: the cues of one memory two ends keep, put
+/// together (`cues::merge`): neither end's stands over the other's.
+pub(super) fn merge_when(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        here: Vec<String>,
+        there: Vec<String>,
+    }
+    let req: In = quiet_input(raw)?;
+    Ok(json!({ "when": myriad_merope::cues::merge(&req.here, &req.there) }))
+}
+
 pub(super) fn should_write_chat_diary(raw: &[u8]) -> Result<Value, Failure> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]

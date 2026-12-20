@@ -19,6 +19,7 @@ pub struct Row<'a> {
     /// The side that wrote it (`site`, or a device's id); none where rows
     /// carry no side.
     pub origin: Option<&'a str>,
+    /// Not a number: never said, and counted as [`record::IMPORTANCE_UNSAID`].
     pub importance: f64,
     pub created_at: DateTime<FixedOffset>,
     pub access_count: i32,
@@ -54,11 +55,19 @@ pub fn readiness(row: &Row, now: DateTime<FixedOffset>, short_notes: bool) -> f6
 }
 
 /// First to fade: least important, then least ready to come to mind (see
-/// `strength`): seldom recalled, and not lately.
+/// `strength`): seldom recalled, and not lately. One whose importance was
+/// never said counts as a memory kept without one does
+/// ([`record::IMPORTANCE_UNSAID`]), so any rows have one order.
 pub fn order(left: &Row, right: &Row, now: DateTime<FixedOffset>, short_notes: bool) -> Ordering {
-    left.importance
-        .partial_cmp(&right.importance)
-        .unwrap_or(Ordering::Equal)
+    let importance = |row: &Row| {
+        if row.importance.is_nan() {
+            record::IMPORTANCE_UNSAID
+        } else {
+            row.importance + 0.0
+        }
+    };
+    importance(left)
+        .total_cmp(&importance(right))
         .then_with(|| {
             readiness(left, now, short_notes).total_cmp(&readiness(right, now, short_notes))
         })
@@ -154,7 +163,11 @@ mod tests {
             importance: f64::NAN,
             ..row("nan", "chat", 0.5, 3, 0)
         };
-        // Not a number is neither more nor less important: readiness tells.
+        // Not a number is as important as one never said: here readiness tells.
         assert_eq!(order(&nan, &kept, now(), true), Ordering::Greater);
+        let more = row("more", "chat", 0.9, 5, 0);
+        let less = row("less", "chat", 0.1, 5, 0);
+        assert_eq!(order(&nan, &more, now(), true), Ordering::Less);
+        assert_eq!(order(&less, &nan, now(), true), Ordering::Less);
     }
 }

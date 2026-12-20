@@ -173,7 +173,7 @@ pub(super) fn fade_excess(raw: &[u8]) -> Result<Value, Failure> {
                 source: &row.source,
                 origin: row.origin.as_deref(),
                 // JSON carries no not-a-number: a row whose importance is
-                // none is given without it, and ranks as the site ranks one.
+                // none is given without it, and counts as one never said.
                 importance: row.importance.unwrap_or(f64::NAN),
                 created_at: fixed(row.created_at)?,
                 access_count: row.access_count,

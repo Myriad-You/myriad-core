@@ -278,7 +278,9 @@ where
 
 /// The line of an entry as she reads it: the ranking's own when it found
 /// it, else its memory's as the host writes it, else its text; going
-/// through all of it, with their words beside it.
+/// through all of it, with their words beside it. A memory whose line is
+/// empty (nothing of it is left to say, `known::as_known`) is not said: never
+/// its entry's text instead, which nothing was taken out of.
 struct Lines<'a, Tz: TimeZone> {
     shown: &'a Shown,
     rows: &'a HashMap<String, Row>,
@@ -294,7 +296,8 @@ impl<Tz: TimeZone> Lines<'_, Tz>
 where
     Tz::Offset: Display,
 {
-    /// The line itself, and with its happened mark and their words beside it when shown.
+    /// The line itself, and with its happened mark and their words beside it
+    /// when shown; both empty when its memory has nothing to say.
     fn of(
         &self,
         entry_id: &str,
@@ -305,6 +308,7 @@ where
         let (line, said) = match self.ranked.get(entry_id) {
             Some(line) => (line.clone(), self.said.get(line).cloned()),
             None => match self.rows.get(entry_id) {
+                Some(row) if row.line.trim().is_empty() => return Default::default(),
                 Some(row) => (row.theirs(row.line.clone()), row.quote.clone()),
                 None => {
                     let day = DateTime::from_timestamp_micros(at)
@@ -597,6 +601,9 @@ where
     // said again among what she knows.
     let mut named: Vec<String> = Vec::new();
     let mut push = |(line, shown): (String, String), under: &str| {
+        if line.is_empty() {
+            return;
+        }
         let shown = if under.is_empty() {
             shown
         } else {
@@ -722,6 +729,7 @@ where
                         .of(&entry.id, &entry.text, entry.at, entry.happened.as_ref())
                         .1
                 })
+                .filter(|line| !line.is_empty())
                 .collect()
         })
         .unwrap_or_default();
@@ -820,19 +828,22 @@ fn listed(
                 .filter(|entry| shown.ordinary(entry))
                 .map(|entry| {
                     let row = entry.memory.as_deref().and_then(|memory| rows.get(memory));
-                    ListEntry {
-                        id: entry.row.clone(),
-                        at: shown.learned(entry),
-                        text: match row {
-                            Some(row) => row.theirs(entry.text.clone()),
-                            None => entry.text.clone(),
-                        },
-                        memory: entry.memory.clone(),
-                        quote: row.and_then(|row| row.quote.clone()),
-                        happened: entry.happened.clone(),
-                        state: entry.state.clone(),
-                        open: entry.open,
-                    }
+                    (entry, row)
+                })
+                // One with nothing left to say is not listed either.
+                .filter(|(_, row)| row.is_none_or(|row| !row.line.trim().is_empty()))
+                .map(|(entry, row)| ListEntry {
+                    id: entry.row.clone(),
+                    at: shown.learned(entry),
+                    text: match row {
+                        Some(row) => row.theirs(entry.text.clone()),
+                        None => entry.text.clone(),
+                    },
+                    memory: entry.memory.clone(),
+                    quote: row.and_then(|row| row.quote.clone()),
+                    happened: entry.happened.clone(),
+                    state: entry.state.clone(),
+                    open: entry.open,
                 })
                 .collect(),
         })

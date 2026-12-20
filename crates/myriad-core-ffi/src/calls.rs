@@ -250,6 +250,7 @@ const CALLS: &[(&str, Call)] = &[
     ("memory.gap_in", memory::gap_in),
     ("memory.meaning_for", memory::meaning_for),
     ("memory.meaning_limits", memory::meaning_limits),
+    ("memory.merge_when", memory::merge_when),
     ("memory.of_row", memory::of_row),
     ("memory.overlap", memory::overlap),
     ("memory.priming", memory::priming),

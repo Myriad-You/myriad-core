@@ -304,8 +304,8 @@ fn what_fades_past_the_limit_is_what_the_crate_fades_for_either_host() {
     // those that count: fewer for the site, which counts only its own.
     assert_eq!(seen[..2], [0, 0], "{seen:?}");
     assert!(seen[2] > 0 && seen[4] > 0 && seen[5] > seen[2], "{seen:?}");
-    // A row given without its importance is neither more nor less important
-    // than another: of rows all so, the least ready go.
+    // A row given without its importance counts as one never said: of rows
+    // all so, the least ready go.
     let unsaid: Vec<Value> = (0..1002)
         .map(|one| {
             json!({

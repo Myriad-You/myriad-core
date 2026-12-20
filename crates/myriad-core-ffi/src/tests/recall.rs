@@ -28,6 +28,7 @@ pub(super) const TESTED: &[&str] = &[
     "memory.gap_in",
     "memory.meaning_for",
     "memory.meaning_limits",
+    "memory.merge_when",
     "memory.of_row",
     "memory.overlap",
     "memory.priming",
@@ -638,6 +639,33 @@ fn a_memory_is_read_with_its_cues_as_the_crate_reads_it() {
         ),
         json!({ "texts": [myriad_merope::cues::as_read("养了一只猫", &cues), "怕打雷"] })
     );
+}
+
+/// Two ends' cues of one memory come together as the crate puts them, the
+/// same whichever is asked; a failure quotes none of them.
+#[test]
+fn two_ends_cues_are_put_together_as_the_crate_does() {
+    let merged = |here: &[&str], there: &[&str]| {
+        ok("memory.merge_when", json!({ "here": here, "there": there }))["when"].clone()
+    };
+    let (here, there) = (
+        ["说到宠物", "问起家里"],
+        ["聊到旅行", "说到宠物 ", "下雨天"],
+    );
+    let owned = |cues: &[&str]| -> Vec<String> { cues.iter().map(|c| c.to_string()).collect() };
+    assert_eq!(
+        merged(&here, &there),
+        json!(myriad_merope::cues::merge(&owned(&here), &owned(&there)))
+    );
+    assert_eq!(merged(&here, &there), merged(&there, &here));
+    assert_eq!(merged(&here, &[]), json!(here));
+    assert_eq!(merged(&[], &[]), json!([]));
+    let (status, out) = super::ffi(
+        "memory.merge_when",
+        &json!({ "here": [41_234], "there": [] }),
+    );
+    assert_eq!(status, crate::STATUS_BAD_INPUT);
+    assert!(!out.to_string().contains("41234"), "{out}");
 }
 
 /// What was on her mind a moment ago: how long it holds and which go when

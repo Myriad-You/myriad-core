@@ -260,6 +260,10 @@ fn a_bad_input_names_no_value_it_was_given() {
         ),
         ("remembering.reaches_back", json!({ "message": 41_234 })),
         ("remembering.about_her", json!({ "message": 41_234 })),
+        ("remembering.read", json!({ "output": 41_234 })),
+        ("remembering.share", json!({ "first": 41_234 })),
+        ("recall.gather", json!({ "first": { "named": [41_234] } })),
+        ("memory.cosine", json!({ "one": 41_234 })),
     ] {
         let (status, out) = ffi(call, &bad);
         assert_eq!(status, STATUS_BAD_INPUT, "{call}: {out}");

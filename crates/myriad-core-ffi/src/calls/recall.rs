@@ -51,7 +51,7 @@ pub(super) fn cosine(raw: &[u8]) -> Result<Value, Failure> {
         left: String,
         right: Vec<String>,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     let left = vector(&req.left)?;
     let cosine = req
         .right
@@ -150,7 +150,7 @@ fn recalled_json(recalled: &Recalled) -> Value {
 /// memory it is (`recall::gather`). `ids` are `[line, id]` pairs, `said`
 /// their words by line.
 pub(super) fn gather(raw: &[u8]) -> Result<Value, Failure> {
-    let req: GatherIn = input(raw)?;
+    let req: GatherIn = quiet_input(raw)?;
     Ok(recalled_json(&recall::gather(
         req.first,
         req.cues,

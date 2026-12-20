@@ -346,6 +346,71 @@ fn an_entry_reads_as_the_host_wrote_its_row() {
     assert!(listed.contains("它叫年糕"), "{listed}");
 }
 
+/// A memory whose line came out empty (nothing of it is left to say) is in
+/// `rows` with its empty line: she is told nothing of it, not its entry's
+/// text, which nothing was taken out of, and not a name with nothing after.
+#[test]
+fn a_memory_with_nothing_left_to_say_is_not_said_by_its_entry() {
+    let at_us = zone()
+        .with_ymd_and_hms(2026, 11, 26, 12, 0, 0)
+        .unwrap()
+        .timestamp_micros();
+    let shown = Shown {
+        nodes: vec![node(
+            "n-cats",
+            "topic",
+            "猫",
+            json!({}),
+            vec![
+                entry("m1", "养了两只猫", at_us),
+                entry("m2", "{\"password\": \"abc\"}", at_us - 1),
+            ],
+        )],
+        held: ["m1", "m2"]
+            .map(|id| {
+                (
+                    id.to_string(),
+                    Held {
+                        learned: at_us,
+                        apart: false,
+                    },
+                )
+            })
+            .into(),
+        ..Default::default()
+    };
+    let recalled = Recalled {
+        named: vec!["[11-26] 养了两只猫".into()],
+        ids: vec![("[11-26] 养了两只猫".into(), "m1".into())],
+        ..Default::default()
+    };
+    for about in [None, Some("老周".to_string())] {
+        let rows = HashMap::from([(
+            "m2".to_string(),
+            Row {
+                line: String::new(),
+                quote: Some("密码是 abc".into()),
+                about,
+            },
+        )]);
+        for thorough in [false, true] {
+            let asked = Asked {
+                thorough,
+                ..Default::default()
+            };
+            let (said, _) = recollect(&shown, &rows, false, &recalled, Some(&asked), at_us);
+            assert!(said.named.iter().any(|line| line.contains("养了两只猫")));
+            assert!(
+                said.named
+                    .iter()
+                    .chain(&said.listed)
+                    .all(|line| !line.contains("abc") && !line.trim_end().ends_with(':')),
+                "{said:?}"
+            );
+        }
+    }
+}
+
 /// A turn's tries merged: each line with the memory it is, their words
 /// only for what was named unless going through all of it.
 #[test]
