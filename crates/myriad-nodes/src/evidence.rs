@@ -10,8 +10,8 @@
 //! object or an array with no key twice (one twice would hide the first
 //! from the reading; such evidence is read whole as words): each string in
 //! it is a text, its keys too, but for the ids of what it grew from (the
-//! top level's `grewFrom[].id`, `myriad_merope::views`), held to the rules
-//! ids are (no path, no key of a known shape; a digest reads as random, so
+//! top level's `grewFrom[].id`, `myriad_merope::views`; a want's and a
+//! question's `grewFrom` lists the ids alone), held to the rules ids are (no path, no key of a known shape; a digest reads as random, so
 //! the random-run rule is not theirs).
 //!
 //! A host checks the evidence with this before it writes the memory and
@@ -124,10 +124,13 @@ impl<'de> Visitor<'de> for OnceVisitor {
     }
 }
 
-/// One record a view grew from: its `id` is an id, the rest texts.
+/// One record a view grew from: its `id` is an id, the rest texts. One a
+/// want or a question grew from is its id alone.
 fn grew_from(item: &Value) -> Result<(), Why> {
-    let Value::Object(fields) = item else {
-        return walk(item, false);
+    let fields = match item {
+        Value::Object(fields) => fields,
+        Value::String(id) if row_id(id) && !keyed_text(id) => return Ok(()),
+        _ => return walk(item, false),
     };
     fields.iter().try_for_each(|(key, value)| {
         text(key)?;
@@ -144,6 +147,26 @@ fn grew_from(item: &Value) -> Result<(), Why> {
             _ => walk(value, false),
         }
     })
+}
+
+/// Whether `words` is the id of one of her rows as the hosts make them, and
+/// nothing else: a UUID, with its dashes or without, after a kind or two at
+/// most (`own_…`, `memory:mem_…`). Nothing of it is a path; whether it is a
+/// key of a known shape is `keyed_text`'s to say.
+fn row_id(words: &str) -> bool {
+    let at = words.rfind(['_', ':']).map_or(0, |at| at + 1);
+    let (kinds, id) = words.split_at(at);
+    let kinds: Vec<&str> = kinds.split_terminator(['_', ':']).collect();
+    let runs: Vec<&str> = id.split('-').collect();
+    let lengths: Vec<usize> = runs.iter().map(|run| run.len()).collect();
+    kinds.len() <= 2
+        && kinds.iter().all(|kind| {
+            (1..=8).contains(&kind.len()) && kind.bytes().all(|byte| byte.is_ascii_lowercase())
+        })
+        && matches!(lengths.as_slice(), [32] | [8, 4, 4, 4, 12])
+        && runs
+            .iter()
+            .all(|run| run.bytes().all(|byte| byte.is_ascii_hexdigit()))
 }
 
 fn text(words: &str) -> Result<(), Why> {
@@ -327,5 +350,48 @@ mod tests {
         assert_eq!(check(&listed.to_string()), Err(Why::Secret));
         assert!(may_leave("记得"));
         assert!(!may_leave("~/x"));
+    }
+
+    /// A want or a question of hers names the rows it grew from by their ids
+    /// alone: they pass as a view's do. What is no row's id is words, there
+    /// too.
+    #[test]
+    fn rows_named_by_their_ids_alone_go() {
+        let want = json!({
+            "why": "他说起过",
+            "grewFrom": [
+                "own_0c2573a2514b3b8ec39ddb60f133e266",
+                "memory:mem_3b1f9a2c0d4e5f60718293a4b5c6d7e8",
+                "0C2573A2-514B-3B8E-C39D-DB60F133E266",
+                "first_words"
+            ]
+        });
+        assert_eq!(check(&want.to_string()), Ok(()));
+        for (words, why) in [
+            (
+                "拿到了 3f9a2b7c4d1e8f6a0b5c9d2e7f4a1b8c3d6e9f0a11223344",
+                Why::Secret,
+            ),
+            (
+                "3f9a2b7c4d1e8f6a0b5c9d2e7f4a1b8c3d6e9f0a11223344",
+                Why::Secret,
+            ),
+            ("sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789", Why::Secret),
+            ("/Users/me/notes/plan.md", Why::LocalRef),
+        ] {
+            let evidence = json!({"why": "x", "grewFrom": [words]});
+            assert_eq!(check(&evidence.to_string()), Err(why), "{words}");
+        }
+        // A key shaped like an id is a key, written out or escaped.
+        for key in [
+            concat!("sk_", "live_3f9a2b7c4d1e8f6a0b5c9d2e7f4a1b8c"),
+            "\\u0073k_live_3f9a2b7c4d1e8f6a0b5c9d2e7f4a1b8c",
+        ] {
+            let evidence = format!(r#"{{"why":"x","grewFrom":["{key}"]}}"#);
+            assert_eq!(check(&evidence), Err(Why::Secret), "{key}");
+        }
+        // Only there: the same id anywhere else reads as random.
+        let loose = json!({"why": "own_0c2573a2514b3b8ec39ddb60f133e266"});
+        assert_eq!(check(&loose.to_string()), Err(Why::Secret));
     }
 }
