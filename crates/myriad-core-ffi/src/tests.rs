@@ -11,6 +11,7 @@ mod chat_app;
 mod consistency;
 mod cost;
 mod elsewhere;
+mod ends;
 mod filter;
 mod games;
 mod grants;
@@ -136,6 +137,7 @@ fn every_call_is_tested_and_version_lists_them() {
     .chain(chat_app::TESTED.iter().copied())
     .chain(consistency::TESTED.iter().copied())
     .chain(elsewhere::TESTED.iter().copied())
+    .chain(ends::TESTED.iter().copied())
     .chain(filter::TESTED.iter().copied())
     .chain(games::TESTED.iter().copied())
     .chain(grants::TESTED.iter().copied())

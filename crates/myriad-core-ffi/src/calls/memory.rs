@@ -1,7 +1,8 @@
 //! Recall's arithmetic (`myriad_agent_rules::memory`): BM25 over words and
 //! concepts, a memory's strength, spreading activation, and the gap she
 //! knows little about; who may hear a memory at all (`memory::audience`);
-//! and what a chat line keeps (`myriad_merope::diary`).
+//! one memory between two ends and her log (`myriad_memory::ends`); and what
+//! a chat line keeps (`myriad_merope::diary`).
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -14,6 +15,7 @@ use myriad_agent_rules::{
         lexical, meaning, rank, recall, strength,
     },
 };
+use myriad_memory::ends;
 use myriad_merope::diary;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -412,6 +414,36 @@ pub(super) fn merge_when(raw: &[u8]) -> Result<Value, Failure> {
     }
     let req: In = quiet_input(raw)?;
     Ok(json!({ "when": myriad_merope::cues::merge(&req.here, &req.there) }))
+}
+
+/// Rows that do not read, without a word of them.
+fn ends_refused(error: ends::EndsError) -> Failure {
+    Failure::BadInput(error.to_string())
+}
+
+/// `{here, rows: [{id, origin, kind, forgotten?, bodied}]}` → `{seen}`: what
+/// an end would have taken in of a memory's rows, in one word (`ends::seen`).
+/// While the end keeps the memory and its `mark` says the same between the
+/// first two `|`, there is nothing to take in and no body to read.
+pub(super) fn ends_seen(raw: &[u8]) -> Result<Value, Failure> {
+    Ok(json!({ "seen": ends::seen(quiet_input(raw)?) }))
+}
+
+/// One memory's rows in her log, the memory as this end keeps it and what it
+/// was last in step by → what the end keeps of it now (`ends::take_in`,
+/// docs/SHARED_CORE.md has every field). Times in milliseconds, as in her
+/// log.
+pub(super) fn ends_take_in(raw: &[u8]) -> Result<Value, Failure> {
+    let taken = ends::take_in(quiet_input(raw)?).map_err(ends_refused)?;
+    serde_json::to_value(taken).map_err(|_| Failure::BadInput("no answer".into()))
+}
+
+/// One memory as this end keeps it, or that it keeps it no more → the rows
+/// to write to her log (`ends::compare`, docs/SHARED_CORE.md has every
+/// field); `needRows` asks for the same with `rows`. Times in milliseconds.
+pub(super) fn ends_compare(raw: &[u8]) -> Result<Value, Failure> {
+    let compared = ends::compare(quiet_input(raw)?).map_err(ends_refused)?;
+    serde_json::to_value(compared).map_err(|_| Failure::BadInput("no answer".into()))
 }
 
 pub(super) fn should_write_chat_diary(raw: &[u8]) -> Result<Value, Failure> {

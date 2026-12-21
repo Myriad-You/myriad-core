@@ -25,6 +25,9 @@ use crate::{STATUS_BAD_INPUT, STATUS_OK};
 /// of the file that says it again through its crate.
 const CASES_OF: &[&str] = &[
     "memory.as_read",
+    "memory.ends_compare",
+    "memory.ends_seen",
+    "memory.ends_take_in",
     "memory.meaning_for",
     "memory.rank_marked",
     "memory.standing_out",
