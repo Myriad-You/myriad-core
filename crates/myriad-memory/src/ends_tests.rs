@@ -262,6 +262,56 @@ fn a_fast_clock_is_held_to_the_row_and_to_now() {
     assert_eq!(words_at, Some(T + 60_000));
 }
 
+/// This end's clock is behind: what it says of words it changed comes before
+/// what her log has.
+#[test]
+fn words_said_that_do_not_stand_are_looked_at_again() {
+    let rows = vec![
+        write("w1", T, "dev_mac", "甲", Some(T)),
+        write("w2", T + 600_000, "dev_mac", "乙", Some(T + 599_000)),
+    ];
+    let (memory, state) = kept(take_in(take(rows.clone(), None, None)).unwrap());
+    let mut here = stored(&memory, None);
+    here.text = "丙".into();
+    for (words_at, stands) in [(T + 420_000, false), (T + 599_001, true)] {
+        here.words_at = Some(words_at);
+        let mut asked = weigh(Some(rows.clone()), Some(here.clone()), Some(state.clone()));
+        asked.now = T + 430_000;
+        let (out, after, _) = written(compare(asked).unwrap());
+        assert_eq!(kinds(&out), ["memory.write"]);
+        // One moment after the words it was changed from is after them, by
+        // whatever clock.
+        assert_eq!(out[0].payload["wordsAt"], json!(words_at));
+        assert_eq!(after.mark.is_some(), stands, "{after:?}");
+        let mut rows = rows.clone();
+        rows.push(row(
+            "w3",
+            T + 600_000,
+            "site",
+            "memory.write",
+            Some(out[0].payload.clone()),
+        ));
+        let mut asked = take(rows.clone(), Some(here.clone()), Some(after));
+        asked.now = T + 430_000;
+        let taken = take_in(asked).unwrap();
+        // Another end reads the same from those rows.
+        let mut there = take(rows, None, None);
+        there.here = "dev_ipad".into();
+        let (there, _) = kept(take_in(there).unwrap());
+        if stands {
+            assert_eq!(taken, Taken::Nothing);
+            assert_eq!(there.text, "丙");
+        } else {
+            assert_eq!(kept(taken).0.text, "乙");
+            assert_eq!(there.text, "乙");
+        }
+    }
+    // Changed here and not said, it is not lost to the slow clock first.
+    let mut asked = take(rows, Some(here), Some(state));
+    asked.now = T + 430_000;
+    assert_eq!(take_in(asked).unwrap(), Taken::Nothing);
+}
+
 #[test]
 fn the_same_moment_goes_by_node() {
     let rows = |origin: &str| vec![write("w1", T + 5, origin, "甲", Some(T))];
@@ -472,13 +522,41 @@ fn an_unsaid_retire_stands_until_it_is_said() {
     assert_eq!(kinds(&out), ["memory.restore"]);
 }
 
+/// This end kept no state: only a row that says whether it is in use speaks
+/// against a retire here.
 #[test]
-fn one_never_compared_is_in_use_as_the_log_says_and_a_reason_is_the_logs() {
-    let rows = vec![write("w1", T, "dev_mac", "甲", Some(T))];
+fn one_retired_here_with_no_state_is_said_unless_a_row_ever_did() {
+    let first = write("w1", T, "dev_mac", "甲", Some(T));
     let mut here = local("甲", Some(T));
     here.retired = gone(T + 1, "faded");
-    let (memory, _) = kept(take_in(take(rows, Some(here.clone()), None)).unwrap());
+    let taken = take_in(take(vec![first.clone()], Some(here.clone()), None)).unwrap();
+    let Taken::Mark { state, words_at } = taken else {
+        panic!("it stands: {taken:?}")
+    };
+    assert_eq!(words_at, None);
+    assert!(state.digest.starts_with("memory:"));
+    let (out, state, _) = written(compare(weigh(None, Some(here.clone()), Some(state))).unwrap());
+    assert_eq!(kinds(&out), ["memory.retire"]);
+    assert_eq!(out[0].payload, json!({"at": T + 1, "why": "faded"}));
+    // The same when it is compared first.
+    let asked = weigh(Some(vec![first.clone()]), Some(here.clone()), None);
+    let (out, after, _) = written(compare(asked).unwrap());
+    assert_eq!(kinds(&out), ["memory.retire"]);
+    assert_eq!(after.digest, state.digest);
+    // Put back there since it was ever retired: as the log says.
+    let rows = vec![
+        first,
+        retire("r1", T + 5, "dev_mac", "faded"),
+        restore("s1", T + 9, "dev_mac"),
+    ];
+    let (memory, _) = kept(take_in(take(rows, Some(here), None)).unwrap());
     assert_eq!(memory.retired, None);
+}
+
+#[test]
+fn why_it_was_retired_is_as_the_log_says() {
+    let mut here = local("甲", Some(T));
+    here.retired = gone(T + 1, "faded");
     // Retired on both, for another reason.
     let rows = vec![
         write("w1", T, "dev_mac", "甲", Some(T)),
@@ -852,6 +930,42 @@ fn evidence_that_may_not_leave_stays_and_writes_nothing() {
         let asked = weigh(Some(rows), Some(here.clone()), Some(state));
         assert_eq!(compare(asked).unwrap(), Compared::Nothing);
     }
+}
+
+/// Too long for a write, it is said as short as one takes, once; this end
+/// keeps the whole of it.
+#[test]
+fn evidence_too_long_is_said_shorter_and_not_never() {
+    let long = "长".repeat(4_010);
+    let short: String = long.chars().take(4_000).collect();
+    let mut here = local("甲", Some(T));
+    here.evidence = Some(long.clone());
+    let bare = write("w1", T, "dev_mac", "甲", Some(T));
+    let state = said_of(&local("甲", Some(T)));
+    let asked = weigh(Some(vec![bare.clone()]), Some(here.clone()), Some(state));
+    let (out, state, _) = written(compare(asked).unwrap());
+    assert_eq!(kinds(&out), ["memory.write"]);
+    assert_eq!(out[0].payload["evidence"], json!(short));
+    let rows = vec![
+        bare,
+        row(
+            "w2",
+            T + 9,
+            "site",
+            "memory.write",
+            Some(out[0].payload.clone()),
+        ),
+    ];
+    let taken = take_in(take(rows.clone(), Some(here.clone()), Some(state))).unwrap();
+    let Taken::Mark { state, .. } = taken else {
+        panic!("{taken:?}")
+    };
+    let asked = weigh(Some(rows.clone()), Some(here), Some(state));
+    assert_eq!(compare(asked).unwrap(), Compared::Nothing);
+    let mut there = take(rows, None, None);
+    there.here = "dev_mac".into();
+    let (memory, _) = kept(take_in(there).unwrap());
+    assert_eq!(memory.evidence, Some(short));
 }
 
 /// It may be what came with the words forgotten.
@@ -1286,6 +1400,146 @@ fn only_whether_it_is_in_use_needs_no_rows() {
     here.retired = None;
     let (out, _, _) = written(compare(weigh(None, Some(here), Some(state))).unwrap());
     assert_eq!(kinds(&out), ["memory.restore"]);
+}
+
+/// Said retired already, only its words are said when they change: a retire
+/// said again would stand over another end's restore.
+#[test]
+fn one_retired_and_written_again_is_not_retired_again() {
+    let mut had = local("甲", Some(T));
+    had.retired = gone(T + 5, "faded");
+    let state = said_of(&had);
+    let mut here = had;
+    here.text = "乙".into();
+    here.words_at = Some(T + 20);
+    let first = write("w1", T, "site", "甲", Some(T));
+    let mut rows = vec![first.clone(), retire("r1", T + 5, "site", "faded")];
+    for put_back in [false, true] {
+        if put_back {
+            // On the Mac, and not taken in here yet.
+            rows.push(restore("s1", T + 30, "dev_mac"));
+        }
+        let asked = weigh(Some(rows.clone()), Some(here.clone()), Some(state.clone()));
+        let (out, after, _) = written(compare(asked).unwrap());
+        assert_eq!(kinds(&out), ["memory.write"]);
+        assert!(after.digest.starts_with("retired:"));
+        let mut all = rows.clone();
+        all.push(row(
+            "w2",
+            T + 40,
+            "site",
+            "memory.write",
+            Some(out[0].payload.clone()),
+        ));
+        let taken = take_in(take(all.clone(), Some(here.clone()), Some(after))).unwrap();
+        let mut there = take(all, Some(local("甲", Some(T))), None);
+        there.here = "dev_mac".into();
+        let there = kept(take_in(there).unwrap()).0;
+        assert_eq!(there.text, "乙");
+        assert_eq!(there.retired.is_some(), !put_back);
+        if put_back {
+            assert_eq!(kept(taken).0.retired, None);
+        } else {
+            assert!(matches!(taken, Taken::Mark { .. }), "{taken:?}");
+        }
+    }
+    // Her log has no such row after all: it is said.
+    let asked = weigh(Some(vec![first]), Some(here), Some(state));
+    let (out, _, _) = written(compare(asked).unwrap());
+    assert_eq!(kinds(&out), ["memory.write", "memory.retire"]);
+}
+
+/// What an older end would read of a write alone (in use again) never comes
+/// to it: every write from here says when its words changed, and one that
+/// does goes only to a core that reads these rows as [`Log::read`] does.
+#[test]
+fn every_write_says_when_its_words_changed_and_goes_to_no_older_core() {
+    let me = "partner_0199d5c0800011111111111111111111";
+    let audience = format!("personal:{me}");
+    let mut retired = local("甲", Some(T));
+    retired.retired = gone(T + 5, "faded");
+    let state = said_of(&retired);
+    retired.text = "乙".into();
+    let mut more = local("甲", Some(T));
+    more.when = vec!["说起甲时".into()];
+    let first = vec![
+        write("w1", T, "site", "甲", None),
+        retire("r1", T + 5, "site", "faded"),
+    ];
+    let mut never_kept = local("甲", None);
+    never_kept.changed_at = T + 7;
+    for (n, (rows, local, state)) in [
+        (Vec::new(), never_kept, None),
+        (first.clone(), retired, Some(state)),
+        (first, more, None),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (out, _, _) = written(compare(weigh(Some(rows), Some(local), state)).unwrap());
+        assert_eq!(kinds(&out), ["memory.write"], "{n}");
+        let body = &out[0].payload;
+        assert!(body["wordsAt"].is_i64(), "{n}: {body}");
+        for (abi, too_old) in [(7, true), (8, false)] {
+            let sent = myriad_nodes::wire::send(
+                serde_json::from_value(json!({
+                    "audience": audience,
+                    "rows": [{
+                        "version": 1, "id": "w9", "origin": "site", "author": "her", "epoch": 1,
+                        "dseq": 1, "hlc": hlc(T + 9, "site"), "audience": audience,
+                        "subject": me, "object": "memory:m1", "kind": "memory.write",
+                        "payload": {"ref": "body:w9"}, "replicate": "shared",
+                    }],
+                    "bodies": {"w9": body},
+                    "holder": {"core": "pc", "owner": me},
+                    "here": me,
+                    "peerAbi": abi,
+                    "ledger": [],
+                }))
+                .unwrap(),
+            )
+            .unwrap();
+            assert_eq!(sent.too_old, too_old, "{n}, to {abi}");
+            assert_eq!(sent.batches.is_empty(), too_old, "{n}, to {abi}");
+        }
+    }
+}
+
+/// Its reason and the one that holds it now are put in order, not a reason
+/// to say nothing.
+#[test]
+fn a_retire_is_said_however_it_was_kept() {
+    let state = said_of(&local("甲", Some(T)));
+    for (why, by, said) in [
+        ("", None, json!({"at": T + 9, "why": "faded"})),
+        ("  ", Some("m2"), json!({"at": T + 9, "why": "faded"})),
+        (
+            "a_reason_that_is_longer_than_kept",
+            Some("memory:m2"),
+            json!({"at": T + 9, "why": "a_reason_that_is", "by": "memory:m2"}),
+        ),
+    ] {
+        let mut here = local("甲", Some(T));
+        here.retired = Some(Retired {
+            at: T + 9,
+            why: why.into(),
+            by: by.map(str::to_string),
+        });
+        let asked = weigh(None, Some(here.clone()), Some(state.clone()));
+        let (out, after, _) = written(compare(asked).unwrap());
+        assert_eq!(kinds(&out), ["memory.retire"]);
+        assert_eq!(out[0].payload, said);
+        // And what changes after that still goes.
+        here.text = "乙".into();
+        here.words_at = Some(T + 20);
+        here.retired = None;
+        let rows = vec![
+            write("w1", T, "site", "甲", Some(T)),
+            retire("r1", T + 9, "site", "faded"),
+        ];
+        let (out, _, _) = written(compare(weigh(Some(rows), Some(here), Some(after))).unwrap());
+        assert_eq!(kinds(&out), ["memory.write", "memory.restore"]);
+    }
 }
 
 #[test]

@@ -1124,6 +1124,86 @@
         "wordsChanged": false,
         "wordsFrom": "here"
       }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "retired": {
+            "at": 1797000000009,
+            "why": "faded"
+          },
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": []
+      },
+      "name": "retired here with no state kept, and no row ever said: that stands, to be said",
+      "output": {
+        "do": "mark",
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|1f364e16ac34aeff23516de50f0837b0|"
+        },
+        "wordsAt": null
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000420000,
+          "kind": "fact",
+          "text": "养了三只猫",
+          "wordsAt": 1797000599001
+        },
+        "now": 1797000430000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了两只猫",
+              "wordsAt": 1797000599000
+            },
+            "dseq": 2,
+            "hlc": "001797000600000-000000-dev_mac",
+            "id": "w2",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": []
+      },
+      "name": "changed here one moment after the log's words, by a clock behind them: that stands",
+      "output": {
+        "do": "mark",
+        "state": {
+          "digest": "memory:7d1016cefc50bbde569d3553a261c403",
+          "mark": "3|30c8522807b612e252e84a406f3eb9dd|"
+        },
+        "wordsAt": null
+      }
     }
   ],
   "version": 1

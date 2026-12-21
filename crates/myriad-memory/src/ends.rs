@@ -24,7 +24,9 @@
 //!   the same ([`Aside`]), so either may come first.
 //! - **In use or retired**: what the last `memory.retire` or
 //!   `memory.restore` says, and in use without one. A write changes nothing
-//!   of it. A change made here and not said yet stands until it is.
+//!   of it. A change made here and not said yet stands until it is; so does
+//!   a retire here of one this end kept no state of, when no row ever said
+//!   either.
 //! - **Who it came from and where it was learned** stay as the end that keeps
 //!   it has them. When the first write is another end's and no write says who
 //!   it came from, what this end has for that is its own guess: it never goes
@@ -37,6 +39,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
+use crate::record::bounded_evidence;
 use myriad_persona_log::payloads::{self, MemoryRestore, MemoryRetire, MemorySpeaker, MemoryWrite};
 use myriad_persona_sync::Rev;
 use myriad_persona_sync::memory::{
@@ -259,6 +262,11 @@ struct Log<'a> {
     /// In log order.
     writes: Vec<Written<'a>>,
     stood: Stood,
+    /// A row said whether it is in use, one way or the other.
+    turned: bool,
+    /// The latest clock of any row, forgotten or not: a row written after
+    /// them has no earlier one, however slow this end's own clock is.
+    latest: i64,
     /// A row not forgotten is left.
     alive: bool,
     /// The clock of the newest write forgotten.
@@ -352,6 +360,8 @@ impl<'a> Log<'a> {
         let mut log = Self {
             writes: Vec::new(),
             stood: Stood::InUse,
+            turned: false,
+            latest: ordered.last().map_or(0, |(hlc, _)| wall(hlc)),
             alive: false,
             forgotten: None,
             newest: None,
@@ -401,8 +411,12 @@ impl<'a> Log<'a> {
                         by: retire.by,
                     });
                     log.stood = Stood::Retired(wall(hlc), said);
+                    log.turned = true;
                 }
-                "memory.restore" => log.stood = Stood::InUse,
+                "memory.restore" => {
+                    log.stood = Stood::InUse;
+                    log.turned = true;
+                }
                 _ => {}
             }
         }
@@ -475,10 +489,12 @@ impl<'a> Log<'a> {
 
     /// What this end keeps beside its words, against what the writes say.
     fn beside(&self, local: &Local) -> Beside {
+        // As a write has it, which is held to what the log takes.
         let evidence = local
             .evidence
-            .clone()
-            .filter(|evidence| !evidence.trim().is_empty());
+            .as_deref()
+            .filter(|evidence| !evidence.trim().is_empty())
+            .map(bounded_evidence);
         let refs = refs_out(&local.refs);
         Beside {
             evidence: self.aside(evidence, |body| body.evidence.clone()),
@@ -516,7 +532,8 @@ impl<'a> Log<'a> {
 
     /// When the words of `local` changed, against her log's versions: it is
     /// one of them when it says the same and nothing says it changed at
-    /// another time; else a change of this end's own.
+    /// another time; else a change of this end's own, no later than `now` or
+    /// than a row here, as the row it goes out in will be.
     fn key_of(&self, local: &Local, here: &str, now: i64) -> WordsKey {
         self.writes
             .iter()
@@ -530,7 +547,10 @@ impl<'a> Log<'a> {
             .max()
             .cloned()
             .unwrap_or_else(|| WordsKey {
-                at: local.words_at.unwrap_or(local.changed_at).min(now),
+                at: local
+                    .words_at
+                    .unwrap_or(local.changed_at)
+                    .min(now.max(self.latest)),
                 node: here.to_string(),
                 order: u64::MAX,
             })
@@ -559,11 +579,12 @@ fn speaker_word(speaker: MemorySpeaker) -> String {
     .to_string()
 }
 
-/// The evidence as it may go out with its memory.
+/// The evidence as it may go out with its memory: held to what the log takes
+/// first, so one too long goes out shorter and not never.
 fn evidence_out(evidence: Option<&str>) -> Option<String> {
     evidence
+        .map(bounded_evidence)
         .filter(|evidence| evidence_holds(evidence) && myriad_nodes::evidence::may_leave(evidence))
-        .map(str::to_string)
 }
 
 fn refs_out(refs: &[String]) -> Vec<String> {
@@ -846,6 +867,10 @@ fn take_beside(input: &TakeIn, log: &Log, local: &Local) -> Taken {
     }
     let beside = log.beside(local);
     memory.evidence = beside.evidence.stands();
+    if local.evidence.as_deref().map(bounded_evidence) == memory.evidence {
+        // One longer than the log takes stays whole here.
+        memory.evidence.clone_from(&local.evidence);
+    }
     memory.refs = beside.refs.stands().unwrap_or_default();
     memory.happened = beside.happened.stands();
 
@@ -855,6 +880,8 @@ fn take_beside(input: &TakeIn, log: &Log, local: &Local) -> Taken {
     let unsaid = said.is_some_and(|(retired, _)| retired != retired_here);
     memory.retired = match &log.stood {
         _ if unsaid && log.retired() != retired_here => local.retired.clone(),
+        // Nothing says this end ever told her log, nor did any row say.
+        Stood::InUse if said.is_none() && !log.turned => local.retired.clone(),
         Stood::InUse => None,
         Stood::Retired(clock, there) => Some(match (&local.retired, there) {
             (Some(here), Some(there))
@@ -1007,23 +1034,41 @@ fn out_row(kind: &str, payload: impl Serialize) -> OutRow {
     }
 }
 
+/// A retire as her log takes it: with a reason, short as every end keeps it,
+/// and without the one that holds it now when that is no memory's name.
+fn retire_row(gone: &Retired) -> OutRow {
+    let row = |by: Option<String>| {
+        out_row(
+            "memory.retire",
+            MemoryRetire {
+                at: gone.at,
+                why: short_why(&gone.why),
+                by,
+            },
+        )
+    };
+    let whole = row(gone.by.clone());
+    if payloads::check(&whole.kind, &whole.payload).is_ok() {
+        whole
+    } else {
+        row(None)
+    }
+}
+
 /// What this end, holding the pen, writes of a memory to her log.
 pub fn compare(input: Compare) -> Result<Compared, EndsError> {
-    let mark = input.state.as_ref().and_then(|state| state.mark.clone());
+    let mut mark = input.state.as_ref().and_then(|state| state.mark.clone());
     let had = input.state.as_ref().map(|state| state.digest.as_str());
     let said = had.and_then(in_log);
     let Some(local) = &input.local else {
         // Gone from here: retired as taken back.
         return Ok(match said {
             Some((false, words)) => Compared::Write {
-                rows: vec![out_row(
-                    "memory.retire",
-                    MemoryRetire {
-                        at: input.now,
-                        why: "deleted".into(),
-                        by: None,
-                    },
-                )],
+                rows: vec![retire_row(&Retired {
+                    at: input.now,
+                    why: "deleted".into(),
+                    by: None,
+                })],
                 state: State {
                     digest: in_use(true, words),
                     mark,
@@ -1052,6 +1097,7 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
         .is_some_and(|(_, said)| said == words || older.is_some_and(|(_, older)| older == said));
     let mut words_at = None;
     let mut rows = Vec::new();
+    let mut was_retired = said.is_some_and(|(retired, _)| retired);
     if !known {
         let Some(given) = &input.rows else {
             return Ok(Compared::NeedRows);
@@ -1095,14 +1141,16 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
             return Ok(Compared::Nothing);
         }
         known = said.is_some_and(|(_, said)| said == words);
-        let there = log
-            .version()
+        let version = log.version();
+        let there = version
+            .as_ref()
             .map(|version| version.outgoing(log.said_speaker(), version.source.as_deref()));
         if there.as_ref() == Some(&out) {
             // Written already, by another end or before this one kept a state.
             known = true;
         }
-        let at = log.key_of(local, &input.here, input.now).at;
+        let key = log.key_of(local, &input.here, input.now);
+        let at = key.at;
         if !known && log.alive && !log.says(local) && log.may_be_forgotten(local, at) {
             // These may be the words that were forgotten: they are not
             // written again, only whether it is in use.
@@ -1132,34 +1180,33 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
                 },
             ));
             words_at = (local.words_at != Some(at)).then_some(at);
+            if payloads::check(&rows[0].kind, &rows[0].payload).is_err() {
+                return Ok(Compared::Skip {
+                    state: State {
+                        digest: format!("skipped:{words}"),
+                        mark,
+                    },
+                });
+            }
+            if version.is_some_and(|there| {
+                key < there.key && !same_words(&local.text, &local.kind, &there.text, &there.kind)
+            }) {
+                // Said, and still the log's are the later: every end keeps
+                // those, and this one is to look again too.
+                mark = None;
+            }
+            // Her log was told it is retired, but has no such row.
+            was_retired &= log.turned;
         }
     }
-    let was_retired = said.is_some_and(|(retired, _)| retired);
     match &local.retired {
-        // Retired since, or written again while retired.
-        Some(gone) if !was_retired || !rows.is_empty() => rows.push(out_row(
-            "memory.retire",
-            MemoryRetire {
-                at: gone.at,
-                why: gone.why.clone(),
-                by: gone.by.clone(),
-            },
-        )),
+        // One said retired already is not again when it is written: a write
+        // changes nothing of it, and another end may have put it back since.
+        Some(gone) if !was_retired => rows.push(retire_row(gone)),
         None if was_retired => {
             rows.push(out_row("memory.restore", MemoryRestore { at: input.now }));
         }
         _ => {}
-    }
-    if rows
-        .iter()
-        .any(|row| payloads::check(&row.kind, &row.payload).is_err())
-    {
-        return Ok(Compared::Skip {
-            state: State {
-                digest: format!("skipped:{words}"),
-                mark,
-            },
-        });
     }
     Ok(Compared::Write {
         rows,

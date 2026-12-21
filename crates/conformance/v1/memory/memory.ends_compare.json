@@ -398,13 +398,79 @@
             "id": "w1",
             "kind": "memory.write",
             "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000009,
+              "why": "faded"
+            },
+            "dseq": 1,
+            "hlc": "001797000000009-000000-site",
+            "id": "r1",
+            "kind": "memory.retire",
+            "origin": "site"
           }
         ],
         "state": {
           "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e"
         }
       },
-      "name": "written again while retired: both",
+      "name": "written again while retired: only that, whoever put it back since",
+      "output": {
+        "do": "write",
+        "rows": [
+          {
+            "kind": "memory.write",
+            "payload": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了两只猫",
+              "wordsAt": 1797000000005
+            }
+          }
+        ],
+        "state": {
+          "digest": "retired:7d1016cefc50bbde569d3553a261c403",
+          "mark": null
+        },
+        "wordsAt": null
+      }
+    },
+    {
+      "input": {
+        "createdAt": 1797000000000,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "retired": {
+            "at": 1797000000009,
+            "why": "faded"
+          },
+          "text": "养了两只猫",
+          "wordsAt": 1797000000005
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "told it is retired, but her log has no such row: written again, both",
       "output": {
         "do": "write",
         "rows": [
@@ -719,6 +785,230 @@
         ],
         "state": {
           "digest": "memory:02a6c0ca7c6be8687dbe83c74d03398c",
+          "mark": null
+        },
+        "wordsAt": null
+      }
+    },
+    {
+      "input": {
+        "createdAt": 1797000000000,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000420000,
+          "kind": "fact",
+          "text": "养了三只猫",
+          "wordsAt": 1797000420000
+        },
+        "now": 1797000430000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了两只猫",
+              "wordsAt": 1797000599000
+            },
+            "dseq": 2,
+            "hlc": "001797000600000-000000-dev_mac",
+            "id": "w2",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|0|"
+        }
+      },
+      "name": "words said that come before her log's: this end is to look again",
+      "output": {
+        "do": "write",
+        "rows": [
+          {
+            "kind": "memory.write",
+            "payload": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了三只猫",
+              "wordsAt": 1797000420000
+            }
+          }
+        ],
+        "state": {
+          "digest": "memory:71af320709d83ab3bfb5d95897c6daa2",
+          "mark": null
+        },
+        "wordsAt": null
+      }
+    },
+    {
+      "input": {
+        "createdAt": 1797000000000,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000003,
+          "kind": "fact",
+          "refs": [
+            "message:s2"
+          ],
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "refs": [
+                "message:s1"
+              ],
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "originals named here go out",
+      "output": {
+        "do": "write",
+        "rows": [
+          {
+            "kind": "memory.write",
+            "payload": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "refs": [
+                "message:s2"
+              ],
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            }
+          }
+        ],
+        "state": {
+          "digest": "memory:dc96ffd5dc8cd0c3c074b33ba6f4847f",
+          "mark": null
+        },
+        "wordsAt": null
+      }
+    },
+    {
+      "input": {
+        "createdAt": 1797000000000,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000003,
+          "happened": {
+            "from": "2026-11"
+          },
+          "kind": "fact",
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "happened": {
+                "from": "2026-10"
+              },
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "when it happened, changed here, goes out",
+      "output": {
+        "do": "write",
+        "rows": [
+          {
+            "kind": "memory.write",
+            "payload": {
+              "at": 1797000000000,
+              "happened": {
+                "from": "2026-11"
+              },
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            }
+          }
+        ],
+        "state": {
+          "digest": "memory:c492e13aef77e9cd17ae97ef13e44fb0",
+          "mark": null
+        },
+        "wordsAt": null
+      }
+    },
+    {
+      "input": {
+        "createdAt": 1797000000000,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "retired": {
+            "at": 1797000000009,
+            "by": "m2",
+            "why": "a_reason_longer_than_kept"
+          },
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "why it was retired is held short, and one that is no memory's name left out",
+      "output": {
+        "do": "write",
+        "rows": [
+          {
+            "kind": "memory.retire",
+            "payload": {
+              "at": 1797000000009,
+              "why": "a_reason_longer_"
+            }
+          }
+        ],
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e",
           "mark": null
         },
         "wordsAt": null

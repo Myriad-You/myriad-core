@@ -56,7 +56,18 @@ struct Edit {
     text: String,
     at: i64,
     node: String,
+    /// What it said here before.
+    over: Option<String>,
     /// It went into the log, so it is not lost with the end's own copy.
+    said: bool,
+}
+
+/// A memory retired or put back in use at an end.
+#[derive(Clone, Debug)]
+struct Turn {
+    retired: bool,
+    at: i64,
+    /// Its own row says it, or what it had taken in said the same already.
     said: bool,
 }
 
@@ -129,6 +140,8 @@ struct World {
     /// What an end last changed beside the words of a memory it keeps: the
     /// memory, the end, and which of the things.
     beside: BTreeMap<(String, usize, &'static str), Value>,
+    /// Whether an end last retired a memory it keeps or put it back.
+    turns: BTreeMap<(String, usize), Turn>,
     /// One change in so many does not keep when its words changed, as on an
     /// older end.
     legacy: Option<u64>,
@@ -168,6 +181,7 @@ impl World {
             reborn: false,
             remade: BTreeSet::new(),
             beside: BTreeMap::new(),
+            turns: BTreeMap::new(),
             legacy: None,
             withheld: BTreeSet::new(),
             old: None,
@@ -186,7 +200,19 @@ impl World {
         self.tick();
         self.texts += 1;
         let text = format!("第 {} 版", self.texts);
-        let stamp = self.ends[end].clock(self.now);
+        // One moment after the words it changes at least: whoever changed
+        // those, and by whatever clock, this comes after.
+        let before = self.ends[end]
+            .memories
+            .get(object)
+            .and_then(|memory| memory.words_at);
+        let over = self.ends[end]
+            .memories
+            .get(object)
+            .map(|memory| memory.text.clone());
+        let stamp = self.ends[end]
+            .clock(self.now)
+            .max(before.map_or(i64::MIN, |before| before + 1));
         let touched = self.now + self.ends[end].off;
         let node = self.ends[end].node;
         let speaker =
@@ -221,8 +247,43 @@ impl World {
             text,
             at: stamp,
             node: node.into(),
+            over,
             said: false,
         });
+    }
+
+    /// Retires `object` at `end`, or puts it back in use; nothing when it is
+    /// that already.
+    fn turn(&mut self, end: usize, object: &str, why: Option<&str>) {
+        let was = self.ends[end]
+            .memories
+            .get(object)
+            .map(|memory| memory.retired.is_some());
+        if was.is_none() || was == Some(why.is_some()) {
+            return;
+        }
+        self.touch(end, object, |memory, now, _| {
+            memory.retired = why.map(|why| Retired {
+                at: now,
+                why: why.into(),
+                by: None,
+            });
+        });
+        // Back to what her log was last told (in use, when nothing was) there
+        // is nothing to say.
+        let told = self.ends[end]
+            .states
+            .get(object)
+            .and_then(|state| in_log(&state.digest))
+            .is_some_and(|(retired, _)| retired);
+        self.turns.insert(
+            (object.into(), end),
+            Turn {
+                retired: why.is_some(),
+                at: self.now,
+                said: told == why.is_some(),
+            },
+        );
     }
 
     fn touch(&mut self, end: usize, object: &str, how: impl FnOnce(&mut Local, i64, usize)) {
@@ -268,6 +329,7 @@ impl World {
     fn beside_goes(&mut self, end: usize, object: &str) {
         self.beside
             .retain(|(one, at, _), _| one != object || *at != end);
+        self.turns.remove(&(object.to_string(), end));
     }
 
     /// Lets go of this end's copy; a change of its words never said goes
@@ -321,7 +383,18 @@ impl World {
             };
             let mut answer = compare(asked.clone()).unwrap();
             if answer == Compared::NeedRows {
-                asked.rows = Some(self.rows(end, &object));
+                let rows = self.rows(end, &object);
+                let turned = rows
+                    .iter()
+                    .any(|row| !row.forgotten && row.kind != "memory.write");
+                if turned
+                    && asked.state.is_none()
+                    && let Some(turn) = self.turns.get_mut(&(object.clone(), end))
+                {
+                    // It keeps no state of it, and a row says: as the log.
+                    turn.said = true;
+                }
+                asked.rows = Some(rows);
                 answer = compare(asked).unwrap();
             }
             match answer {
@@ -384,6 +457,8 @@ impl World {
                     edit.said = true;
                 }
             }
+        } else if let Some(turn) = self.turns.get_mut(&(object.to_string(), end)) {
+            turn.said |= turn.retired == (row.kind == "memory.retire");
         }
         self.log.push(Said {
             object: object.into(),
@@ -470,6 +545,14 @@ impl World {
                 })
                 .collect(),
         });
+        let turned = rows
+            .iter()
+            .filter(|row| !row.forgotten && row.kind != "memory.write")
+            .max_by(|a, b| a.hlc.cmp(&b.hlc))
+            .map(|row| row.kind == "memory.retire");
+        let told = state
+            .as_ref()
+            .is_some_and(|state| in_log(&state.digest).is_some());
         let mark = state.as_ref().and_then(|state| state.mark.clone());
         let nothing_new = local.is_some()
             && mark.is_some_and(|mark| mark.split('|').nth(1) == Some(looked.as_str()))
@@ -494,6 +577,12 @@ impl World {
             // Nothing has to be read: what the rules would say cannot change
             // what is kept, unless something was changed here since.
             return false;
+        }
+        if let (Some(turned), Some(turn)) = (turned, self.turns.get_mut(&(object.to_string(), end)))
+        {
+            // What it is there already is not said again; and one this end
+            // keeps no state of goes by the log, where a row says.
+            turn.said |= turn.retired == turned || !told;
         }
         let answer = take_in(asked).unwrap();
         self.trace.push(format!(
@@ -647,9 +736,10 @@ impl World {
             if let Some(state) = self.ends[host].states.get_mut(&entity.id) {
                 state.mark = None;
             }
+            let object = entity.id;
             let here = self.ends[host]
                 .memories
-                .entry(entity.id)
+                .entry(object.clone())
                 .or_insert_with(blank);
             here.text = body.content;
             here.kind = body.kind;
@@ -665,6 +755,11 @@ impl World {
             });
             here.words_at = body.words_at.map(|at| at / 1000);
             here.changed_at = entity.rev.wall_ms as i64;
+            let retired = here.retired.is_some();
+            // What the merge decided takes the place of what this end did.
+            self.turns.retain(|(one, end), turn| {
+                (one, *end) != (&object, host) || turn.retired == retired
+            });
         }
     }
 
@@ -731,6 +826,10 @@ impl World {
                 let memory = self.ends[end].memories.get_mut(object).unwrap();
                 memory.words_at = None;
                 memory.changed_at = touched;
+                if self.dice.one_in(2) {
+                    // Nor what it was last in step by.
+                    self.ends[end].states.remove(object);
+                }
             }
         }
         self.told = false;
@@ -756,15 +855,9 @@ impl World {
             }
             3 => {
                 let why = ["faded", "deleted", "superseded"][self.dice.below(3)];
-                self.touch(end, &object, |memory, now, _| {
-                    memory.retired.get_or_insert(Retired {
-                        at: now,
-                        why: why.into(),
-                        by: None,
-                    });
-                });
+                self.turn(end, &object, Some(why));
             }
-            4 => self.touch(end, &object, |memory, _, _| memory.retired = None),
+            4 => self.turn(end, &object, None),
             5 => self.beside(end, &object, "evidence"),
             6 => self.touch(end, &object, |memory, _, n| {
                 memory.when = myriad_merope::cues::merge(&memory.when, &[format!("说起 {n} 时")]);
@@ -856,9 +949,13 @@ impl World {
             let here = &mut self.ends[end];
             here.since
                 .retain(|index| reborn && forgetter.get(&log[*index].object) == Some(&end));
-            // Where a row was forgotten, what was changed beside the words
-            // since cannot be told from what came with it: it goes the next
-            // time it is read, which is now.
+            // No host does this: it clears no mark but for a whole merge, an
+            // import, or a copy written over from elsewhere. Where a row was
+            // forgotten, a thing changed beside the words since is not said
+            // (it may be what was forgotten), and stays at this end until
+            // the memory is read again for something new. Read again here, so
+            // that the rest can be held to being the same everywhere; what
+            // this hides is that one thing left on one end meanwhile.
             if self.partial.is_some() || reborn {
                 for (object, state) in &mut here.states {
                     if here.memories.contains_key(object) {
@@ -891,40 +988,34 @@ impl World {
                     now: here.clock(self.now),
                 })
                 .unwrap();
-                // Its own write that said no moment of its words, or a later
-                // one than its row's clock, is no other end's news.
-                let own = !self.told
-                    && matches!(
-                        &again,
-                        Taken::Keep {
-                            words_from: Side::Here,
-                            words_changed: false,
-                            ..
-                        }
-                    );
-                // Retired here and in the log, for another reason this end
-                // never said: still retired was all it said (a limit).
-                let why_only = match (&again, here.memories.get(object)) {
+                // What it would keep otherwise, when that is all it says.
+                let other = match (&again, here.memories.get(object)) {
                     (
                         Taken::Keep {
                             memory,
+                            new: false,
                             words_from: Side::Here,
                             words_changed: false,
+                            drop_derived: false,
+                            speaker: None,
                             ..
                         },
                         Some(local),
-                    ) => {
-                        local.retired.is_some()
-                            && memory.retired.is_some()
-                            && memory.text == local.text
-                            && memory.cues == local.cues
-                            && memory.when == local.when
-                            && memory.evidence == local.evidence
-                            && memory.refs == local.refs
-                            && memory.happened == local.happened
-                    }
-                    _ => false,
+                    ) => Some(others(memory, local)),
+                    _ => None,
                 };
+                // Its own write that said no moment of its words, or a later
+                // one than its row's clock, is no other end's news. And
+                // retired here and in the log, for another reason this end
+                // never said: still retired was all it said (a limit).
+                let known = other.is_some_and(|other| {
+                    !other.is_empty()
+                        && other.iter().all(|field| match *field {
+                            "words_at" => !self.told,
+                            "why" => true,
+                            _ => false,
+                        })
+                });
                 // Kept without when its words changed: given, to keep.
                 let filled = matches!(
                     &again,
@@ -933,7 +1024,7 @@ impl World {
                             && here.memories.get(object).is_some_and(|kept| kept.words_at.is_none())
                 );
                 assert!(
-                    again == Taken::Nothing || own || why_only || filled,
+                    again == Taken::Nothing || known || filled,
                     "{what} at {}: {again:?}",
                     here.node
                 );
@@ -994,6 +1085,22 @@ impl World {
                 };
                 assert_eq!(memory.retired.is_some(), last, "{what} at {}", end.node);
             }
+            // Every retire and every restore was said, or a later one was.
+            for ((one, end), turn) in &self.turns {
+                assert!(
+                    one != object
+                        || turn.said
+                        || self
+                            .log
+                            .iter()
+                            .enumerate()
+                            .filter(alive)
+                            .any(|(_, said)| said.row.kind != "memory.write"
+                                && said.row.hlc > format!("{:015}", turn.at)),
+                    "{what}: {turn:?} at {} was never said",
+                    self.ends[*end].node
+                );
+            }
             // What it says. An end whose own words the log would not carry
             // keeps them: no other has them.
             let same: Vec<(&str, &Local)> = self
@@ -1053,6 +1160,13 @@ impl World {
             }
             if let (true, Some((_, memory)), Some(newest)) = (self.told, same.first(), newest) {
                 assert_eq!(memory.text, newest.text, "{what}: not the last change");
+                let undone = self.edits.iter().find(|edit| {
+                    edit.object == *object
+                        && edit.said
+                        && !forgotten
+                        && edit.over.as_ref() == Some(&memory.text)
+                });
+                assert!(undone.is_none(), "{what}: put back over {undone:?}");
             }
             // Beside its words, what was said last; and every change an end
             // made of it was said, unless a write was forgotten.
@@ -1080,6 +1194,32 @@ impl World {
             }
         }
     }
+}
+
+/// What of `memory` is not as `local` has it.
+fn others(memory: &Kept, local: &Local) -> Vec<&'static str> {
+    [
+        (
+            "words",
+            memory.text == local.text && memory.kind == local.kind && memory.cues == local.cues,
+        ),
+        ("when", memory.when == local.when),
+        ("evidence", memory.evidence == local.evidence),
+        ("refs", memory.refs == local.refs),
+        ("happened", memory.happened == local.happened),
+        (
+            "retired",
+            memory.retired.is_some() == local.retired.is_some(),
+        ),
+        (
+            "why",
+            memory.retired.is_none() || local.retired.is_none() || memory.retired == local.retired,
+        ),
+        ("words_at", Some(memory.words_at) == local.words_at),
+    ]
+    .into_iter()
+    .filter_map(|(field, same)| (!same).then_some(field))
+    .collect()
 }
 
 fn blank() -> Local {
@@ -1153,11 +1293,35 @@ fn clocks_apart_change_nothing() {
         world.ends[0].off = 10 * MINUTE;
         world.ends[2].off = -10 * MINUTE;
     });
-    // One that cannot correct its own: the last change may be told wrong,
-    // and still every end comes to the same.
-    run("one clock loose", |world| {
+}
+
+/// One that cannot correct its own clock, ten minutes ahead: a change of its
+/// own may stand over one made elsewhere after it, and still every end comes
+/// to the same.
+#[test]
+fn a_clock_ahead_leaves_every_end_alike() {
+    run("one clock ahead", |world| {
         world.ends[0].off = 10 * MINUTE;
         world.ends[0].loose = true;
+        world.told = false;
+    });
+}
+
+/// The same, ten minutes behind: what it changes of words it has seen comes
+/// after them all the same, and of two changes made apart the later by those
+/// clocks stands.
+#[test]
+fn a_clock_behind_leaves_every_end_alike() {
+    run("one clock behind", |world| {
+        world.ends[0].off = -10 * MINUTE;
+        world.ends[0].loose = true;
+    });
+    // Kept by older ends: nothing says when the words it changes changed.
+    run("behind, and older ends", |world| {
+        world.ends[0].off = -10 * MINUTE;
+        world.ends[0].loose = true;
+        world.old = Some(4);
+        world.legacy = Some(4);
         world.told = false;
     });
 }
