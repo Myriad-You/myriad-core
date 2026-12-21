@@ -11,8 +11,9 @@
 //! from the reading; such evidence is read whole as words): each string in
 //! it is a text, its keys too, but for the ids of what it grew from (the
 //! top level's `grewFrom[].id`, `myriad_merope::views`; a want's and a
-//! question's `grewFrom` lists the ids alone), held to the rules ids are (no path, no key of a known shape; a digest reads as random, so
-//! the random-run rule is not theirs).
+//! question's `grewFrom` lists the ids alone): one written as the hosts
+//! write a memory's id passes though a digest reads as random (`row_id`),
+//! and anything else there is a text like the rest.
 //!
 //! A host checks the evidence with this before it writes the memory and
 //! writes it without evidence when it does not pass; on the wire, a row
@@ -24,7 +25,7 @@ use std::collections::HashSet;
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::Value;
 
-use crate::wire::{Why, keyed_text, local_path, secret};
+use crate::wire::{Why, keyed_text, secret};
 
 /// Whether `evidence` may go out with its memory.
 pub fn may_leave(evidence: &str) -> bool {
@@ -127,46 +128,45 @@ impl<'de> Visitor<'de> for OnceVisitor {
 /// One record a view grew from: its `id` is an id, the rest texts. One a
 /// want or a question grew from is its id alone.
 fn grew_from(item: &Value) -> Result<(), Why> {
-    let fields = match item {
-        Value::Object(fields) => fields,
-        Value::String(id) if row_id(id) && !keyed_text(id) => return Ok(()),
-        _ => return walk(item, false),
-    };
-    fields.iter().try_for_each(|(key, value)| {
-        text(key)?;
-        match value {
-            Value::String(id) if key == "id" => {
-                if local_path(id) {
-                    Err(Why::LocalRef)
-                } else if keyed_text(id) {
-                    Err(Why::Secret)
-                } else {
-                    Ok(())
-                }
+    match item {
+        Value::String(id) => id_or_text(id),
+        Value::Object(fields) => fields.iter().try_for_each(|(key, value)| {
+            text(key)?;
+            match value {
+                Value::String(id) if key == "id" => id_or_text(id),
+                _ => walk(value, false),
             }
-            _ => walk(value, false),
-        }
-    })
+        }),
+        _ => walk(item, false),
+    }
 }
 
-/// Whether `words` is the id of one of her rows as the hosts make them, and
-/// nothing else: a UUID, with its dashes or without, after a kind or two at
-/// most (`own_…`, `memory:mem_…`). Nothing of it is a path; whether it is a
-/// key of a known shape is `keyed_text`'s to say.
+/// A memory's id, or words like any other.
+fn id_or_text(words: &str) -> Result<(), Why> {
+    if row_id(words) { Ok(()) } else { text(words) }
+}
+
+/// The kinds the site names its memories with (`mem_…` a person's, `own_…`
+/// hers, `grp_…` a group's). A kind a host starts writing is added here.
+const KINDS: [&str; 3] = ["mem_", "own_", "grp_"];
+
+/// Whether `words` is the id of one of her memories as the hosts write them,
+/// and nothing else: one of [`KINDS`] then a UUID without its dashes, in
+/// lower case (the site), or a UUID with its dashes (the Mac). A bare run of
+/// 32 digits or one behind any other word is no id: keys look like that.
 fn row_id(words: &str) -> bool {
-    let at = words.rfind(['_', ':']).map_or(0, |at| at + 1);
-    let (kinds, id) = words.split_at(at);
-    let kinds: Vec<&str> = kinds.split_terminator(['_', ':']).collect();
-    let runs: Vec<&str> = id.split('-').collect();
-    let lengths: Vec<usize> = runs.iter().map(|run| run.len()).collect();
-    kinds.len() <= 2
-        && kinds.iter().all(|kind| {
-            (1..=8).contains(&kind.len()) && kind.bytes().all(|byte| byte.is_ascii_lowercase())
-        })
-        && matches!(lengths.as_slice(), [32] | [8, 4, 4, 4, 12])
+    let hex = |run: &str, len: usize| {
+        run.len() == len && run.bytes().all(|byte| byte.is_ascii_hexdigit())
+    };
+    if let Some(digest) = KINDS.iter().find_map(|kind| words.strip_prefix(kind)) {
+        return hex(digest, 32) && !digest.bytes().any(|byte| byte.is_ascii_uppercase());
+    }
+    let runs: Vec<&str> = words.split('-').collect();
+    runs.len() == 5
         && runs
             .iter()
-            .all(|run| run.bytes().all(|byte| byte.is_ascii_hexdigit()))
+            .zip([8, 4, 4, 4, 12])
+            .all(|(run, len)| hex(run, len))
 }
 
 fn text(words: &str) -> Result<(), Why> {
@@ -331,8 +331,8 @@ mod tests {
             "about": "person:12",
             "changed": "她更信他了",
             "grewFrom": [
-                {"id": "memory:3b1f9a2c0d4e5f60718293a4b5c6d7e8", "what": "他守了约"},
-                {"id": "0123456789abcdef0123456789abcdef", "what": "又一次"}
+                {"id": "mem_3b1f9a2c0d4e5f60718293a4b5c6d7e8", "what": "他守了约"},
+                {"id": "0C2573A2-514B-3B8E-C39D-DB60F133E266", "what": "又一次"}
             ],
             "was": "半信半疑"
         });
@@ -344,9 +344,10 @@ mod tests {
         let path = json!({"grewFrom": [{"id": "record:/Users/me/s.jsonl", "what": "x"}]});
         assert_eq!(check(&path.to_string()), Err(Why::LocalRef));
         // Only the evidence's own grewFrom holds ids: one deeper is words.
-        let deeper = json!({"output": {"grewFrom": [{"id": "0123456789abcdef0123456789abcdef"}]}});
+        let deeper =
+            json!({"output": {"grewFrom": [{"id": "own_0123456789abcdef0123456789abcdef"}]}});
         assert_eq!(check(&deeper.to_string()), Err(Why::Secret));
-        let listed = json!([{"grewFrom": [{"id": "0123456789abcdef0123456789abcdef"}]}]);
+        let listed = json!([{"grewFrom": [{"id": "own_0123456789abcdef0123456789abcdef"}]}]);
         assert_eq!(check(&listed.to_string()), Err(Why::Secret));
         assert!(may_leave("记得"));
         assert!(!may_leave("~/x"));
@@ -361,7 +362,8 @@ mod tests {
             "why": "他说起过",
             "grewFrom": [
                 "own_0c2573a2514b3b8ec39ddb60f133e266",
-                "memory:mem_3b1f9a2c0d4e5f60718293a4b5c6d7e8",
+                "mem_3b1f9a2c0d4e5f60718293a4b5c6d7e8",
+                "grp_3b1f9a2c0d4e5f60718293a4b5c6d7e8",
                 "0C2573A2-514B-3B8E-C39D-DB60F133E266",
                 "first_words"
             ]
@@ -378,9 +380,20 @@ mod tests {
             ),
             ("sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789", Why::Secret),
             ("/Users/me/notes/plan.md", Why::LocalRef),
+            // The shape of an id with no kind of hers, or another word
+            // before it, is a key's as well.
+            ("0c2573a2514b3b8ec39ddb60f133e266", Why::Secret),
+            ("token_0c2573a2514b3b8ec39ddb60f133e266", Why::Secret),
+            ("key:0c2573a2514b3b8ec39ddb60f133e266", Why::Secret),
+            ("memory:mem_0c2573a2514b3b8ec39ddb60f133e266", Why::Secret),
+            ("record:/Users/me/s.jsonl", Why::LocalRef),
+            ("看了/Users/me/s.jsonl", Why::LocalRef),
         ] {
-            let evidence = json!({"why": "x", "grewFrom": [words]});
-            assert_eq!(check(&evidence.to_string()), Err(why), "{words}");
+            // The same rule for an id a view names and one listed alone.
+            for grew_from in [json!([words]), json!([{"id": words, "what": "x"}])] {
+                let evidence = json!({"why": "x", "grewFrom": grew_from});
+                assert_eq!(check(&evidence.to_string()), Err(why), "{words}");
+            }
         }
         // A key shaped like an id is a key, written out or escaped.
         for key in [

@@ -343,7 +343,7 @@ fn a_memorys_evidence_goes_out_without_a_path_or_a_key() {
     assert!(may("他说周末想去海边。"));
     assert!(may("~好的"));
     assert!(may(
-        r#"{"about":"海边","grewFrom":[{"id":"0c2573a2514b3b8ec39ddb60f133e266","what":"去海边"}]}"#
+        r#"{"about":"海边","grewFrom":[{"id":"own_0c2573a2514b3b8ec39ddb60f133e266","what":"去海边"}]}"#
     ));
     assert!(!may(r#"{"output":"读了 /Users/me/plan.md 的第三段"}"#));
     assert!(!may(

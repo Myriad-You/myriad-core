@@ -166,7 +166,7 @@ fn a_memory_with_what_abi_8_added_goes_whole_to_8_and_waits_for_7() {
 
     let mut more = named_here(2);
     more["evidence"] = json!(
-        "{\"about\":\"骑车\",\"grewFrom\":[{\"id\":\"0c2573a2514b3b8ec39ddb60f133e266\",\"what\":\"河边\"}]}"
+        "{\"about\":\"骑车\",\"grewFrom\":[{\"id\":\"own_0c2573a2514b3b8ec39ddb60f133e266\",\"what\":\"河边\"}]}"
     );
     more["refs"] = json!(["message:m-7", "message:m-9"]);
     more["happened"] = json!({"from": "2026-10", "about": true});
@@ -246,7 +246,7 @@ fn what_the_host_checks_first_is_what_the_wire_checks() {
         r#"{"output":{"grewFrom":[{"id":"0123456789abcdef0123456789abcdef"}]}}"#,
         "他说周末想去海边。",
         "~好的",
-        r#"{"about":"海边","grewFrom":[{"id":"0c2573a2514b3b8ec39ddb60f133e266","what":"去海边"}]}"#,
+        r#"{"about":"海边","grewFrom":[{"id":"own_0c2573a2514b3b8ec39ddb60f133e266","what":"去海边"}]}"#,
         "看 https://example.com/a/b 那篇，和/或 12/15",
     ] {
         let mut eight = Side::new(Core::Pc);
