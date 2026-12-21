@@ -1,0 +1,315 @@
+{
+  "call": "settle.read_with",
+  "cases": [
+    {
+      "input": {
+        "read": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          },
+          {
+            "at": 1790000003000000,
+            "message": "2"
+          }
+        ]
+      },
+      "name": "the first pass of a talk",
+      "output": {
+        "read": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          },
+          {
+            "at": 1790000003000000,
+            "message": "2"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "had": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          }
+        ],
+        "read": []
+      },
+      "name": "nothing read",
+      "output": {
+        "read": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "had": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          },
+          {
+            "at": 1790000100000000,
+            "message": "2"
+          }
+        ],
+        "read": [
+          {
+            "at": 1790000100000000,
+            "message": "2"
+          },
+          {
+            "at": 1790000110000000,
+            "message": "3"
+          }
+        ]
+      },
+      "name": "one read already is kept once",
+      "output": {
+        "read": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          },
+          {
+            "at": 1790000100000000,
+            "message": "2"
+          },
+          {
+            "at": 1790000110000000,
+            "message": "3"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "had": [],
+        "read": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          },
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          }
+        ]
+      },
+      "name": "one twice in a pass is kept once",
+      "output": {
+        "read": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "had": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          },
+          {
+            "at": 1790000100000000,
+            "message": "2"
+          }
+        ],
+        "read": [
+          {
+            "at": 1790000121000000,
+            "message": "3"
+          }
+        ]
+      },
+      "name": "only those lately before the last are kept",
+      "output": {
+        "read": [
+          {
+            "at": 1790000100000000,
+            "message": "2"
+          },
+          {
+            "at": 1790000121000000,
+            "message": "3"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "had": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          },
+          {
+            "at": 1790000100000000,
+            "message": "2"
+          }
+        ],
+        "read": [
+          {
+            "at": 1790000120000000,
+            "message": "3"
+          }
+        ]
+      },
+      "name": "just within it is kept",
+      "output": {
+        "read": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          },
+          {
+            "at": 1790000100000000,
+            "message": "2"
+          },
+          {
+            "at": 1790000120000000,
+            "message": "3"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "had": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          },
+          {
+            "at": 1790000100000000,
+            "message": "2"
+          }
+        ],
+        "read": [
+          {
+            "at": 1790000050000000,
+            "message": "3"
+          }
+        ]
+      },
+      "name": "one written late goes where it was said",
+      "output": {
+        "read": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          },
+          {
+            "at": 1790000050000000,
+            "message": "3"
+          },
+          {
+            "at": 1790000100000000,
+            "message": "2"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "had": [
+          {
+            "at": 1790000500000000,
+            "message": "9"
+          }
+        ],
+        "read": [
+          {
+            "at": 1790000010000000,
+            "message": "3"
+          }
+        ]
+      },
+      "name": "one said long before the last is not kept at all",
+      "output": {
+        "read": [
+          {
+            "at": 1790000500000000,
+            "message": "9"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "had": [
+          {
+            "at": 1790000005000000,
+            "message": "b"
+          }
+        ],
+        "read": [
+          {
+            "at": 1790000005000000,
+            "message": "a"
+          },
+          {
+            "at": 1790000005000000,
+            "message": "c"
+          }
+        ]
+      },
+      "name": "two said at one moment stay as given",
+      "output": {
+        "read": [
+          {
+            "at": 1790000005000000,
+            "message": "b"
+          },
+          {
+            "at": 1790000005000000,
+            "message": "a"
+          },
+          {
+            "at": 1790000005000000,
+            "message": "c"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "had": [
+          {
+            "at": 1790000000000000,
+            "message": "1"
+          }
+        ]
+      },
+      "name": "refused: no lines read now",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "read": [
+          {
+            "at": 1790000000000000,
+            "message": 7
+          }
+        ]
+      },
+      "name": "refused: a message that is a number",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

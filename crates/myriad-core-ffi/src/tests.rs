@@ -37,6 +37,7 @@ mod record;
 mod remembering;
 mod screen;
 mod self_state;
+mod settle;
 mod speech;
 mod sync;
 mod visual;
@@ -158,6 +159,7 @@ fn every_call_is_tested_and_version_lists_them() {
     .chain(remembering::TESTED.iter().copied())
     .chain(screen::TESTED.iter().copied())
     .chain(self_state::TESTED.iter().copied())
+    .chain(settle::TESTED.iter().copied())
     .chain(speech::TESTED.iter().copied())
     .chain(sync::TESTED.iter().copied())
     .chain(visual::TESTED.iter().copied())

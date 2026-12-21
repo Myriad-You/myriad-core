@@ -47,6 +47,7 @@ mod reminder;
 mod screen;
 mod self_state;
 mod serial;
+mod settle;
 mod soup;
 mod speaking;
 mod speech;
@@ -427,6 +428,11 @@ const CALLS: &[(&str, Call)] = &[
     ("serial.parts", serial::parts),
     ("serial.texts", serial::texts),
     ("serial.view", serial::view),
+    ("settle.by_part", settle::by_part),
+    ("settle.looks_from", settle::looks_from),
+    ("settle.pass", settle::pass),
+    ("settle.read_with", settle::read_with),
+    ("settle.up_to", settle::up_to),
     (
         "sharing.come_back_reason",
         prompts::sharing_come_back_reason,

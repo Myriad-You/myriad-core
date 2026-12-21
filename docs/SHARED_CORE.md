@@ -1188,6 +1188,25 @@ func step(_ event: JSON) throws {
 - 一批读不出（或被拒答）时，逐条各问一次；还是读不出的那条算没判，不写、以后重试，别的照判出的来。
 - 空条目（去掉空白什么都不剩的）先滤掉再分批，`drop` 的下标对的是滤过的。
 
+### 一段私聊怎么切（`settle.*`）
+
+私聊不逐句记短期，聊完一段从原话整理（`myriad_merope::settle_raw`）。这一段从哪读起、到哪为止、一轮给她看哪些行、停在长消息中间时下一轮从哪接，规则在 `settle_raw::stretch`，只写一份：站点直接用 crate（`merope/chat_remember/settle_raw.rs`），经 FFI 的端用下面五个调用。它们不问模型、不读库、不读钟；读行、记住读到哪由端自己做。
+
+- 时刻是 Unix 微秒；消息 `message` 是端自己的 id，一律是字符串，核心只比相等。
+- `gone` 是已经整理过的行（或不该由这一端记的），只当上文。`passed` 是这句里转来的别人的话在哪几段：`[{start, end}]`，UTF-8 字节位置，和 `segment.line` 的 `passed` 同一种记法。
+- 端按这个次序做：`settle.looks_from` → 读行（`at` 之前最近 `before` 行，都算 `gone`；从 `at` 起最多 `atMost` 行，已读过的标 `gone`）→ `settle.up_to` 截断 → `settle.by_part` 切块 → `settle.pass` 定这一轮 → 整理的结果落库时，用 `settle.read_with` 把这一轮读过的行并进去，和 `rest`、`partway` 一起存。`partway` 那条消息还没读完，不算读过。
+- 截完以后一行没整理过的对方的话都没有，就没有这一轮。`more` 没有值，就是这一段完了；有值，就从那里接着读，这时也要用 `settle.read_with` 把 `end` 之前读过的行并进去、清掉 `partway`，和新的起点一起存。漏了这一步，下一次会往前 120 秒又读到同一批行，原地打转。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `settle.looks_from` | `{read?: [{at, message}], from}` → `{at, before, atMost}`：`stretch::looks_from`。`read` 是最近整理过的行，`from` 是没整理过的从哪开始。从最近整理过的最后一行往前 120 秒找起（晚写进来的行不漏），不晚于 `from`；没有整理过的就从 `from` 往前 120 秒。`before` 是 `BEFORE_SHOWN`；`atMost` 是 `stretch::reads`：80 加上 `read` 的条数，读过的不占没读过的名额 |
+| `settle.up_to` | `{lines: [{at, theirs, gone?, enough}], last, full?}` → `{end, more?}`：`stretch::up_to`。这一段到 `last` 那句和她接着说的为止，`end` 起的行是下一段的。`enough` 是这一行有没有够整理的话，由端用和排队时同一条判断算好（「对」不起一段）。`full` 是从 `at` 起读满了 `atMost` 行；读满了、这一段又没在其中结束时，`more` 是没读到的从哪开始（最后一行之后一微秒） |
+| `settle.by_part` | `{lines: [{message, theirs, text, at, gone?, passed?}], partway?: {message, parts}}` → `{parts: [{line, text, gone, passed?}]}`：`stretch::by_part`。长行按 `settle_raw::line_parts` 每 1200 字切成几块（尽量断在句子、词的末尾），一行都不少；`line` 是它原来是第几行，`passed` 换算成块里的位置。`partway` 是上一轮停在哪条消息、它的头几块已经整理过：那几块标 `gone` |
+| `settle.pass` | `{lines: [同上], more?}` → `{from, to, rest?, partway?: {message, parts}}`：`stretch::this_pass`、`left_after`。`lines` 是 `settle.by_part` 切好的块（各带原来那行的 `message`、`theirs`、`at`）。这一轮给她看 `from` 到 `to`（不含）：第一块没整理过的往前最多两块，到 `settle_raw::pass_end` 为止（对方 12 句，或双方合计 12000 字；整句都是转来的不算对方的话）。`rest` 是下一轮从哪开始（后面还有块就是那块的时刻，没有就是 `more`），没有就是这一段完了。`partway` 是停在哪条消息中间、它从头数有几块整理过了 |
+| `settle.read_with` | `{had?: [{at, message}], read: [{at, message}]}` → `{read: [{at, message}]}`：`stretch::read_with`。原来记着的加上这一轮读过的：同一条只留一次，只留最后一行往前 120 秒以内的，按说的先后排（同一时刻的按给的次序） |
+
+块的切法（1200 字、断在哪）是存着的 `partway` 的一部分：改它，正整理到一半的那条消息就接错地方，要当成不兼容的改动。
+
 ### 每晚长出看法（`views.schema`、`views.limits`、`views.material`、`views.plan`）
 
 她每晚回看自己的时间、长出看法：读多少、值不值得问、给模型的输入、回答怎么变成要写的行，只在 `myriad_merope::views` 写一份（站点 `merope/views.rs` 的 go_over 原样搬来，2026-12-14）。调用在 `calls/views.rs`；提示是上表的 `views.system`。端读行、写行，不留规则的副本。
@@ -1268,6 +1287,7 @@ func step(_ event: JSON) throws {
 - `v2/nodes/` 由 `myriad-nodes` 的测试经 crate 跑，`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-nodes` 重写它的 `output`。
 - `v1/memory/`：一回合想起什么的五个调用，每个一份，文件按整个调用名起（`memory.rank_marked`、`memory.as_read`、`memory.standing_out`、`memory.meaning_for`、`remembering.share`）。输入手写（编的记忆，没有真实的），输出由核心写下，`myriad-core-ffi` 的 `src/tests/memory_cases.rs` 经 C 入口跑；每个调用至少一个被拒的用例。`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi memory_cases` 重写 `output`，只随一次写明理由的改动用。**这一组不按规范字节比**：选了哪几条、先后、每段文字、名字和整数都要一样，不是整数的数（`nextPriming`、`standing` 的值）只要求相差不超过它大小的 1e-12（小于 1 的按 1 算）。原因有两处，都在规则里：`memory.rank_marked` 经过平台自己的 `exp`、`ln`、`powf`（`memory::strength`、`association`），不同平台的数学库最后一位可能不一样；`memory.standing_out` 按 `HashMap` 的遍历顺序求和，同一台机器两次调用最后一位也可能不一样。别的端照同样的宽容比。
 - `v1/recall/`：一条记忆行写成一行字和这一轮带什么，每个调用一份，文件按整个调用名起（`memory.as_known`、`recall.budget`、`recall.compose`）。`memory.as_known` 覆盖每种来源（含 `said`、`chat_note`）、`letGo`、`who`、跨年、按时区换日和换年、空内容、只有空白、以 `{`/`[` 开头、带 `password=`、`bearer`、带查询串的网址、超过 240 字；`recall.compose` 覆盖私聊和群、一条线索和几条线索合并后、列全一类（含时间段、只要还开着的、群里）、关于你、每次都带的「他现在的生活」、已结束的、对方原话点到别名、联想到的不再说、预算截断、挑选不收的 id 时照旧给排到的。输入手写（编的记忆，没有真实的），输出由核心写下，`myriad-core-ffi` 的 `src/tests/recall_cases.rs` 经 C 入口跑，按 JSON 值逐个比（没有非整数）；每个调用至少一个被拒的用例。`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi recall_cases` 重写 `output`，只随一次写明理由的改动用。
+- `v1/settle/`：一段私聊怎么切，每个 `settle.*` 调用一份，文件按调用名去掉 `settle.` 起（`by_part`、`looks_from`、`pass`、`read_with`、`up_to`）。覆盖晚写进来的行、太短不起一段的、一次读满 80 行、转来的话跨块和整句都是转来的、12 句和 12000 字两种分轮、一轮停在长消息中间和下一轮接着读。输入手写（编的聊天，没有真实的），输出由核心写下，`myriad-core-ffi` 的 `src/tests/settle.rs` 经 C 入口跑，按 JSON 值逐个比（没有非整数）；每个调用至少一个被拒的用例。`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi settle` 重写 `output`，只随一次写明理由的改动用。
 - `log/`、`lease/` 由 `myriad-persona-log` 的测试经 crate 跑，`grants/`、`audience/` 由 `myriad-agent-rules` 的 `tests/conformance.rs` 经 crate 跑；`myriad-core-ffi` 的测试都经 C 入口再跑一遍。别的平台照样把每个用例交给 `myriad_core_call`。
 - `v1/figure/package.json` 不是调用的输入输出，是形象包（播放文档）的接受和拒收用例：两个版本（7、8）的一个包，每个用例按 JSON 指针改几处（版本 9 的用例拿版本 8 的包改 `version`；版本 9 的件不在这里查），再说该不该收。服务端的 `myriad-merope`（`anime25d_contract.rs` 的测试）和渲染层 myriad-figure-player（`contracts/` 里逐字节的副本，`isAnime25DPlayback` 的测试）都跑它，只放两边都查的规则：版本、种类、署名、姿势修正的轴。改它等于改两边，先在这里改，再把副本拷过去。
 - 只随本仓库一次写明理由的改动改：`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-persona-log` 重写 `v2/log/`、`v2/lease/` 的 `output`；`grants/`、`audience/` 的 `output` 照后端的规则手写（`own` 和批准超出声明照原生，主人 2026-10-27 定），没有重写的开关。不兼容的改动另开 `v2/`，`v1/` 留到没有平台再钉它。
