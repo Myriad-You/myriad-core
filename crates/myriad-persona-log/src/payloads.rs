@@ -299,6 +299,12 @@ pub struct MemoryWrite {
     /// memory and a node's entry say it (ABI 8).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub happened: Option<Happened>,
+    /// When its words (`text` and `kind`) last changed, in milliseconds: not
+    /// when this row was written, which may be only to say more of the same
+    /// words. Whose words stand goes by it (`myriad_memory::ends`). A row
+    /// without it is taken as of its own clock (ABI 8).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub words_at: Option<i64>,
 }
 
 /// Who a memory came from ([`MemoryWrite::speaker`]).
@@ -784,6 +790,11 @@ pub fn check(kind: &str, payload: &Value) -> Result<bool, LogError> {
                     "a memory.write payload says when it happened in no form it takes",
                 ));
             }
+            if memory.words_at.is_some_and(|at| at < 0) {
+                return Err(LogError::new(
+                    "a memory.write payload says its words changed before 1970",
+                ));
+            }
         }
         "memory.retire" => {
             let retire: MemoryRetire = read(kind, payload)?;
@@ -1011,6 +1022,7 @@ mod tests {
         more["evidence"] = json!("{\"about\":\"雨天\"}");
         more["refs"] = json!(["message:m_1", "message:m_2"]);
         more["happened"] = json!({"from": "2026-10-18"});
+        more["wordsAt"] = json!(1_760_000_000_000_i64);
         assert_eq!(check("memory.write", &more), Ok(true));
         let read: MemoryWrite = serde_json::from_value(more.clone()).unwrap();
         assert_eq!(read.refs, ["message:m_1", "message:m_2"]);
@@ -1025,6 +1037,8 @@ mod tests {
             ("refs", json!(["m_1"])),
             ("happened", json!({"from": "上个月"})),
             ("happened", json!({"from": "2026-10", "to": "2026-10"})),
+            ("wordsAt", json!(-1)),
+            ("wordsAt", json!("2026-10")),
         ] {
             let mut body = plain.clone();
             body[field] = bad.clone();

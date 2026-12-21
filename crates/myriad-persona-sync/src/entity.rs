@@ -25,8 +25,8 @@ use crate::{
 pub const FORMAT: &str = "myriad.her";
 /// Bumped only for a change an older side cannot read; a new optional
 /// field does not bump it. 3 added `speech_said`; `undertone` came later
-/// without a bump. 4 added a memory's `when`, `happened` and `refs` and the
-/// kind `on_mind`: everything is written in 4, and a side that reads only
+/// without a bump. 4 added a memory's `when`, `happened`, `refs` and
+/// `wordsAt` and the kind `on_mind`: everything is written in 4, and a side that reads only
 /// up to 3 refuses it by this number (a Mac of 3 stops syncing when a
 /// site's hello says more).
 pub const FORMAT_VERSION: u32 = 4;
@@ -429,7 +429,7 @@ pub fn canonicalize_envelope(mut envelope: Envelope) -> Result<Envelope, SyncErr
         }
         if envelope.format_version < 4 && holds_later_fields(entity) {
             return Err(SyncError::new(format!(
-                "format version {} has no when, happened or refs in a memory",
+                "format version {} has no when, happened, refs or wordsAt in a memory",
                 envelope.format_version
             )));
         }
@@ -463,10 +463,10 @@ pub fn canonicalize_envelope(mut envelope: Envelope) -> Result<Envelope, SyncErr
 }
 
 /// Whether an entity in its one form holds a field a later version added
-/// to its kind (a memory's `when`, `happened` or `refs`, format 4).
+/// to its kind (a memory's `when`, `happened`, `refs` or `wordsAt`, format 4).
 fn holds_later_fields(entity: &EntityVersion) -> bool {
     entity.kind == Kind::Memory
-        && ["when", "happened", "refs"]
+        && ["when", "happened", "refs", "wordsAt"]
             .iter()
             .any(|field| entity.body.get(field).is_some_and(|value| !value.is_null()))
 }
@@ -679,6 +679,12 @@ pub struct MemoryBody {
     /// each once in its one form; absent when none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refs: Vec<String>,
+    /// When its words (`content` and `kind`) last changed (format version
+    /// 4), as every time here in microseconds: not when it was last touched.
+    /// Whose words stand in a merge goes by it. Absent when never kept, and
+    /// the entity's revision stands for it then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub words_at: Option<i64>,
 }
 
 impl CheckBody for MemoryBody {
@@ -703,6 +709,9 @@ impl CheckBody for MemoryBody {
         }
         if !self.importance.is_finite() {
             return Err(SyncError::new("importance is a number"));
+        }
+        if self.words_at.is_some_and(|at| at < 0) {
+            return Err(SyncError::new("a memory's words changed after 1970"));
         }
         let members = &self.audience.members;
         let ok = match self.audience.venue {

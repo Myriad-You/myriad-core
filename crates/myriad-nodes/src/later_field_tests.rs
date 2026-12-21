@@ -17,8 +17,8 @@
 //! So a field added to a shaped payload reaches no core that does not name
 //! it, and the memory it is on reaches it empty: such a row needs the ABI
 //! that names the field (`needs_abi`), as a line's `passed` does. A
-//! memory's `evidence`, `refs` and `happened` are such fields (ABI 8): the
-//! last test here holds them to it.
+//! memory's `evidence`, `refs`, `happened` and `wordsAt` are such fields
+//! (ABI 8): the tests at the end hold them to it.
 
 use myriad_persona_log::{
     FoldInput,
@@ -281,4 +281,41 @@ fn what_the_host_checks_first_is_what_the_wire_checks() {
             );
         }
     }
+}
+
+/// A memory that says when its words changed is a body this core names: it
+/// goes and is taken whole.
+#[test]
+fn a_core_takes_its_own_words_at() {
+    let mut body = named_here(1);
+    body["wordsAt"] = json!(T);
+    assert!(crate::wire::carry(&memory("w1", 1), &body).is_ok());
+    let mut site = Side::new(Core::Server);
+    site.write(memory("w1", 1), Some(body.clone()));
+    let mut mac = Side::new(Core::Pc);
+    mac.abi = 8;
+    let sent = site.send_to(&mac, MINE);
+    assert!(!sent.too_old);
+    assert!(sent.batches.iter().all(|batch| batch.withheld.is_empty()));
+    let taken = mac.take(sent.batches[0].clone());
+    assert!(taken.withheld.is_empty());
+    assert_eq!(taken.bodies["w1"], body);
+}
+
+/// `wordsAt` alone asks for ABI 8: a side of 7 would keep the body back, so
+/// the batch waits for it.
+#[test]
+fn words_at_asks_for_abi_8() {
+    let mut body = named_here(1);
+    body["wordsAt"] = json!(T);
+    let mut site = Side::new(Core::Server);
+    site.write(memory("w1", 1), Some(body));
+    let mut seven = Side::new(Core::Pc);
+    seven.abi = 7;
+    let waits = site.send_to(&seven, MINE);
+    assert!(waits.too_old);
+    assert!(waits.batches.is_empty());
+    let mut eight = Side::new(Core::Pc);
+    eight.abi = 8;
+    assert!(!site.send_to(&eight, MINE).too_old);
 }

@@ -114,11 +114,12 @@ fn what_4_added_is_refused_in_an_earlier_version() {
     edit_memory(&mut cues, |body| body["when"] = json!(["下雨时"]));
     let error = entity::canonicalize_envelope(cues).unwrap_err().to_string();
     assert!(error.contains("format version 3 has no when"), "{error}");
-    for field in ["happened", "refs"] {
+    for field in ["happened", "refs", "wordsAt"] {
         let mut more = v3();
         edit_memory(&mut more, |body| {
             body[field] = match field {
                 "happened" => json!({"from": "2026"}),
+                "wordsAt" => json!(1_760_000_000_000_000_i64),
                 _ => json!(["message:m-1"]),
             }
         });

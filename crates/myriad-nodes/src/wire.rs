@@ -323,7 +323,7 @@ pub struct Sent {
 }
 
 /// The core ABI a row needs on the side that takes it: 8 for a
-/// `memory.write` with `evidence`, `refs` or `happened` (by its body), any
+/// `memory.write` with `evidence`, `refs`, `happened` or `wordsAt` (by its body), any
 /// row of what is on her mind (`state:on_mind:*`, by its object: a core
 /// below 8 refuses the kind with the whole batch, stub or not) and a
 /// `state.write` in format 4 (a core below 8 reads records up to 3 and
@@ -350,14 +350,14 @@ fn needs_abi(row: &Row, body: Option<&Value>) -> u32 {
     // `passed` field in a line (it would withhold the line's body).
     let passes_on =
         row.kind == "segment.line" && body.is_some_and(|body| body.get("passed").is_some());
-    // A memory that says what it rests on, why it is kept or when it
-    // happened: a core below 8 takes none of those fields (it would
+    // A memory that says what it rests on, why it is kept, when it happened
+    // or when its words changed: a core below 8 takes none of those fields (it would
     // withhold the body). Her mind's rows: a core below 8 knows no such
     // entity kind, and refuses the row. A record in format 4: a core below
     // 8 reads only 3 and keeps it back for good.
     let memory_says_more = row.kind == "memory.write"
         && body.is_some_and(|body| {
-            ["evidence", "refs", "happened"]
+            ["evidence", "refs", "happened", "wordsAt"]
                 .iter()
                 .any(|field| body.get(field).is_some())
         });
@@ -623,7 +623,7 @@ const PAYLOAD_FIELDS: [(&str, &[&str]); 21] = [
         "memory.write",
         &[
             "at", "text", "kind", "replaces", "cues", "speaker", "source", "when", "evidence",
-            "refs", "happened",
+            "refs", "happened", "wordsAt",
         ],
     ),
     ("memory.retire", &["at", "why", "by"]),
@@ -1412,6 +1412,7 @@ mod tests {
                         to: None,
                         about: false,
                     }),
+                    words_at: Some(1),
                 }),
             ),
             (

@@ -14,12 +14,19 @@
 //! - **Evidence** (`evidence`): opaque, at most [`MAX_EVIDENCE_CHARS`] in her
 //!   log.
 //!
+//! - **When its words changed** (`wordsAt`): when its text or kind last did,
+//!   not when it was last touched. Whose words stand when two ends have
+//!   other ones goes by it ([`WordsKey`]), in her log
+//!   (`myriad_memory::ends`) and in a merge ([`crate::merge`]).
+//!
 //! These bounds and checks live here, below her log and the memory and node
 //! rules, so every one of them reads the same values (`myriad_memory::record`,
 //! `myriad_nodes::limits`, `myriad_persona_log::payloads` take them from
 //! here).
 
 pub use myriad_merope::happened::Happened;
+
+use serde_json::json;
 
 use crate::token::{is_token, object_type};
 
@@ -67,9 +74,113 @@ pub fn evidence_holds(evidence: &str) -> bool {
     !evidence.trim().is_empty() && evidence.chars().count() <= MAX_EVIDENCE_CHARS
 }
 
+/// How many characters of a kind are kept: two that say the same this far
+/// are the same kind.
+pub const KIND_CHARS: usize = 16;
+
+/// What a memory says, as two ends compare it and as it goes out: without
+/// the blanks around it.
+pub fn norm_text(text: &str) -> String {
+    text.trim().to_string()
+}
+
+/// A memory's kind, as two ends compare it and as it goes out: its first
+/// [`KIND_CHARS`] characters.
+pub fn norm_kind(kind: &str) -> String {
+    kind.chars().take(KIND_CHARS).collect()
+}
+
+/// Whether two versions of a memory say the same.
+pub fn same_words(a_text: &str, a_kind: &str, b_text: &str, b_kind: &str) -> bool {
+    a_text.trim() == b_text.trim()
+        && a_kind
+            .chars()
+            .take(KIND_CHARS)
+            .eq(b_kind.chars().take(KIND_CHARS))
+}
+
+/// Which of several versions of a memory's words stands: the greatest. When
+/// they changed (milliseconds, held to the clock they are read by), then the
+/// side that wrote them, then their place in the log.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct WordsKey {
+    pub at: i64,
+    pub node: String,
+    pub order: u64,
+}
+
+/// A memory as it goes out, or as her log has it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Outgoing {
+    pub kind: String,
+    pub text: String,
+    pub cues: Vec<String>,
+    pub speaker: Option<String>,
+    pub source: Option<String>,
+    pub when: Vec<String>,
+    pub evidence: Option<String>,
+    pub refs: Vec<String>,
+    pub happened: Option<Happened>,
+}
+
+/// What an end was last in step with her log by. Who it came from, where it
+/// was learned, when it comes to mind and what came with ABI 8 count only
+/// once it has them, so a memory without keeps the digest it had before
+/// there were any. When its words changed is not part of it: the same words
+/// are the same.
+pub fn out_digest(out: &Outgoing) -> String {
+    let mut words = json!({
+        "kind": out.kind,
+        "text": out.text,
+        "cues": out.cues,
+    });
+    if let Some(speaker) = &out.speaker {
+        words["speaker"] = json!(speaker);
+    }
+    if let Some(source) = &out.source {
+        words["source"] = json!(source);
+    }
+    if !out.when.is_empty() {
+        words["when"] = json!(out.when);
+    }
+    if let Some(evidence) = &out.evidence {
+        words["evidence"] = json!(evidence);
+    }
+    if !out.refs.is_empty() {
+        words["refs"] = json!(out.refs);
+    }
+    if let Some(happened) = &out.happened {
+        words["happened"] = json!(happened);
+    }
+    crate::digest(&words)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_same_words_are_the_same_whatever_is_around_them() {
+        assert!(same_words(" 养了一只猫\n", "fact", "养了一只猫", "fact"));
+        assert!(!same_words("养了一只猫", "fact", "养了两只猫", "fact"));
+        assert!(!same_words("养了一只猫", "fact", "养了一只猫", "lesson"));
+        let long = "a_kind_with_a_very_long_name";
+        assert_eq!(norm_kind(long).chars().count(), KIND_CHARS);
+        assert!(same_words("x", long, "x", &norm_kind(long)));
+        assert_eq!(norm_text(" 养了 一只猫 "), "养了 一只猫");
+    }
+
+    #[test]
+    fn words_go_by_when_then_the_side_then_the_place() {
+        let key = |at: i64, node: &str, order: u64| WordsKey {
+            at,
+            node: node.into(),
+            order,
+        };
+        assert!(key(2, "a", 0) > key(1, "z", 9));
+        assert!(key(1, "site", 0) > key(1, "dev_a", 9));
+        assert!(key(1, "site", 2) > key(1, "site", 1));
+    }
 
     fn owned(items: &[&str]) -> Vec<String> {
         items.iter().map(|one| one.to_string()).collect()
