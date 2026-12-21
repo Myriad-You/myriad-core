@@ -13,13 +13,16 @@
 //! unprompted lines and her proposals come together (an exact twin under
 //! another id is kept too). One entity on both sides under the same id is
 //! the same thing when both came from one birth (`sameLineage`), and the
-//! later revision wins; otherwise an outfit under an id the host has is kept
-//! under a new one. Her affect starts from one anchor (the subject's, or
+//! later revision wins (a memory goes by when its words changed instead, and
+//! only its words do: `merge/memory.rs`); otherwise an outfit under an id
+//! the host has is kept under a new one. Her affect starts from one anchor (the subject's, or
 //! the later one when the names are the same) and replays every change of
 //! both sides; a change older than that anchor is applied right after it
 //! and marked `late` (H3-9), in its own order.
 //!
 //! Pure: the merge's own revision comes in; nothing reads a clock.
+
+mod memory;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -130,7 +133,9 @@ pub struct Dropped {
     pub id: String,
     pub side: Side,
     /// `anchor` (the other anchor: replay starts from one), `day` (the host
-    /// has that day), `twin` (the same line already there).
+    /// has that day), `twin` (the same line already there), `ahead` (a
+    /// memory's words said to be from the future; the host's stand), `faded`
+    /// (a memory the host itself wrote and has let go since).
     pub why: String,
 }
 
@@ -504,8 +509,8 @@ pub fn plan(input: MergeInput) -> Result<MergePlan, SyncError> {
     }
 
     // What both sides lived, together.
+    memory::merge(&host, &other, &rev, &mut out, &mut dropped)?;
     for kind in [
-        Kind::Memory,
         Kind::Diary,
         Kind::Sticker,
         Kind::SerialFollowing,
