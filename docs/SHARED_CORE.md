@@ -749,6 +749,7 @@ func step(_ event: JSON) throws {
 | `nodes.carried_id` | `{kind: intent \| open \| standing, node, item}` → `{id}`：并入时这个节点（`node` 是节点 id，不带 `node:`）上的一条意图、没收尾的事、「现在」在对方那里的 id（`m` 加 24 位十六进制），和整理写的是同一份；再并一次，拿这个 id 和它那时所在的节点再算 |
 | `nodes.fact_rows` | `{audience, sync?, start?: {key?, name, aliases?}, key?, facts?: [{memory, text, saidBy, refs?, revision?, audience?, happened?, state?, open?}]}` → `{node, key, rows: [{id, kind, body}]}`（见下面「记下的事挂在哪」） |
 | `nodes.fold` | `{rows, bodies?, ledger}` → `{nodes, relations?, stubbed?, skipped?, reached?}`；节点多 `retracted?`（写过撤回的各端）；`reached` 是这一端的忘掉经过并入、拆出够到的节点，只给调用方自己清理（删 `stubbed` 列的 body），不写成行；家还留着行的节点不列 |
+| `nodes.hang` | `{row: {id, source, speaker, content, evidence?}, audience, person?, before?: {id, source, reason?}, zone}` → `{home: null}` 或 `{home: {key, named: person \| group \| her, text, as, …}}`：`as: entry` 带 `saidBy`，`span` 带 `saidBy`、`day?`、`from?`、`to?`，`view` 带 `view`，`open` 带 `follows?`、`closed`（见下面「她别的记忆挂在哪」） |
 | `nodes.home_send` | `{audience, rows, bodies?, ledger, holder, elsewhere?}` → 家页 `{audience, rows, payloads?, withheld?}`：这一端留着的整行、body 和标记，body 照 `wire_send` 的检查（`local` 标签的也放），不通过的只放行（`withheld`）；`holder` 不是 `pc` 是 `bad_input` |
 | `nodes.home_owed` | `{ledger, origin}` → `{retract: [{audience, node}]}`：这一端欠的撤回，只从账算：账里它是家（`home`）、有撤回而撤回的 `homes` 里没有 `origin` 的节点（`node` 是 `node:<id>`），被忘掉直接点名的不列，各个受众的都在，按受众、节点排好序；每个写一行清单为空的 `retract` 和 `retract.home`。宿主恢复家页时写到一半停了，再问一次；`origin` 是空的是 `bad_input` |
 | `nodes.home_take` | `{page, holder, peer, ledger, held?, origin?}` → `{rows, bodies?, filled?, withheld?, ledger, retract?}`：把家页恢复到这台电脑上，它成了家；`held` 是这一端已经有的这个受众的行，`filled` 是其中原来是桩、现在有了 body 的；body 照 `wire_take` 的检查（`local` 标签的也收），不是规范字节或不通过的进 `withheld`，行照样存、没有 body；`held` 里已经是完整的一行、页里没带它的 body 的，不进 `rows` 也不进 `withheld`，照原样留着（两个家，或家导回自己的文件）；`retract` 是这一端在这一页的受众里欠的撤回（`{audience, node}`，排好序，同 `nodes.home_owed`；每个写一行清单为空的 `retract` 和 `retract.home`）；`holder` 不是 `pc`、页里有不是留着的行都是 `bad_input`；`peer` 是文件头里的伙伴 id（没有就是 `local-owner`），和 `holder.owner` 不一样也是 `bad_input` |
@@ -768,7 +769,11 @@ func step(_ event: JSON) throws {
 | `nodes.repo_key` | `{remote}` → `{key}` |
 | `nodes.resting_on` | `{rows, bodies?, ledger, gone?: [行 id], messages?: [id], memories?: [id], loose?: [id]}` → `{intents: [行 id]}`：忘掉这些时跟着走的 `node.intent` 行，排好序（见下面「忘掉依据带走意图」） |
 | `nodes.row_id` | `{kind, node, source, revision?}` → `{id}`：从别的东西做出来的行的 id（`u` 加 24 位十六进制，和整理的行同一种样子、不同的种子），同样的四样永远是同一个 id，迁移和回填跑两次不多写 |
+| `nodes.row_intent` | `{source: thread \| want, content, evidence?}` → `{text, due?}`：这一行心事或愿望当成意图说什么、什么时候到期；没说什么时 `text` 是 null |
+| `nodes.row_intent_status` | `{source: thread \| want, reason?}` → `{status}`：这一行这样退役，它的意图算 `said`、`done` 还是 `dropped` |
 | `nodes.retract` | `{audience, node, rows, bodies?, ledger, forget?}` → `{takes: [[id]]}`：伙伴撤回 `node` 时，这一端的折叠放在它里面的、别的节点的行（`local` 的不列：它不离开这一端，别的端的折叠够不到它；`forget: true` 时照列这一端留着的 `local` 行，它们在这里也要拿走；所以家里写的忘掉的 `takes` 会带出 `local` 行的 id，只有 id、从不带内容：id 只是一行的标识，不含它写了什么，别的端没有这些行，id 在那里什么都够不到，而少了它们，家自己的忘掉就拿不走伙伴看到的那些行），排好序，每份最多 256 个，一份写一行 `retract`（至少一份，可以是空的）；`forget: true` 是伙伴在家里忘掉 `node` 时：只列其中这一端留着的行，一份写一行 `forget`；`node` 不在给的行里是 `bad_input` |
+| `nodes.sore_closed` | `{item, because}` → `{memories: [id]}`：关掉这一项要放下哪些记忆，排好序；不是心结自己的项（`sore-…`）是空的 |
+| `nodes.sore_item` | `{items: [{id, because?}], follows?, memory}` → `{item}`：这条心结用节点上哪一项 |
 | `nodes.sort_input` | `{topics?: [{id, name, aliases?, holds?}], facts: [{id, text, said?}], today?}` → `{system, schema, input, offered: [id], taken}` |
 | `nodes.sort_read` | `{output, offered?: [id], facts: [id], known?: [{id, name, aliases?}]}` → `{facts: [{fact, to, …, happened?, state?, open?}], unreadable?}` |
 | `nodes.sources` | `{}` → `{thirdParty}`：记忆的来源里不是谁对她说的话的那几个词（`myriad_nodes::tags::THIRD_PARTY_SOURCES`：`import`、`lookup`、`passed`、`screen`），见下「可信三档」 |
@@ -814,6 +819,29 @@ func step(_ event: JSON) throws {
 - 发生在什么时候、现在怎样（`myriad_merope::happened`）：谈完整理和补挂是同一次调用，每条长期事实多答 `happened`（`{from, to, about}`，不知道时 `from` 空）、`state`（空是没有）和 `open`（没有状态时 `null`），同一条 `HAPPENED_AND_STATE` 规则，不多调用。整理时一条事实里有汉字、这段谈话里对方的话一个汉字都没有，就是回答换了语言（只看摘录不行：中文谈话也可能只摘到「iPhone 15 Pro」）：这条不收，它 `from` 里的短期记录原样留下（`chat_remember::changed_language`，只比字符；条数用 `settle_changed_language` 记日志）。读回答（`happened::read_standing`；整理时 `chat_remember::parse_settle` 放进 `Lasting::standing`，补挂时 `topics::read_sorted_standing`、`nodes.sort_read`，别的端读整理回答用 `nodes.standing_read`）宽松：缺了、读不出、日子不对、状态超过 16 字都当没有，`open` 只跟着状态；事实照样记下。`nodes.fact_rows` 把它们写进条目（不成立的去掉）。补挂时宿主可以给每条事实哪天记下的（`said`）和今天（`today`），这样只写了月日的事实也能放到对的年份；都不给时输入和以前一个字节都不差。
 - 谈完整理的回答分清「变了」和「收回」（`chat_remember::settle_schema`，`parse_settle` 读成 `Settled`）：每条长期事实自带 `replaces`，原样抄它说明已经变了的已知条目；被收回的已知条目（整条或一部分）放在顶层 `tookBack`，每项 `{entry, said}`：`entry` 原样抄那条，`said` 是这一段里对方收回它的那句话的序号（从 0 起，按 conversation 的顺序）。`parse_settle` 多一个参数 `said_by_them`（这一段每句话是不是对方说的），读成 `TookBack { entry, said: Option<usize> }`：序号超出范围、指向自己说的话、不是整数、缺了，`said` 都为空，宿主据此只能退役、不能再确认（再确认要用那句话问第二次）；只给条目字符串的旧写法也照收，`said` 为空。「变了」不是收回，只写在说现状的那条事实的 `replaces` 里。只收回一部分时，另由一条长期事实留下其余部分并在 `replaces` 里写那条。都只认已知条目；一条已知条目只算被第一条说它的事实替换，被替换的不再同时算收回。旧形状（整个回答只有一个顶层 `replaces`）读成没有：照旧读会把收回记成被第一条事实替换，没有长期事实时收回就丢了。宿主把 `tookBack` 当收回（退役、没有替代），`replaces` 挂在各自的事实上。没收下的事实（摘录对不上、换了语言、太长、超过上限）替换不了什么：它点名、又没被收回的条目照旧留着，只给条数 `Settled::unkept_replaces` 记日志；部分收回的那条事实没收下时，整条按收回放下，不会原样留着。每条事实的 `replaces` 缺了或不是列表，当作什么都不替换，事实照收。
 - 收回的第二次判断（`take_back_check`）：模型判成的收回，记忆马上退役、读时藏起来（可以恢复）；节点上靠着它的东西要忘掉（不可逆）之前，先用这道短题再问一次。输入只有对方那一句话和被收回的那一条（`input(line, kept)`，空白合成一个空格，分别截到 1200 字和 600 字），不给别的上下文。系统提示是 `system()`，回答的 schema 是 `schema()`：`{"says": "takes_back" | "takes_back_part" | "changed" | "neither"}`。`takes_back` 是整条收回；只收回一部分是 `takes_back_part`；那一条说了不止一件事、而那句话没说清是全部（只说「当我没说」），也答 `takes_back_part`，往不忘的一边靠。部分收回时，留下其余部分的那条事实要是收下了，这一条只算被它替换，根本不会问到这里；会问到这里的部分收回，是那条事实没收下、整条按收回放下的情况，其余部分哪里都没留着，所以节点上的东西不能忘。`read` 读回答里的 JSON 对象（包在代码块里、或前后有字的也读），读成 `Says`；读不出、`says` 不是这四个值之一，都当作没有回答。宿主只在 `takes_back` 时才忘掉节点上的东西；`takes_back_part`、`changed` 和 `neither` 只退役、节点不动；没有回答时宿主自己决定重问几次，问不出结果就只退役。题和解析放在核心，各端用同一道题，各自确认、各自决定存不存根。
+
+**她别的记忆挂在哪**（`myriad_nodes::hang`，`nodes.hang`、`nodes.sore_item`、`nodes.sore_closed`、`nodes.row_intent`、`nodes.row_intent_status`）。聊天整理出的事实由她判断挂哪（上面）；别的来源写的记忆行，挂哪、挂成什么由来源定，每一端一样，不问模型。
+
+| 来源 | 私聊 | 群 | 她自己的 |
+| --- | --- | --- | --- |
+| `about_me` | 「她自己」上的条目，`partner` 说的 | 「她自己」上的条目，`other_person` 说的 | 不挂 |
+| `us` | 「关于你」上她的看法 `us` | 不挂 | 不挂 |
+| `lands` | 「关于你」上她的看法 `lands` | 群节点上的条目，`other_person` 说的 | 不挂 |
+| `sore` | 「关于你」上没收尾的事 | 那个人在这个群的节点上，没收尾的事 | 不挂 |
+| `bit` | 「关于你」上的条目，`her`、`partner` | 群节点上的条目，`her`、`other_person` | 不挂 |
+| `group_day` | 不挂 | 群节点上的经历，`her`、`other_person`，那一天 | 不挂 |
+| `jargon` | 不挂 | 群节点上的条目；依据里有 `told`（是 null 也算有）是 `other_person`，没有是 `her`、`other_person` | 不挂 |
+| `narrative` | 不挂 | 不挂 | 「她自己」上的经历，`her`，那一天 |
+
+- 别的来源都不挂。只有一个例外：`chat` 的行接替了一条因 `forgiven` 退役的心结，就是把那一项关掉（`closed: true`）。
+- **看法要有算数的依据**：只有她自己的话（`speaker` 是 `agent`），在一个人的私聊里或她自己的受众里，才当得了看法的依据；不算数就改成条目，回答里已经是 `as: entry`，宿主不用再判。所以群里的 `lands` 总是条目。
+- **日子**：`day` 从依据的 `day` 读，依据里没有才从 `day_<日期>` 这样的行 id 读；依据里有、但读不懂就是没有日子，不再看 id。`from`、`to` 是那天在 `zone` 里的零点到第二天零点；零点有两个时取早的，哪一头的零点被跳过就只给 `day`。
+- `evidence` 是这一行存着的原样字符串，不是合法 JSON 就当没有，不拒收。`person` 是这一行说的那个人在这个受众里的键（`person:` 后面那段），没有就不给；要用却没给就不挂。
+- **`text` 没截、没扫密钥**：叫法会拼进去，所以宿主要对回来的整句先扫密钥再截。控制字符是删掉（换行留着），不是换成空格。
+- **宿主管的**：什么时候挂；前一行是谁（被这一行接替的里面，心结优先，再最近更新的，再按 id）；新节点叫什么；行 id 和 `base`；放下心结时写什么。`bad_input` 就是这一行没有去处，不影响别的行：受众读不懂、`zone` 不认识、行没有 id 或来源、算出的键不能在这个受众里（一个群号里有空格）。
+- **心结用哪一项**（`nodes.sore_item`）：`follows` 是 `nodes.hang` 给的。按给的次序取第一个 id 以 `sore-` 开头、依据里有 `memory:<follows>` 的项；`because` 是这一项每一版的依据合起来（改写会换依据）。没有就是 `sore-` 加 `follows`（没有 `follows` 就是 `memory`）里的字母、数字、`-`、`_`，截到 64 字。各端的编号要是同一种写法才对得上。
+- **关掉一项**（`nodes.sore_closed`）：给出它依据里的记忆；其中哪些是心结、还在不在、放下时写什么，是宿主的事。
+- **心事和愿望**（`nodes.row_intent`、`nodes.row_intent_status`）：`thread`、`want` 的行另外也是她的意图。心事说成「关于什么 — 要说什么」，依据里有读得懂的 `due` 就到期，不管有没有写关于什么；愿望没有到期。文字截到 1000 字。退役时：原因是 `intent_<状态>` 就照那个状态（`waiting` 不算）；心事 `reached_out` 是说了，`taken_up` 是完了；愿望只有 `came_true` 是完了；其余都是放下。能不能成为意图仍由 `nodes.intent_admit` 定；意图的 id、依据、同时最多几条由宿主定。
 
 **「现在」**（`myriad_nodes::stands`，`nodes.stands_*`）：他的生活现在怎样，是她写的 `node.standing` 行（作者 `her`），一项一个 item，和规则写的会话 `now` 分开。判断在核心，各端只调模型、读写自己的行；两步都是「先 `_input` 拿到要问的，问完把同一份输入加上回答交给 `_read`」，中间不留状态。
 - **一条事实一次**：她记下一条事实（这一端的记忆 id、文字、发生日 `happened`、记下那天 `learned`、是否替换了以前的、挂在哪些节点 `on`），再给她安静想起的、不是这一段记下的已知事（最多 `KNOWN` 8 条，各带挂在哪些节点）和这些节点折好的样子。能改的节点是事实自己挂的，再加想起的事挂的（`nodes_it_may_change`）；上面她写的、没结束的项编号给她看。回答 `whose`（这条事实讲的是谁的生活）和 `set`、`end`、`add`。改和结束写在那一项所在的节点上，结束用事实自己的话；新起的写在她要的节点上（是能改的节点时），不然写在事实自己的节点上；替换了以前的、又没在自己节点上写什么时，事实自己的话就是它节点上的一项。都没节点可改时 `skip`。

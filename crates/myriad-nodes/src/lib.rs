@@ -85,6 +85,7 @@ pub mod cards;
 pub mod entries;
 pub mod evidence;
 pub mod fold;
+pub mod hang;
 pub mod home;
 pub mod intents;
 pub mod key;

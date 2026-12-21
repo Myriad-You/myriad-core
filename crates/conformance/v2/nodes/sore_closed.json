@@ -1,0 +1,93 @@
+{
+  "call": "nodes.sore_closed",
+  "cases": [
+    {
+      "input": {
+        "because": [
+          "memory:mem_0",
+          "message:9",
+          "span:talked"
+        ],
+        "item": "sore-mem_0"
+      },
+      "name": "the memories it names, and nothing else",
+      "output": {
+        "memories": [
+          "mem_0"
+        ]
+      }
+    },
+    {
+      "input": {
+        "because": [
+          "memory:mem_2",
+          "memory:mem_0",
+          "memory:mem_2"
+        ],
+        "item": "sore-mem_0"
+      },
+      "name": "in order, each once",
+      "output": {
+        "memories": [
+          "mem_0",
+          "mem_2"
+        ]
+      }
+    },
+    {
+      "input": {
+        "because": [
+          "memory:mem_0"
+        ],
+        "item": "o-talk"
+      },
+      "name": "another item that names a sore spot lets go of none",
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "input": {
+        "because": [
+          "span:talked"
+        ],
+        "item": "sore-mem_0"
+      },
+      "name": "one that rests on no memory",
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "input": {
+        "because": [],
+        "item": "sore-mem_0"
+      },
+      "name": "one that rests on nothing",
+      "output": {
+        "memories": []
+      }
+    },
+    {
+      "input": {
+        "item": "sore-mem_0"
+      },
+      "name": "refused: nothing said of what it rests on",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "because": [],
+        "closed": true,
+        "item": "sore-mem_0"
+      },
+      "name": "refused: a field nodes.sore_closed does not read",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

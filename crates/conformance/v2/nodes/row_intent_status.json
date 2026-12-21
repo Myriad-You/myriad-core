@@ -1,0 +1,203 @@
+{
+  "call": "nodes.row_intent_status",
+  "cases": [
+    {
+      "input": {
+        "reason": "reached_out",
+        "source": "thread"
+      },
+      "name": "a thread she wrote first about is said",
+      "output": {
+        "status": "said"
+      }
+    },
+    {
+      "input": {
+        "reason": "taken_up",
+        "source": "thread"
+      },
+      "name": "a thread taken up is done",
+      "output": {
+        "status": "done"
+      }
+    },
+    {
+      "input": {
+        "reason": "faded",
+        "source": "thread"
+      },
+      "name": "a thread that faded is dropped",
+      "output": {
+        "status": "dropped"
+      }
+    },
+    {
+      "input": {
+        "reason": "superseded",
+        "source": "thread"
+      },
+      "name": "a thread replaced is dropped",
+      "output": {
+        "status": "dropped"
+      }
+    },
+    {
+      "input": {
+        "source": "thread"
+      },
+      "name": "a thread with no reason is dropped",
+      "output": {
+        "status": "dropped"
+      }
+    },
+    {
+      "input": {
+        "reason": "came_true",
+        "source": "thread"
+      },
+      "name": "a thread does not come true",
+      "output": {
+        "status": "dropped"
+      }
+    },
+    {
+      "input": {
+        "reason": "came_true",
+        "source": "want"
+      },
+      "name": "a want come true is done",
+      "output": {
+        "status": "done"
+      }
+    },
+    {
+      "input": {
+        "reason": "let_go",
+        "source": "want"
+      },
+      "name": "a want let go of is dropped, not done",
+      "output": {
+        "status": "dropped"
+      }
+    },
+    {
+      "input": {
+        "reason": "superseded",
+        "source": "want"
+      },
+      "name": "a want said anew is dropped, not done",
+      "output": {
+        "status": "dropped"
+      }
+    },
+    {
+      "input": {
+        "reason": "faded",
+        "source": "want"
+      },
+      "name": "a want that faded is dropped",
+      "output": {
+        "status": "dropped"
+      }
+    },
+    {
+      "input": {
+        "source": "want"
+      },
+      "name": "a want with no reason is dropped",
+      "output": {
+        "status": "dropped"
+      }
+    },
+    {
+      "input": {
+        "reason": "taken_up",
+        "source": "want"
+      },
+      "name": "a want is not taken up",
+      "output": {
+        "status": "dropped"
+      }
+    },
+    {
+      "input": {
+        "reason": "intent_said",
+        "source": "thread"
+      },
+      "name": "retired by its intent, said",
+      "output": {
+        "status": "said"
+      }
+    },
+    {
+      "input": {
+        "reason": "intent_done",
+        "source": "want"
+      },
+      "name": "retired by its intent, done",
+      "output": {
+        "status": "done"
+      }
+    },
+    {
+      "input": {
+        "reason": "intent_dropped",
+        "source": "thread"
+      },
+      "name": "retired by its intent, dropped",
+      "output": {
+        "status": "dropped"
+      }
+    },
+    {
+      "input": {
+        "reason": "intent_waiting",
+        "source": "thread"
+      },
+      "name": "an intent still waiting ended nothing",
+      "output": {
+        "status": "dropped"
+      }
+    },
+    {
+      "input": {
+        "reason": "intent_lost",
+        "source": "thread"
+      },
+      "name": "a word that is no way for an intent to end",
+      "output": {
+        "status": "dropped"
+      }
+    },
+    {
+      "input": {
+        "reason": "forgiven",
+        "source": "sore"
+      },
+      "name": "refused: a row of a source no intent of hers is from",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "source": ""
+      },
+      "name": "refused: no source",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "source": "want",
+        "status": "done"
+      },
+      "name": "refused: a field nodes.row_intent_status does not read",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

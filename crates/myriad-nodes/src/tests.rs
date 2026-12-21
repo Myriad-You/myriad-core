@@ -92,6 +92,11 @@ fn run(call: &str, raw: Value) -> Result<Value, NodeError> {
         "nodes.upkeep_read" => json_of(&upkeep::read(input(raw)?)?),
         "nodes.wire_send" => json_of(&wire::send(input(raw)?)?),
         "nodes.wire_take" => json_of(&wire::take(input(raw)?)?),
+        "nodes.hang" => json_of(&crate::hang::hang(input(raw)?)?),
+        "nodes.sore_item" => json_of(&crate::hang::sore_item_call(input(raw)?)?),
+        "nodes.sore_closed" => json_of(&crate::hang::sore_closed_call(&input(raw)?)),
+        "nodes.row_intent" => json_of(&crate::hang::row_intent_call(&input(raw)?)),
+        "nodes.row_intent_status" => json_of(&crate::hang::row_intent_status_call(&input(raw)?)),
         "nodes.home_send" => json_of(&home::send(input(raw)?)?),
         "nodes.home_take" => json_of(&home::take(input(raw)?)?),
         "nodes.home_owed" => json_of(&home::home_owed(input(raw)?)?),
@@ -160,7 +165,7 @@ fn case_files() -> Vec<PathBuf> {
 #[test]
 fn every_conformance_case_answers_as_recorded() {
     let files = case_files();
-    assert_eq!(files.len(), 55, "{files:?}");
+    assert_eq!(files.len(), 60, "{files:?}");
     for path in files {
         let mut file: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
         assert_eq!(file["version"], 1, "{}", path.display());
@@ -758,6 +763,57 @@ fn every_refused_case_is_refused_for_its_own_reason() {
         ("her line is empty", "her line on the repository is empty"),
         // nodes.sources
         ("takes nothing", "unknown field"),
+        // nodes.hang
+        (
+            "refused: an audience the core does not read",
+            "audience is not personal:",
+        ),
+        ("refused: a group of no id", "audience is not personal:"),
+        (
+            "refused: a zone the core does not know",
+            "zone is not one the core knows",
+        ),
+        (
+            "refused: a zone the core does not know, though the row goes nowhere",
+            "trigger zone is an IANA name",
+        ),
+        ("refused: a group no node can be of", "a person or group id"),
+        ("refused: a person no node can be of", "a person or group id"),
+        ("refused: a row of no id", "row id must be"),
+        ("refused: a row of no source", "row source must be"),
+        ("refused: a field nodes.hang does not read", "unknown field"),
+        (
+            "refused: a field of the row nodes.hang does not read",
+            "unknown field",
+        ),
+        ("refused: no zone", "missing field"),
+        // nodes.sore_item, nodes.sore_closed
+        ("refused: a memory of no id", "memory must be"),
+        ("refused: no items given", "missing field"),
+        ("refused: a field nodes.sore_item does not read", "unknown field"),
+        ("refused: nothing said of what it rests on", "missing field"),
+        (
+            "refused: a field nodes.sore_closed does not read",
+            "unknown field",
+        ),
+        // nodes.row_intent, nodes.row_intent_status
+        (
+            "refused: a source that is no intent of hers",
+            "unknown variant",
+        ),
+        (
+            "refused: a field nodes.row_intent does not read",
+            "unknown field",
+        ),
+        (
+            "refused: a row of a source no intent of hers is from",
+            "unknown variant",
+        ),
+        ("refused: no source", "unknown variant"),
+        (
+            "refused: a field nodes.row_intent_status does not read",
+            "unknown field",
+        ),
     ];
     let mut seen = 0;
     for path in case_files() {

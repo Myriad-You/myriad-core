@@ -1,0 +1,1452 @@
+{
+  "call": "nodes.hang",
+  "cases": [
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "us in a private talk is her view, no space at its ends",
+      "output": {
+        "home": {
+          "as": "view",
+          "key": "person:7",
+          "named": "person",
+          "text": "叫他小笼包",
+          "view": "us"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:local-owner",
+        "person": "local-owner",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "us in the partner's own talk",
+      "output": {
+        "home": {
+          "as": "view",
+          "key": "person:local-owner",
+          "named": "person",
+          "text": "叫他小笼包",
+          "view": "us"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "lands",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "how she comes across in private is her view",
+      "output": {
+        "home": {
+          "as": "view",
+          "key": "person:7",
+          "named": "person",
+          "text": "叫他小笼包",
+          "view": "lands"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "group:qq:5",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "lands",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "how she comes across in a group is an entry of theirs on the group",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "group:qq:5",
+          "named": "group",
+          "saidBy": [
+            "other_person"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "group:qq:5",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "about_me",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "what a group told her about herself",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "her",
+          "named": "her",
+          "saidBy": [
+            "other_person"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "about_me",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "what the person told her about herself",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "her",
+          "named": "her",
+          "saidBy": [
+            "partner"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"handle\": \"包子\"}",
+          "id": "mem_1",
+          "source": "bit",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a bit in private says its handle first",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "person:7",
+          "named": "person",
+          "saidBy": [
+            "her",
+            "partner"
+          ],
+          "text": "包子：叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "group:qq:5",
+        "person": "1",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"handle\": \"小笼包\"}",
+          "id": "mem_1",
+          "source": "bit",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a bit in a group that says its handle already",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "group:qq:5",
+          "named": "group",
+          "saidBy": [
+            "her",
+            "other_person"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "group:qq:5",
+        "person": "1",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"day\": \"2026-11-05\"}",
+          "id": "mem_1",
+          "source": "group_day",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a group's day, from its midnight to the next in her zone",
+      "output": {
+        "home": {
+          "as": "span",
+          "day": "2026-11-05",
+          "from": 1793808000000000,
+          "key": "group:qq:5",
+          "named": "group",
+          "saidBy": [
+            "her",
+            "other_person"
+          ],
+          "text": "叫他小笼包",
+          "to": 1793894400000000
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "day_2026-11-04",
+          "source": "narrative",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "her own day, read from its id",
+      "output": {
+        "home": {
+          "as": "span",
+          "day": "2026-11-04",
+          "from": 1793721600000000,
+          "key": "her",
+          "named": "her",
+          "saidBy": [
+            "her"
+          ],
+          "text": "叫他小笼包",
+          "to": 1793808000000000
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "group:qq:5",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"term\": \"x\", \"told\": \"A\"}",
+          "id": "mem_1",
+          "source": "jargon",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a group's word someone there told her",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "group:qq:5",
+          "named": "group",
+          "saidBy": [
+            "other_person"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "day_with",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "stays a row: day_with",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "stranger",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "stays a row: stranger",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "maybe_is",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "stays a row: maybe_is",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "spoke_up",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "stays a row: spoke_up",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "lesson",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "stays a row: lesson",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "chat_note",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "stays a row: chat_note",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "game",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "stays a row: game",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "thread",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "stays a row: thread",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "group:qq:5",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "sore",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a sore spot in a group, on the person's node there",
+      "output": {
+        "home": {
+          "as": "open",
+          "closed": false,
+          "key": "person:7",
+          "named": "person",
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "before": {
+          "id": "mem_0",
+          "reason": "superseded",
+          "source": "sore"
+        },
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "sore",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a sore spot mended follows the one before it",
+      "output": {
+        "home": {
+          "as": "open",
+          "closed": false,
+          "follows": "mem_0",
+          "key": "person:7",
+          "named": "person",
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "before": {
+          "id": "mem_0",
+          "reason": "superseded",
+          "source": "sore"
+        },
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "chat",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "an ordinary fact in a sore spot's place is nothing here",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "before": {
+          "id": "mem_0",
+          "reason": "forgiven",
+          "source": "sore"
+        },
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "chat",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a fact that let a sore spot go closes it",
+      "output": {
+        "home": {
+          "as": "open",
+          "closed": true,
+          "follows": "mem_0",
+          "key": "person:7",
+          "named": "person",
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "group:qq:5",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "us in a group goes nowhere",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "group:qq:5",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"term\": \"x\"}",
+          "id": "mem_1",
+          "source": "jargon",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a group's word she made out there",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "group:qq:5",
+          "named": "group",
+          "saidBy": [
+            "her",
+            "other_person"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "group:qq:5",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"term\": \"x\", \"told\": null}",
+          "id": "mem_1",
+          "source": "jargon",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a group's word whose told is null was still told",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "group:qq:5",
+          "named": "group",
+          "saidBy": [
+            "other_person"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "user"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "us in the person's words is an entry of hers instead",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "person:7",
+          "named": "person",
+          "saidBy": [
+            "her"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "lands",
+          "speaker": "user"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "how she comes across, in the person's words",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "person:7",
+          "named": "person",
+          "saidBy": [
+            "her"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "「小笼包来了」",
+          "id": "mem_1",
+          "source": "bit",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "evidence that is a quote is read as none",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "person:7",
+          "named": "person",
+          "saidBy": [
+            "her",
+            "partner"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "\"handle\"",
+          "id": "mem_1",
+          "source": "bit",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "evidence that is a JSON string holds nothing",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "person:7",
+          "named": "person",
+          "saidBy": [
+            "her",
+            "partner"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"handle\": \"  \"}",
+          "id": "mem_1",
+          "source": "bit",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a handle of nothing but spaces is none",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "person:7",
+          "named": "person",
+          "saidBy": [
+            "her",
+            "partner"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"handle\": \" 包\\u0007子 \"}",
+          "id": "mem_1",
+          "source": "bit",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a handle is cleaned too",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "person:7",
+          "named": "person",
+          "saidBy": [
+            "her",
+            "partner"
+          ],
+          "text": "包子：叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": "  ",
+          "evidence": "{\"handle\": \"包子\"}",
+          "id": "mem_1",
+          "source": "bit",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a bit of nothing but its handle keeps it",
+      "output": {
+        "home": {
+          "as": "entry",
+          "key": "person:7",
+          "named": "person",
+          "saidBy": [
+            "her",
+            "partner"
+          ],
+          "text": "包子："
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " \n\t ",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a row of nothing but spaces goes nowhere",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": "\u0007我们\u0000俩\t一起\n看过海\u001b",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "control characters are left out, not made spaces; a line break stays",
+      "output": {
+        "home": {
+          "as": "view",
+          "key": "person:7",
+          "named": "person",
+          "text": "我们俩一起\n看过海",
+          "view": "us"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "group:qq:5",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "sore",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a sore spot about no one goes nowhere",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "us about no one goes nowhere",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "before": {
+          "id": "mem_0",
+          "reason": "superseded",
+          "source": "chat"
+        },
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "sore",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a sore spot after something else is a new one",
+      "output": {
+        "home": {
+          "as": "open",
+          "closed": false,
+          "key": "person:7",
+          "named": "person",
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "before": {
+          "id": "mem_0",
+          "reason": "forgiven",
+          "source": "chat"
+        },
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "chat",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a fact in a fact's place, though forgiven, is nothing here",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "before": {
+          "id": "mem_0",
+          "source": "sore"
+        },
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "chat",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a fact in a sore spot's place, no reason kept",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "group:qq:5",
+        "before": {
+          "id": "mem_0",
+          "reason": "forgiven",
+          "source": "sore"
+        },
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "chat",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a sore spot in a group let go of",
+      "output": {
+        "home": {
+          "as": "open",
+          "closed": true,
+          "follows": "mem_0",
+          "key": "person:7",
+          "named": "person",
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "group:qq:5",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"day\": \"昨天\"}",
+          "id": "mem_1",
+          "source": "group_day",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a group's day that does not read is a span of no day",
+      "output": {
+        "home": {
+          "as": "span",
+          "key": "group:qq:5",
+          "named": "group",
+          "saidBy": [
+            "her",
+            "other_person"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"day\": \"昨天\"}",
+          "id": "day_2026-11-04",
+          "source": "narrative",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a day that does not read is not looked for in the id",
+      "output": {
+        "home": {
+          "as": "span",
+          "key": "her",
+          "named": "her",
+          "saidBy": [
+            "her"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"day\": \"2026-11-03\"}",
+          "id": "day_2026-11-04",
+          "source": "narrative",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "the evidence's day before the id's",
+      "output": {
+        "home": {
+          "as": "span",
+          "day": "2026-11-03",
+          "from": 1793635200000000,
+          "key": "her",
+          "named": "her",
+          "saidBy": [
+            "her"
+          ],
+          "text": "叫他小笼包",
+          "to": 1793721600000000
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"day\": \"2025-03-09\"}",
+          "id": "mem_1",
+          "source": "narrative",
+          "speaker": "agent"
+        },
+        "zone": "America/New_York"
+      },
+      "name": "a day of 23 hours",
+      "output": {
+        "home": {
+          "as": "span",
+          "day": "2025-03-09",
+          "from": 1741496400000000,
+          "key": "her",
+          "named": "her",
+          "saidBy": [
+            "her"
+          ],
+          "text": "叫他小笼包",
+          "to": 1741579200000000
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"day\": \"2025-11-02\"}",
+          "id": "mem_1",
+          "source": "narrative",
+          "speaker": "agent"
+        },
+        "zone": "America/New_York"
+      },
+      "name": "a day of 25 hours",
+      "output": {
+        "home": {
+          "as": "span",
+          "day": "2025-11-02",
+          "from": 1762056000000000,
+          "key": "her",
+          "named": "her",
+          "saidBy": [
+            "her"
+          ],
+          "text": "叫他小笼包",
+          "to": 1762146000000000
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"day\": \"2025-11-02\"}",
+          "id": "mem_1",
+          "source": "narrative",
+          "speaker": "agent"
+        },
+        "zone": "America/Havana"
+      },
+      "name": "a day that has its midnight twice begins at the first",
+      "output": {
+        "home": {
+          "as": "span",
+          "day": "2025-11-02",
+          "from": 1762056000000000,
+          "key": "her",
+          "named": "her",
+          "saidBy": [
+            "her"
+          ],
+          "text": "叫他小笼包",
+          "to": 1762146000000000
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"day\": \"2018-11-04\"}",
+          "id": "mem_1",
+          "source": "narrative",
+          "speaker": "agent"
+        },
+        "zone": "America/Sao_Paulo"
+      },
+      "name": "a day whose midnight is skipped has no bounds",
+      "output": {
+        "home": {
+          "as": "span",
+          "day": "2018-11-04",
+          "key": "her",
+          "named": "her",
+          "saidBy": [
+            "her"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"day\": \"2018-11-03\"}",
+          "id": "mem_1",
+          "source": "narrative",
+          "speaker": "agent"
+        },
+        "zone": "America/Sao_Paulo"
+      },
+      "name": "so has the day before it",
+      "output": {
+        "home": {
+          "as": "span",
+          "day": "2018-11-03",
+          "key": "her",
+          "named": "her",
+          "saidBy": [
+            "her"
+          ],
+          "text": "叫他小笼包"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"day\": \"2026-11-05\"}",
+          "id": "mem_1",
+          "source": "narrative",
+          "speaker": "agent"
+        },
+        "zone": "+13:00"
+      },
+      "name": "a fixed offset",
+      "output": {
+        "home": {
+          "as": "span",
+          "day": "2026-11-05",
+          "from": 1793790000000000,
+          "key": "her",
+          "named": "her",
+          "saidBy": [
+            "her"
+          ],
+          "text": "叫他小笼包",
+          "to": 1793876400000000
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": "很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a text past the limit is not cut: that is the host's",
+      "output": {
+        "home": {
+          "as": "view",
+          "key": "person:7",
+          "named": "person",
+          "text": "很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长",
+          "view": "us"
+        }
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"day\": \"2026-11-04\"}",
+          "id": "mem_1",
+          "source": "narrative",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "her own story in a private talk goes nowhere",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "evidence": "{\"day\": \"2026-11-04\"}",
+          "id": "mem_1",
+          "source": "group_day",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a group's day outside a group goes nowhere",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "about_me",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "what she was told about herself, in her own audience, goes nowhere",
+      "output": {
+        "home": null
+      }
+    },
+    {
+      "input": {
+        "audience": "chat:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "refused: an audience the core does not read",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "audience": "group:",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "lands",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "refused: a group of no id",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "agent"
+        },
+        "zone": "Mars/Olympus"
+      },
+      "name": "refused: a zone the core does not know",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "game",
+          "speaker": "agent"
+        },
+        "zone": ""
+      },
+      "name": "refused: a zone the core does not know, though the row goes nowhere",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "audience": "group:a b",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "lands",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "refused: a group no node can be of",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7, 8",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "refused: a person no node can be of",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "",
+          "source": "us",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "refused: a row of no id",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "",
+          "speaker": "agent"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "refused: a row of no source",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "agent"
+        },
+        "venue": "private",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "refused: a field nodes.hang does not read",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "agent",
+          "venue": "private"
+        },
+        "zone": "Asia/Shanghai"
+      },
+      "name": "refused: a field of the row nodes.hang does not read",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "person": "7",
+        "row": {
+          "content": " 叫他小笼包 ",
+          "id": "mem_1",
+          "source": "us",
+          "speaker": "agent"
+        }
+      },
+      "name": "refused: no zone",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}
