@@ -919,8 +919,12 @@ fn take_beside(input: &TakeIn, log: &Log, local: &Local) -> Taken {
         Stood::InUse if said.is_none() && !log.turned => local.retired.clone(),
         Stood::InUse => None,
         Stood::Retired(clock, there) => Some(match (&local.retired, there) {
+            // The same reason, where the log names none of what holds it
+            // now: the name here stays (a retire written without one, by an
+            // end that did not have it then).
             (Some(here), Some(there))
-                if short_why(&here.why) != there.why || here.by != there.by =>
+                if short_why(&here.why) != there.why
+                    || (there.by.is_some() && here.by != there.by) =>
             {
                 there.clone()
             }

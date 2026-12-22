@@ -568,6 +568,42 @@ fn with_no_state_a_row_that_said_stands() {
     }
 }
 
+/// The log's retire names none of what holds it now (an end wrote it
+/// without one): the name here stays. Another reason, or another name, is the
+/// log's.
+#[test]
+fn a_retire_naming_nothing_leaves_the_name_here() {
+    let first = write("w1", T, "site", "甲", Some(T));
+    let mut here = local("甲", Some(T));
+    here.retired = Some(Retired {
+        at: T + 5,
+        why: "superseded".into(),
+        by: Some("memory:m2".into()),
+    });
+    let state = said_of(&here);
+    let bare = retire("r1", T + 5, "dev_mac", "superseded");
+    let taken = take_in(take(
+        vec![first.clone(), bare.clone()],
+        Some(here.clone()),
+        Some(state.clone()),
+    ))
+    .unwrap();
+    assert!(matches!(taken, Taken::Mark { .. }), "{taken:?}");
+    let named = with(bare, "by", json!("memory:m3"));
+    let (memory, _) = kept(
+        take_in(take(
+            vec![first.clone(), named],
+            Some(here.clone()),
+            Some(state.clone()),
+        ))
+        .unwrap(),
+    );
+    assert_eq!(memory.retired.unwrap().by.as_deref(), Some("memory:m3"));
+    let other = retire("r1", T + 5, "dev_mac", "deleted");
+    let (memory, _) = kept(take_in(take(vec![first, other], Some(here), Some(state))).unwrap());
+    assert_eq!(memory.retired, gone(T + 5, "deleted"));
+}
+
 #[test]
 fn a_retire_counts_before_its_body_comes() {
     let first = write("w1", T, "dev_mac", "甲", Some(T));

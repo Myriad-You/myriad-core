@@ -1277,6 +1277,63 @@
         },
         "wordsAt": null
       }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "retired": {
+            "at": 1797000000005,
+            "by": "memory:m2",
+            "why": "superseded"
+          },
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000005,
+              "why": "superseded"
+            },
+            "dseq": 1,
+            "hlc": "001797000000005-000000-dev_mac",
+            "id": "r1",
+            "kind": "memory.retire",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "the log's retire names none of what holds it now: the name here stays",
+      "output": {
+        "do": "mark",
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|SEEN_W1_R1|"
+        },
+        "wordsAt": null
+      }
     }
   ],
   "version": 1

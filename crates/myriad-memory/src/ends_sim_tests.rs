@@ -1120,6 +1120,26 @@ impl World {
                 };
                 assert_eq!(memory.retired.is_some(), last, "{what} at {}", end.node);
             }
+            // What took its place: one name everywhere it is kept retired, or
+            // none on an end the log never named one to.
+            let names: BTreeSet<Option<String>> = self
+                .ends
+                .iter()
+                .filter_map(|end| end.memories.get(object)?.retired.as_ref())
+                .map(|gone| gone.by.clone())
+                .collect();
+            let named_in_log = self.log.iter().enumerate().filter(alive).any(|(_, said)| {
+                said.row.kind == "memory.retire"
+                    && said
+                        .row
+                        .body
+                        .as_ref()
+                        .is_some_and(|body| body.get("by").is_some())
+            });
+            assert!(
+                names.iter().flatten().count() <= 1 && (names.len() == 1 || !named_in_log),
+                "{what}: named as taken over by {names:?}"
+            );
             // Every retire and every restore was said, or a later one was.
             for ((one, end), turn) in &self.turns {
                 assert!(
