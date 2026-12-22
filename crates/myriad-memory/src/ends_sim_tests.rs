@@ -86,6 +86,8 @@ struct End {
     held: BTreeMap<usize, bool>,
     /// Memories it forgot, itself or by taking that in.
     forgot_here: BTreeSet<String>,
+    /// Memories it let go of (taken back, cleared away).
+    let_go: BTreeSet<String>,
     /// What its ledger of her log says is forgotten: whole memories, every
     /// row of them there is or will be, and single rows.
     forgot: BTreeSet<String>,
@@ -361,6 +363,7 @@ impl World {
         self.trace
             .push(format!("{} lets go of {object}", self.ends[end].node));
         self.ends[end].memories.remove(object);
+        self.ends[end].let_go.insert(object.into());
         self.beside_goes(end, object);
         let node = self.ends[end].node;
         self.edits
@@ -1088,8 +1091,13 @@ impl World {
                 .any(|(_, said)| said.row.kind == "memory.write" && !said.withheld);
             for end in &self.ends {
                 let Some(memory) = end.memories.get(object) else {
-                    // Nor has one that no words of it ever reached.
-                    assert!(last || !carried, "{what}: gone from {}", end.node);
+                    // Retired or not, every end has it but one that let it
+                    // go, and one that no words of it ever reached.
+                    assert!(
+                        end.let_go.contains(object) || !carried,
+                        "{what}: gone from {}",
+                        end.node
+                    );
                     continue;
                 };
                 assert_eq!(memory.retired.is_some(), last, "{what} at {}", end.node);
@@ -1451,6 +1459,44 @@ fn a_write_withheld_for_good_and_then_retired() {
     assert!(world.ends[0].memories["m0"].retired.is_some());
     // One that never kept it has nothing to bring back.
     assert!(!world.ends[2].memories.contains_key("m0"));
+}
+
+/// A took B's place and B took C's on the site; the others get it all in one
+/// batch: every end keeps all three, each naming the one that took its place.
+#[test]
+fn a_chain_of_places_taken_comes_whole() {
+    let mut world = World::new(6);
+    traced(&mut world, |w| {
+        w.edit(1, "m0");
+        w.compare();
+        for (old, new) in [("m0", "m1"), ("m1", "m2")] {
+            w.edit(1, new);
+            w.touch(1, old, |memory, now, _| {
+                memory.retired = Some(Retired {
+                    at: now,
+                    why: "superseded".into(),
+                    by: Some(format!("memory:{new}")),
+                });
+            });
+            w.compare();
+        }
+        for end in [0, 2] {
+            w.deliver(end, true);
+            w.take(end);
+        }
+        for end in &w.ends {
+            for (old, new) in [("m0", Some("m1")), ("m1", Some("m2")), ("m2", None)] {
+                let memory = &end.memories[old];
+                assert_eq!(
+                    memory.retired.as_ref().and_then(|gone| gone.by.clone()),
+                    new.map(|new| format!("memory:{new}")),
+                    "{old} at {}",
+                    end.node
+                );
+            }
+        }
+        w.check("a chain");
+    });
 }
 
 /// She moves to the Mac, lives there, and is brought together with the site

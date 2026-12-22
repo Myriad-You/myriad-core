@@ -652,10 +652,47 @@
         ],
         "sources": []
       },
-      "name": "retired there and not here now",
-      "output": {
-        "do": "nothing"
-      }
+      "name": "retired there and never here: it comes, retired",
+      "output": null
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000010,
+              "why": "faded"
+            },
+            "dseq": 1,
+            "hlc": "001797000000010-000000-dev_mac",
+            "id": "r1",
+            "kind": "memory.retire",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "retired there and let go of here after that was said: not back",
+      "output": null
     },
     {
       "input": {

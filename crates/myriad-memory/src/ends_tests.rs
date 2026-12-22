@@ -420,7 +420,9 @@ fn a_write_whose_words_have_not_come_changes_nothing() {
     let state = said_of(&here);
     let taken = take_in(take(rows.clone(), Some(here.clone()), Some(state))).unwrap();
     assert!(matches!(taken, Taken::Mark { .. }), "{taken:?}");
-    assert_eq!(take_in(take(rows, None, None)).unwrap(), Taken::Nothing);
+    let (memory, _) = kept(take_in(take(rows, None, None)).unwrap());
+    assert_eq!(memory.text, "旧的");
+    assert_eq!(memory.retired, gone(T + 10, "deleted"));
     // Nor does it hold back what was changed here.
     let rows = vec![to_come(write("w2", T + 20, "dev_mac", "新的", None))];
     let (out, _, _) =
@@ -441,16 +443,64 @@ fn a_write_does_not_put_back_in_use() {
     assert_eq!(memory.text, "改过的");
     assert_eq!(memory.retired, gone(T + 10, "deleted"));
     assert!(state.digest.starts_with("retired:"));
-    // An end that keeps none does not get it back either.
-    assert_eq!(
-        take_in(take(rows.clone(), None, None)).unwrap(),
-        Taken::Nothing
-    );
+    // An end that keeps none gets it as retired too.
+    let (memory, state) = kept(take_in(take(rows.clone(), None, None)).unwrap());
+    assert_eq!(memory.text, "改过的");
+    assert_eq!(memory.retired, gone(T + 10, "deleted"));
+    assert!(state.digest.starts_with("retired:"));
     // Put back in use, it is.
     let mut back = rows;
     back.push(restore("s1", T + 30, "dev_mac"));
     let (memory, _) = kept(take_in(take(back, None, None)).unwrap());
     assert_eq!((memory.text.as_str(), memory.retired), ("改过的", None));
+}
+
+/// A took B's place and B took C's, all in one batch: every one of them
+/// comes, each naming the one that took its place, so forgetting C finds the
+/// others.
+#[test]
+fn one_retired_there_and_never_here_comes_retired() {
+    let rows = |id: &str, by: Option<&str>| {
+        let mut rows = vec![write(&format!("w_{id}"), T, "dev_mac", id, Some(T))];
+        if let Some(by) = by {
+            rows.push(with(
+                retire(&format!("r_{id}"), T + 10, "dev_mac", "superseded"),
+                "by",
+                json!(format!("memory:{by}")),
+            ));
+        }
+        rows
+    };
+    for (id, by) in [("A", Some("B")), ("B", Some("C")), ("C", None)] {
+        let Taken::Keep {
+            memory, new, state, ..
+        } = take_in(take(rows(id, by), None, None)).unwrap()
+        else {
+            panic!("{id} does not come")
+        };
+        assert!(new);
+        assert_eq!(
+            memory.retired.and_then(|retired| retired.by),
+            by.map(|by| format!("memory:{by}")),
+            "{id}"
+        );
+        assert_eq!(state.digest.starts_with("retired:"), by.is_some(), "{id}");
+    }
+    // Its reason is the log's when it comes, and `faded` until then.
+    let mut waiting = rows("A", Some("B"));
+    waiting[1] = to_come(waiting[1].clone());
+    let (memory, _) = kept(take_in(take(waiting, None, None)).unwrap());
+    assert_eq!(memory.retired, gone(T + 10, "faded"));
+    // Let go of here after her log was told it is retired: not back.
+    let mut had = local("A", Some(T));
+    had.retired = gone(T + 10, "superseded");
+    let told = said_of(&had);
+    let taken = take_in(take(rows("A", Some("B")), None, Some(told))).unwrap();
+    assert!(!matches!(taken, Taken::Keep { .. }), "{taken:?}");
+    // Nor one forgotten here.
+    let mut asked = take(rows("A", Some("B")), None, None);
+    asked.forgotten_here = true;
+    assert_eq!(take_in(asked).unwrap(), Taken::Nothing);
 }
 
 #[test]

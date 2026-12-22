@@ -34,6 +34,9 @@
 //!   it came from, what this end has for that is its own guess: it never goes
 //!   out, and gives way to a write that says.
 //!
+//! One retired that this end never had comes as retired: what took its place
+//! names it, and forgetting follows those names back.
+//!
 //! A write whose body has not come is not there. A retire or a restore counts
 //! without its body: its kind says it. Every time here is in milliseconds, as
 //! in her log.
@@ -789,8 +792,20 @@ fn take_new(input: &TakeIn, log: &Log) -> Taken {
         }
         back = newest;
     }
-    let (Some(version), false) = (log.version(), log.retired()) else {
+    let Some(version) = log.version() else {
         return marked(state, log);
+    };
+    // Retired there and never here: it comes, retired, so that what took its
+    // place can be followed back to it (forgetting goes along that). One this
+    // end let go of after its log was told it is retired does not.
+    let retired = match &log.stood {
+        Stood::InUse => None,
+        Stood::Retired(..) if said.is_some() => return marked(state, log),
+        Stood::Retired(clock, there) => Some(there.clone().unwrap_or(Retired {
+            at: *clock,
+            why: WHY_UNSAID.into(),
+            by: None,
+        })),
     };
     let source = version
         .source
@@ -814,7 +829,7 @@ fn take_new(input: &TakeIn, log: &Log) -> Taken {
         origin: Some(first.row.origin.clone()),
         at: Some(first.body.at),
         state: State {
-            digest: in_use(false, &words),
+            digest: in_use(retired.is_some(), &words),
             mark: mark(&log.seen, &back),
         },
         memory: Box::new(Kept {
@@ -825,7 +840,7 @@ fn take_new(input: &TakeIn, log: &Log) -> Taken {
             evidence: version.evidence,
             refs: version.refs,
             happened: version.happened,
-            retired: None,
+            retired,
             words_at: version.key.at,
         }),
     }
