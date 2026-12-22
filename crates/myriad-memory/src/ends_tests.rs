@@ -326,19 +326,56 @@ fn words_said_that_do_not_stand_are_looked_at_again() {
     assert_eq!(take_in(asked).unwrap(), Taken::Nothing);
 }
 
+/// Two versions whose words changed at the same moment: the later in her
+/// log, whatever end wrote it; one not written yet is later than all.
 #[test]
-fn the_same_moment_goes_by_node() {
-    let rows = |origin: &str| vec![write("w1", T + 5, origin, "甲", Some(T))];
-    let mine = || Some(local("乙", Some(T)));
-    // `site` sorts after `dev_mac` and before `v`.
-    let (memory, _) = kept(take_in(take(rows("v"), mine(), None)).unwrap());
-    assert_eq!(memory.text, "甲");
-    let Taken::Mark { state, .. } = take_in(take(rows("dev_mac"), mine(), None)).unwrap() else {
-        panic!("its own stands")
+fn the_same_moment_goes_by_the_log() {
+    let rows = vec![
+        write("w1", T + 5, "v", "甲", Some(T)),
+        write("w2", T + 9, "dev_mac", "乙", Some(T)),
+    ];
+    let (memory, _) = kept(take_in(take(rows.clone(), None, None)).unwrap());
+    assert_eq!(memory.text, "乙");
+    let taken = take_in(take(rows.clone(), Some(local("丙", Some(T))), None)).unwrap();
+    let Taken::Mark { state, .. } = taken else {
+        panic!("its own stands: {taken:?}")
     };
-    // What the log has is the other's, so its own is said next.
-    let next = compare(weigh(Some(rows("dev_mac")), mine(), Some(state))).unwrap();
+    // What the log has is another's, so its own is said next, and stands.
+    let next = compare(weigh(Some(rows), Some(local("丙", Some(T))), Some(state))).unwrap();
+    assert!(!again(&next));
     assert_eq!(kinds(&written(next).0), ["memory.write"]);
+
+    // A row that says no moment is as of its clock; changed one moment after
+    // that by a clock behind, held to that same moment, the change still
+    // comes after it, here and elsewhere.
+    let rows = vec![write("w1", T + 600_000, "v", "乙", None)];
+    let mut here = local("丙", Some(T + 600_001));
+    here.changed_at = T + 420_000;
+    let mut asked = take(rows.clone(), Some(here), None);
+    asked.now = T + 430_000;
+    let (memory, state) = kept(take_in(asked).unwrap());
+    assert_eq!((memory.text.as_str(), memory.words_at), ("丙", T + 600_000));
+    let here = stored(&memory, None);
+    let mut asked = weigh(Some(rows.clone()), Some(here), Some(state));
+    asked.now = T + 430_000;
+    let answer = compare(asked).unwrap();
+    assert!(!again(&answer));
+    let (out, _, _) = written(answer);
+    assert_eq!(out[0].payload["wordsAt"], json!(T + 600_000));
+    // Its row's clock: the wall it has seen, the count past that row's.
+    let mut said = row(
+        "w2",
+        T + 600_000,
+        "site",
+        "memory.write",
+        Some(out[0].payload.clone()),
+    );
+    said.hlc = format!("{:015}-000001-site", T + 600_000);
+    let mut all = rows;
+    all.push(said);
+    let mut there = take(all, None, None);
+    there.here = "dev_ipad".into();
+    assert_eq!(kept(take_in(there).unwrap()).0.text, "丙");
 }
 
 #[test]

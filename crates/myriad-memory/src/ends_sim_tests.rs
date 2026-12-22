@@ -1208,7 +1208,20 @@ impl World {
                 .iter()
                 .filter(|edit| edit.object == *object)
                 .filter(|edit| !forgotten || whole.iter().any(|body| body["text"] == edit.text))
-                .max_by(|a, b| (a.at, &a.node).cmp(&(b.at, &b.node)));
+                // At the same moment, the later in the log (one never written
+                // last), then the end.
+                .max_by_key(|edit| {
+                    let place = self.log.iter().position(|said| {
+                        said.object == *object
+                            && said.row.kind == "memory.write"
+                            && said
+                                .row
+                                .body
+                                .as_ref()
+                                .is_some_and(|body| body["text"] == json!(edit.text))
+                    });
+                    (edit.at, place.unwrap_or(usize::MAX), edit.node.clone())
+                });
             let withheld = self.withheld.iter().any(|(one, _)| one == object);
             if withheld {
                 continue;

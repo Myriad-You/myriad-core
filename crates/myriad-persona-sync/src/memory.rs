@@ -100,13 +100,16 @@ pub fn same_words(a_text: &str, a_kind: &str, b_text: &str, b_kind: &str) -> boo
 }
 
 /// Which of several versions of a memory's words stands: the greatest. When
-/// they changed (milliseconds, held to the clock they are read by), then the
-/// side that wrote them, then their place in the log.
+/// they changed (milliseconds, held to the clock they are read by), then
+/// their place in the log (a change not written yet is last: it is written
+/// after every row there is), then the side that wrote them. So a change made
+/// at the same moment as the words it changes, on a clock behind, still
+/// comes after them.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct WordsKey {
     pub at: i64,
-    pub node: String,
     pub order: u64,
+    pub node: String,
 }
 
 /// A memory as it goes out, or as her log has it.
@@ -171,15 +174,16 @@ mod tests {
     }
 
     #[test]
-    fn words_go_by_when_then_the_side_then_the_place() {
+    fn words_go_by_when_then_the_place_then_the_side() {
         let key = |at: i64, node: &str, order: u64| WordsKey {
             at,
             node: node.into(),
             order,
         };
         assert!(key(2, "a", 0) > key(1, "z", 9));
-        assert!(key(1, "site", 0) > key(1, "dev_a", 9));
+        assert!(key(1, "dev_a", 9) > key(1, "site", 0));
         assert!(key(1, "site", 2) > key(1, "site", 1));
+        assert!(key(1, "dev_a", u64::MAX) > key(1, "site", 9));
     }
 
     fn owned(items: &[&str]) -> Vec<String> {
