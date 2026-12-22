@@ -1176,8 +1176,13 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
             refs,
             happened,
         } = log.beside(local);
+        // What is said is the whole as this end keeps it, looked at whole:
+        // the shortened one only tells whether a write said it.
         let said_now = (
-            evidence_out(evidence.own.as_deref()),
+            evidence
+                .own
+                .as_ref()
+                .and_then(|_| evidence_out(local.evidence.as_deref())),
             refs.own.unwrap_or_default(),
             happened.own,
         );

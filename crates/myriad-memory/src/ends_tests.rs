@@ -1256,9 +1256,25 @@ fn evidence_with_a_key_at_the_cut_does_not_go_out() {
         }
         let mut here = local("甲", Some(T));
         here.evidence = Some(whole);
-        let (out, _, _) = written(compare(weigh(Some(Vec::new()), Some(here), None)).unwrap());
+        let (out, state, _) =
+            written(compare(weigh(Some(Vec::new()), Some(here.clone()), None)).unwrap());
         assert_eq!(kinds(&out), ["memory.write"]);
         assert_eq!(out[0].payload.get("evidence"), None, "{before}");
+        // Kept here as it is, and no reason to write again, whichever comes
+        // first.
+        let rows = vec![row(
+            "w1",
+            T + 9,
+            "site",
+            "memory.write",
+            Some(out[0].payload.clone()),
+        )];
+        let taken = take_in(take(rows.clone(), Some(here.clone()), Some(state.clone()))).unwrap();
+        assert!(matches!(taken, Taken::Mark { .. }), "{before}: {taken:?}");
+        for _ in 0..2 {
+            let asked = weigh(Some(rows.clone()), Some(here.clone()), Some(state.clone()));
+            assert_eq!(compare(asked).unwrap(), Compared::Nothing, "{before}");
+        }
     }
 }
 
