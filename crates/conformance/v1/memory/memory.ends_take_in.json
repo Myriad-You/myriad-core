@@ -653,7 +653,36 @@
         "sources": []
       },
       "name": "retired there and never here: it comes, retired",
-      "output": null
+      "output": {
+        "at": 1797000000000,
+        "do": "keep",
+        "dropDerived": false,
+        "memory": {
+          "cues": [],
+          "evidence": null,
+          "happened": null,
+          "kind": "fact",
+          "refs": [],
+          "retired": {
+            "at": 1797000000010,
+            "by": null,
+            "why": "faded"
+          },
+          "text": "养了一只猫",
+          "when": [],
+          "wordsAt": 1797000000000
+        },
+        "new": true,
+        "origin": "dev_mac",
+        "source": null,
+        "speaker": null,
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|SEEN_W1_R1|"
+        },
+        "wordsChanged": true,
+        "wordsFrom": "there"
+      }
     },
     {
       "input": {
@@ -692,7 +721,14 @@
         }
       },
       "name": "retired there and let go of here after that was said: not back",
-      "output": null
+      "output": {
+        "do": "mark",
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|SEEN_W1_R1|"
+        },
+        "wordsAt": null
+      }
     },
     {
       "input": {

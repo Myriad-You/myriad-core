@@ -107,6 +107,27 @@
       "output": {
         "error": "bad_input"
       }
+    },
+    {
+      "input": {
+        "here": "site",
+        "rows": [
+          {
+            "bodied": true,
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "bodied": true,
+            "id": "r1",
+            "kind": "memory.retire",
+            "origin": "dev_mac"
+          }
+        ]
+      },
+      "name": "a write and a retire of another end's, both bodies here",
+      "output": null
     }
   ],
   "version": 1
