@@ -271,6 +271,11 @@ struct Log<'a> {
     turned: bool,
     /// The clock of the last restore.
     restored: Option<i64>,
+    /// When the retires said before the last restore say it was retired: one
+    /// of those is put back, whatever the clocks that stamped them.
+    put_back: Vec<i64>,
+    /// When every retire so far says it was retired.
+    retire_ats: Vec<i64>,
     /// The latest clock of any row, forgotten or not: a row written after
     /// them has no earlier one, however slow this end's own clock is.
     latest: i64,
@@ -377,6 +382,8 @@ impl<'a> Log<'a> {
             stood: Stood::InUse,
             turned: false,
             restored: None,
+            put_back: Vec::new(),
+            retire_ats: Vec::new(),
             latest: ordered.last().map_or(0, |(hlc, _)| wall(hlc)),
             alive: false,
             forgotten: None,
@@ -426,6 +433,7 @@ impl<'a> Log<'a> {
                         why: short_why(&retire.why),
                         by: retire.by,
                     });
+                    log.retire_ats.extend(said.as_ref().map(|said| said.at));
                     log.stood = Stood::Retired(wall(hlc), said);
                     log.turned = true;
                 }
@@ -433,6 +441,7 @@ impl<'a> Log<'a> {
                     log.stood = Stood::InUse;
                     log.turned = true;
                     log.restored = Some(wall(hlc));
+                    log.put_back.clone_from(&log.retire_ats);
                 }
                 _ => {}
             }
@@ -927,11 +936,16 @@ fn take_beside(input: &TakeIn, log: &Log, local: &Local) -> Taken {
             // now: the name here stays (a retire written without one, by an
             // end that did not have it then), while it is still that retire:
             // put back in use since (or at that same moment: no name is
-            // better than a wrong one), it is the log's whole.
+            // better than a wrong one), it is the log's whole. Since: by the
+            // clocks, or by the log's order where the retire kept here is one
+            // said before the last restore (an end's own clock may run ahead
+            // of the log's).
             (Some(here), Some(there))
                 if short_why(&here.why) != there.why
                     || (there.by.is_some() && here.by != there.by)
-                    || log.restored.is_some_and(|restored| restored >= here.at) =>
+                    || (there.at != here.at
+                        && (log.restored.is_some_and(|restored| restored >= here.at)
+                            || log.put_back.contains(&here.at))) =>
             {
                 there.clone()
             }

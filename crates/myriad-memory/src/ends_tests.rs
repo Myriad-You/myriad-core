@@ -730,6 +730,49 @@ fn a_retire_naming_nothing_leaves_the_name_here() {
     let (memory, _) =
         kept(take_in(take(same_moment, Some(here.clone()), Some(state.clone()))).unwrap());
     assert_eq!(memory.retired, gone(T + 7, "superseded"));
+    // An end whose own clock runs ahead stamps its retire later than the
+    // restore's row says: by the log's order it was put back since.
+    let ahead = vec![
+        first.clone(),
+        with(
+            with(
+                retire("r1", T + 10, "dev_mac", "superseded"),
+                "at",
+                json!(T + 60_000),
+            ),
+            "by",
+            json!("memory:m2"),
+        ),
+        restore("s1", T + 20_000, "dev_mac"),
+        with(
+            retire("r2", T + 30_000, "dev_mac", "superseded"),
+            "at",
+            json!(T + 90_000),
+        ),
+    ];
+    let mut took = here.clone();
+    took.retired = Some(Retired {
+        at: T + 60_000,
+        why: "superseded".into(),
+        by: Some("memory:m2".into()),
+    });
+    let ahead_state = said_of(&took);
+    let (memory, _) = kept(take_in(take(ahead.clone(), Some(took), Some(ahead_state))).unwrap());
+    assert_eq!(memory.retired, gone(T + 90_000, "superseded"));
+    // Retired here since, not said yet: not one put back, the name stays.
+    let mut mine = here.clone();
+    mine.retired = Some(Retired {
+        at: T + 95_000,
+        why: "superseded".into(),
+        by: Some("memory:m2".into()),
+    });
+    let mut in_use_said = mine.clone();
+    in_use_said.retired = None;
+    match take_in(take(ahead, Some(mine.clone()), Some(said_of(&in_use_said)))).unwrap() {
+        Taken::Keep { memory, .. } => assert_eq!(memory.retired, mine.retired),
+        Taken::Mark { .. } | Taken::Nothing => {}
+        other => panic!("{other:?}"),
+    }
     let other = retire("r1", T + 5, "dev_mac", "deleted");
     let (memory, _) = kept(take_in(take(vec![first, other], Some(here), Some(state))).unwrap());
     assert_eq!(memory.retired, gone(T + 5, "deleted"));
@@ -781,7 +824,13 @@ fn an_unsaid_retire_stands_until_it_is_said() {
     // that is back here.
     let mut rows = rows;
     // (a row of its own is nothing to take in)
-    rows.push(retire("r2", T + 60, "site", "deleted"));
+    rows.push(row(
+        "r2",
+        T + 60,
+        "site",
+        "memory.retire",
+        Some(out[0].payload.clone()),
+    ));
     assert_eq!(
         take_in(take(rows.clone(), Some(here.clone()), Some(state.clone()))).unwrap(),
         Taken::Nothing
