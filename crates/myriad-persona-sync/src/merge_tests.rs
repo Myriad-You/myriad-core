@@ -733,9 +733,11 @@ fn vectors_still_come_with_words_from_the_device() {
     }
 }
 
-/// What took a memory's place there and did not come with it is not named.
+/// What took a memory's place there is named even when it did not come with
+/// it: a name of nothing reads as taken back, not sure; none at all as taken
+/// back for sure, and forgetting follows the names back.
 #[test]
-fn a_memory_does_not_name_one_that_did_not_come() {
+fn a_memory_still_names_one_that_did_not_come() {
     let taken_over = |id: &str, by: &str| {
         remembered(id, "旧的", NOW - 2_000, "dev_mac1", |body| {
             retired_at(body, NOW - 2_000, "superseded", Some(by));
@@ -757,9 +759,9 @@ fn a_memory_does_not_name_one_that_did_not_come() {
             came,
         ],
     );
-    assert_eq!(memory_of(&plan, "a").superseded_by, None);
+    assert_eq!(memory_of(&plan, "a").superseded_by.as_deref(), Some("gone"));
     assert_eq!(memory_of(&plan, "b").superseded_by.as_deref(), Some("came"));
     let body = memory_of(&plan, "on_host");
     assert_eq!(body.invalid_reason.as_deref(), Some("superseded"));
-    assert_eq!(body.superseded_by, None);
+    assert_eq!(body.superseded_by.as_deref(), Some("nowhere"));
 }

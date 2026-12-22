@@ -16,6 +16,9 @@
 //! - **In use or not**: as the side whose words stand. One the other side
 //!   retired after those words changed, for a reason, is retired too. What
 //!   the other side let fade is not let fade here.
+//!   What took its place (`supersededBy`) stays as that side named it, come
+//!   with it or not: a name of nothing reads as taken back, not sure; none
+//!   as taken back for sure, and forgetting follows the names back.
 //! - Everything else (what it is worth, who said it, where it was learned,
 //!   when it was made) stays the host's.
 //! - **When its words changed** (`wordsAt`), as it is kept: only what a side
@@ -25,8 +28,6 @@
 //!
 //! One only the other side has comes as it is, but one that faded and that
 //! the host itself wrote first: the host let it go since (`faded`).
-
-use std::collections::BTreeSet;
 
 use super::{Dropped, Map, Out, Side, SyncError, of_kind};
 use crate::{
@@ -66,9 +67,6 @@ pub(super) fn merge(
     dropped: &mut Vec<Dropped>,
 ) -> Result<(), SyncError> {
     let now = rev.wall_ms as i64;
-    // Whose standing (in use or not, and what took its place) the other side
-    // said.
-    let mut standing_from_other: BTreeSet<String> = BTreeSet::new();
     for entity in of_kind(host, Kind::Memory) {
         out.put(entity.clone(), Some(Side::Host));
     }
@@ -100,7 +98,6 @@ pub(super) fn merge(
                 )?,
                 Some(Side::Other),
             );
-            standing_from_other.insert(entity.id.clone());
             continue;
         };
         if kept.digest == entity.digest && kept.state == entity.state {
@@ -194,9 +191,6 @@ pub(super) fn merge(
         } else {
             State::Live
         };
-        if stands == Side::Other {
-            standing_from_other.insert(entity.id.clone());
-        }
         let (rev, origin, side) = if words_from_other {
             (held(&entity.rev, rev), &entity.origin, Some(Side::Other))
         } else {
@@ -206,29 +200,6 @@ pub(super) fn merge(
             EntityVersion::new(Kind::Memory, &entity.id, rev, origin, state, &body)?,
             side,
         );
-    }
-    // What took a memory's place on the other side and did not come with it
-    // is not named: a name of nothing reads as taken back.
-    for id in standing_from_other {
-        let key = (Kind::Memory, id);
-        let entity = &out.merged[&key];
-        let mut body: MemoryBody = entity.body_as()?;
-        let gone = body
-            .superseded_by
-            .as_ref()
-            .is_some_and(|by| !out.merged.contains_key(&(Kind::Memory, by.clone())));
-        if gone {
-            body.superseded_by = None;
-            let entity = EntityVersion::new(
-                Kind::Memory,
-                &entity.id,
-                entity.rev.clone(),
-                &entity.origin,
-                entity.state,
-                &body,
-            )?;
-            out.merged.insert(key, entity);
-        }
     }
     Ok(())
 }
