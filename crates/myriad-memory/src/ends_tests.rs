@@ -682,6 +682,33 @@ fn blanks_and_a_long_kind_are_no_change() {
 // ---- In use or not ----
 
 #[test]
+fn its_own_retire_by_a_slow_clock_keeps_its_name() {
+    // Put back, then retired here again by a clock behind the log's: what it
+    // says is earlier than the restore's row, and its own row names nothing.
+    // It is that same retire still, so the name here stays.
+    let retired_at = |id: &str, clock: i64, node: &str, at: i64| {
+        with(retire(id, clock, node, "superseded"), "at", json!(at))
+    };
+    let rows = vec![
+        write("w1", T, "dev_mac", "旧的", Some(T)),
+        retired_at("r1", T + 10, "dev_mac", T + 10),
+        restore("s1", T + 20_000, "dev_mac"),
+        retired_at("r2", T + 30_000, "site", T + 15_000),
+        write("w2", T + 40_000, "dev_mac", "新的", Some(T + 40_000)),
+    ];
+    let mut here = local("旧的", Some(T));
+    here.retired = Some(Retired {
+        at: T + 15_000,
+        why: "superseded".into(),
+        by: Some("memory:m2".into()),
+    });
+    let state = said_of(&here);
+    let (memory, _) = kept(take_in(take(rows, Some(here.clone()), Some(state))).unwrap());
+    assert_eq!(memory.text, "新的");
+    assert_eq!(memory.retired, here.retired);
+}
+
+#[test]
 fn a_write_whose_words_have_not_come_changes_nothing() {
     // Retired there, then written again with words that have not come (or
     // never will): it stays retired, and the old words are not back.
