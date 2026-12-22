@@ -1206,9 +1206,6 @@ impl World {
                     memory.evidence.clone(),
                     memory.refs.clone(),
                     memory.happened.clone(),
-                    // As its row's clock says where that one did not: the
-                    // end that wrote it still has its own.
-                    memory.words_at.filter(|_| told),
                 )
             };
             for pair in same.windows(2) {
@@ -1219,6 +1216,45 @@ impl World {
                     pair[0].0,
                     pair[1].0
                 );
+            }
+            // When its words changed: as the version that stands in her log
+            // has it, or later where this end itself changed them to these
+            // same words then (said when other words would stand over them).
+            // As its row's clock says where that one did not: the end that
+            // wrote it still has its own.
+            if told && let Some((_, first)) = same.first() {
+                let stands = self
+                    .log
+                    .iter()
+                    .enumerate()
+                    .filter(alive)
+                    .filter(|(_, said)| said.row.kind == "memory.write" && !said.withheld)
+                    .filter_map(|(_, said)| {
+                        let body = said.row.body.as_ref()?;
+                        let clock: i64 = said.row.hlc[..15].parse().ok()?;
+                        (body["text"] == json!(first.text))
+                            .then(|| body["wordsAt"].as_i64().unwrap_or(clock).min(clock))
+                    })
+                    .max();
+                let none = same.iter().all(|(_, memory)| memory.words_at.is_none());
+                for (node, memory) in &same {
+                    let fits = none
+                        || memory.words_at == stands
+                        || memory.words_at.is_some_and(|at| {
+                            stands.is_some_and(|stands| at > stands)
+                                && self.edits.iter().any(|edit| {
+                                    edit.object == *object
+                                        && edit.node == *node
+                                        && edit.text == memory.text
+                                        && edit.at == at
+                                })
+                        });
+                    assert!(
+                        fits,
+                        "{what}: {node} has its words as of {:?}, her log {stands:?}",
+                        memory.words_at
+                    );
+                }
             }
             // Of the changes of its words the last; where a write was
             // forgotten alone, the last of those some write still says.

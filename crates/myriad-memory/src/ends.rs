@@ -14,7 +14,11 @@
 //!   of its own when it says something else. So a write made only to say more
 //!   of old words never stands over newer ones, whoever knew of them. The
 //!   words it is found by go with its words: the newest that a write of those
-//!   same words has.
+//!   same words has. With the same words, an end's own later moment of
+//!   changing them stays with that end; when other words would stand over
+//!   them, that end keeps its own and writes them out at its next comparison.
+//!   An end that compares no more never writes it, and a whole merge takes
+//!   the earlier moment of the same words.
 //! - **When it comes to mind**: what the end keeps and what each end's newest
 //!   write says, put together (`myriad_merope::cues::merge`).
 //! - **What came beside** (evidence, the originals, when it happened), each on

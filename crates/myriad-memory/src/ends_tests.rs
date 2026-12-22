@@ -378,6 +378,164 @@ fn the_same_moment_goes_by_the_log() {
     assert_eq!(kept(take_in(there).unwrap()).0.text, "丙");
 }
 
+/// One end as a host runs it: what it keeps, and the state it keeps.
+struct Host {
+    here: &'static str,
+    local: Option<Local>,
+    state: Option<State>,
+}
+
+impl Host {
+    fn new(here: &'static str, local: Option<Local>) -> Self {
+        Host {
+            here,
+            local,
+            state: None,
+        }
+    }
+
+    fn take(&mut self, rows: &[LogRow]) {
+        let mut asked = take(rows.to_vec(), self.local.clone(), self.state.clone());
+        asked.here = self.here.into();
+        match take_in(asked).unwrap() {
+            Taken::Nothing => {}
+            Taken::Mark { state, words_at } => {
+                self.state = Some(state);
+                if let Some(at) = words_at {
+                    self.local.as_mut().unwrap().words_at = Some(at);
+                }
+            }
+            Taken::Keep { memory, state, .. } => {
+                self.local = Some(stored(&memory, self.local.as_ref()));
+                self.state = Some(state);
+            }
+            other => panic!("{}: {other:?}", self.here),
+        }
+    }
+
+    /// Asked; what it writes goes into her log with its clock at `at`.
+    fn ask(&mut self, rows: &mut Vec<LogRow>, at: i64) {
+        let mut asked = weigh(Some(rows.clone()), self.local.clone(), self.state.clone());
+        asked.here = self.here.into();
+        let answer = compare(asked).unwrap();
+        let look = again(&answer);
+        if let Compared::Write {
+            rows: out,
+            state,
+            words_at,
+            ..
+        } = answer
+        {
+            for (n, one) in out.into_iter().enumerate() {
+                let id = format!("{}-{}", self.here, rows.len());
+                let mut said = row(&id, at, self.here, &one.kind, Some(one.payload));
+                said.hlc = format!("{at:015}-{n:06}-{}", self.here);
+                rows.push(said);
+            }
+            self.state = Some(state);
+            if let Some(at) = words_at {
+                self.local.as_mut().unwrap().words_at = Some(at);
+            }
+            if look {
+                self.take(rows);
+            }
+        }
+    }
+
+    /// Changed here to these words at this moment.
+    fn change(&mut self, text: &str, at: i64) {
+        let local = self.local.as_mut().unwrap();
+        local.text = text.into();
+        local.words_at = Some(at);
+        local.changed_at = at;
+    }
+
+    fn words(&self) -> (&str, Option<i64>) {
+        let local = self.local.as_ref().unwrap();
+        (local.text.as_str(), local.words_at)
+    }
+}
+
+/// The same words changed here later than her log has them: that moment
+/// stays here, and is said once other words would stand over them, so every
+/// end comes to the same words as of the same moment, whichever it asks or
+/// takes in first.
+#[test]
+fn the_same_words_later_here_are_said_when_other_words_come() {
+    let (t1, t2, t3) = (T + 1_000, T + 2_000, T + 3_000);
+    for compare_first in [false, true] {
+        let mut rows = Vec::new();
+        let mut site = Host::new("site", Some(local("第 4 版", Some(T + 500))));
+        site.ask(&mut rows, T + 500);
+        rows.push(write("w1", t1, "dev_mac", "第 5 版", Some(t1)));
+        let mut mac = Host::new("dev_mac", None);
+        mac.take(&rows);
+        // Changed here to those same words, later, before they came.
+        site.change("第 5 版", t3);
+        site.take(&rows);
+        site.ask(&mut rows, t3);
+        assert_eq!(site.words(), ("第 5 版", Some(t3)));
+        // Other words, made between.
+        mac.change("第 7 版", t2);
+        mac.ask(&mut rows, t2);
+        if compare_first {
+            site.ask(&mut rows, t3 + 10);
+        }
+        site.take(&rows);
+        site.ask(&mut rows, t3 + 20);
+        mac.take(&rows);
+        site.take(&rows);
+        let mut ipad = Host::new("dev_ipad", None);
+        ipad.take(&rows);
+        for end in [&site, &mac, &ipad] {
+            assert_eq!(
+                end.words(),
+                ("第 5 版", Some(t3)),
+                "{} (asked first: {compare_first})",
+                end.here
+            );
+        }
+    }
+}
+
+/// Changed and changed back between two comparisons: nothing is said for
+/// it, as the words are what was said; once other words come between, those
+/// words are said as of their last moment here.
+#[test]
+fn changed_and_back_between_two_comparisons_said_when_other_words_come() {
+    let (t1, t2, t3) = (T + 1_000, T + 2_000, T + 3_000);
+    for compare_first in [false, true] {
+        let mut rows = vec![write("w1", t1, "dev_mac", "第 5 版", Some(t1))];
+        let mut site = Host::new("site", None);
+        site.take(&rows);
+        let mut mac = Host::new("dev_mac", None);
+        mac.take(&rows);
+        site.change("第 6 版", t3 - 500);
+        site.change("第 5 版", t3);
+        site.ask(&mut rows, t3);
+        assert_eq!(rows.len(), 1, "the words are as said");
+        mac.change("第 7 版", t2);
+        mac.ask(&mut rows, t2);
+        if compare_first {
+            site.ask(&mut rows, t3 + 10);
+        }
+        site.take(&rows);
+        site.ask(&mut rows, t3 + 20);
+        mac.take(&rows);
+        site.take(&rows);
+        let mut ipad = Host::new("dev_ipad", None);
+        ipad.take(&rows);
+        for end in [&site, &mac, &ipad] {
+            assert_eq!(
+                end.words(),
+                ("第 5 版", Some(t3)),
+                "{} (asked first: {compare_first})",
+                end.here
+            );
+        }
+    }
+}
+
 /// Changed and changed back by a clock behind, every change held to the
 /// moment of the row it changed, asked and taken in between: the last
 /// change stands, here and elsewhere.
