@@ -568,9 +568,11 @@ fn changed_and_changed_back_by_a_clock_behind() {
         );
         said.hlc = format!("{:015}-{:06}-site", T + 600_000, n + 1);
         rows.push(said);
-        let mut asked = take(rows.clone(), Some(here.clone()), Some(after));
+        let mut asked = take(rows.clone(), Some(here.clone()), Some(after.clone()));
         asked.now = now;
+        state = after;
         match take_in(asked).unwrap() {
+            Taken::Nothing => {}
             Taken::Mark {
                 state: marked,
                 words_at,

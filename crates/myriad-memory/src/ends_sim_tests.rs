@@ -159,6 +159,8 @@ struct World {
     texts: usize,
     /// How many comparisons asked to take in again at once.
     looked_again: usize,
+    /// Whole merges: (into, from).
+    merged: Vec<(&'static str, &'static str)>,
     /// Whether a memory's end result can still be told from `edits`.
     told: bool,
 }
@@ -194,6 +196,7 @@ impl World {
             kept_back: None,
             texts: 0,
             looked_again: 0,
+            merged: Vec::new(),
             told: true,
         }
     }
@@ -728,6 +731,7 @@ impl World {
         self.tick();
         self.trace
             .push(format!("{} merges {}", ENDS[host], ENDS[other]));
+        self.merged.push((ENDS[host], ENDS[other]));
         let side = |end: &End| -> Vec<EntityVersion> {
             let mut out = vec![her()];
             out.extend(end.memories.iter().map(|(id, memory)| {
@@ -985,9 +989,15 @@ impl World {
     }
 
     /// Everything reaches everyone and each has the pen in turn, until a
-    /// whole round writes nothing. How many rounds wrote.
+    /// whole round writes nothing. How many rounds wrote. Each round starts
+    /// with everything taken in: what an end takes can give it something to
+    /// say (words changed back to what it last said, and others written
+    /// since), so a round that writes nothing is one asked after that.
     fn settle(&mut self) -> usize {
         for round in 0..12 {
+            for end in 0..self.ends.len() {
+                self.take(end);
+            }
             let mut wrote = 0;
             for pen in 0..self.ends.len() {
                 self.pen = pen;
@@ -1004,6 +1014,8 @@ impl World {
             for end in 0..self.ends.len() {
                 self.take(end);
             }
+            self.trace
+                .push(format!("settle round {round}: {wrote} written"));
             if wrote == 0 {
                 return round;
             }
@@ -1015,6 +1027,7 @@ impl World {
     fn check(&mut self, what: &str) {
         let rounds = self.settle();
         assert!(rounds <= 4, "{what}: {rounds} rounds");
+        self.trace.push("ledger read over again".into());
         // Her ledger gone over again: what an end wrote of one it heard was
         // forgotten goes too, but what one made again after its own forget.
         for end in 0..self.ends.len() {
@@ -1025,6 +1038,7 @@ impl World {
             self.take(end);
         }
         let rows = self.log.len();
+        self.trace.push("asked once more: nothing to write".into());
         self.looked_again = 0;
         for pen in 0..self.ends.len() {
             self.pen = pen;
@@ -1152,11 +1166,23 @@ impl World {
                 assert_eq!(memory.retired.is_some(), last, "{what} at {}", end.node);
             }
             // What took its place: one name everywhere it is kept retired, or
-            // none on an end the log never named one to.
+            // none on an end the log never named one to. An end that put it
+            // back and retired it again between two comparisons, not said (a
+            // new reason or name alone is not), keeps its own: a retire the
+            // log never had.
+            let said_ats: BTreeSet<i64> = self
+                .log
+                .iter()
+                .enumerate()
+                .filter(alive)
+                .filter(|(_, said)| said.row.kind == "memory.retire")
+                .filter_map(|(_, said)| said.row.body.as_ref()?["at"].as_i64())
+                .collect();
             let names: BTreeSet<Option<String>> = self
                 .ends
                 .iter()
                 .filter_map(|end| end.memories.get(object)?.retired.as_ref())
+                .filter(|gone| said_ats.contains(&gone.at))
                 .map(|gone| gone.by.clone())
                 .collect();
             let named_in_log = self.log.iter().enumerate().filter(alive).any(|(_, said)| {
@@ -1168,7 +1194,8 @@ impl World {
                         .is_some_and(|body| body.get("by").is_some())
             });
             assert!(
-                names.iter().flatten().count() <= 1 && (names.len() == 1 || !named_in_log),
+                names.is_empty()
+                    || (names.iter().flatten().count() <= 1 && (names.len() == 1 || !named_in_log)),
                 "{what}: named as taken over by {names:?}"
             );
             // Every retire and every restore was said, or a later one was.
@@ -1218,8 +1245,9 @@ impl World {
                 );
             }
             // When its words changed: as the version that stands in her log
-            // has it, or later where this end itself changed them to these
-            // same words then (said when other words would stand over them).
+            // has it, or later where this end itself (or one merged into it
+            // whole) changed them to these same words then (said when other
+            // words would stand over them).
             // As its row's clock says where that one did not: the end that
             // wrote it still has its own.
             if told && let Some((_, first)) = same.first() {
@@ -1238,16 +1266,44 @@ impl World {
                     .max();
                 let none = same.iter().all(|(_, memory)| memory.words_at.is_none());
                 for (node, memory) in &same {
+                    // This end's own, or one merged in whole from an end
+                    // that had it.
+                    let mut from = vec![*node];
+                    while let Some(more) = self
+                        .merged
+                        .iter()
+                        .find(|(into, other)| from.contains(into) && !from.contains(other))
+                    {
+                        from.push(more.1);
+                    }
                     let fits = none
                         || memory.words_at == stands
                         || memory.words_at.is_some_and(|at| {
                             stands.is_some_and(|stands| at > stands)
-                                && self.edits.iter().any(|edit| {
+                                && (self.edits.iter().any(|edit| {
                                     edit.object == *object
-                                        && edit.node == *node
+                                        && from.contains(&edit.node.as_str())
                                         && edit.text == memory.text
                                         && edit.at == at
                                 })
+                                // Or as a write of these same words said it,
+                                // one forgotten since: the words are still
+                                // said, the moment stays where it was taken.
+                                || self.forgotten_rows.iter().any(|index| {
+                                    let said = &self.log[*index];
+                                    said.object == *object
+                                        && said.row.kind == "memory.write"
+                                        && said.row.body.as_ref().is_some_and(|body| {
+                                            let clock: i64 =
+                                                said.row.hlc[..15].parse().unwrap_or(i64::MAX);
+                                            body["text"] == json!(memory.text)
+                                                && body["wordsAt"]
+                                                    .as_i64()
+                                                    .unwrap_or(clock)
+                                                    .min(clock)
+                                                    == at
+                                        })
+                                }))
                         });
                     assert!(
                         fits,
@@ -1274,7 +1330,25 @@ impl World {
                 .edits
                 .iter()
                 .filter(|edit| edit.object == *object)
-                .filter(|edit| !forgotten || whole.iter().any(|body| body["text"] == edit.text))
+                // Where a write was forgotten, one some write left says: a
+                // write made since the change (the same words written before
+                // it are not it).
+                .filter(|edit| {
+                    !forgotten
+                        || self.log[edit.logged..]
+                            .iter()
+                            .enumerate()
+                            .any(|(at, said)| {
+                                alive(&(at + edit.logged, said))
+                                    && said.row.kind == "memory.write"
+                                    && !said.withheld
+                                    && said
+                                        .row
+                                        .body
+                                        .as_ref()
+                                        .is_some_and(|body| body["text"] == json!(edit.text))
+                            })
+                })
                 // At the same moment, the later in the log: where those words
                 // were last written since (one never written last), then the
                 // end.
@@ -1413,17 +1487,70 @@ fn traced(world: &mut World, go: impl FnOnce(&mut World)) {
     }
 }
 
-fn run(what: &str, set: impl Fn(&mut World)) {
+/// Every seed run to the end, its failures put together by what failed
+/// (the first line, numbers left out): how many, the first three seeds and
+/// the first one's whole trace; red once all are run.
+fn every_seed(what: &str, make: impl Fn(u64) -> World, go: impl Fn(&mut World, u64)) {
+    let mut failed: BTreeMap<String, (usize, Vec<u64>, String, String)> = BTreeMap::new();
     for seed in 0..SEEDS {
-        let mut world = World::new(seed);
-        set(&mut world);
-        traced(&mut world, |world| {
+        let mut world = make(seed);
+        let result =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| go(&mut world, seed)));
+        let Err(panic) = result else {
+            continue;
+        };
+        let message = panic
+            .downcast_ref::<String>()
+            .cloned()
+            .or_else(|| panic.downcast_ref::<&str>().map(|said| said.to_string()))
+            .unwrap_or_default();
+        let mut kind = String::new();
+        for c in message.lines().next().unwrap_or_default().chars() {
+            if !c.is_ascii_digit() {
+                kind.push(c);
+            } else if !kind.ends_with('#') {
+                kind.push('#');
+            }
+        }
+        let one = failed
+            .entry(kind)
+            .or_insert_with(|| (0, Vec::new(), message, world.trace.join("\n  ")));
+        one.0 += 1;
+        if one.1.len() < 3 {
+            one.1.push(seed);
+        }
+    }
+    if failed.is_empty() {
+        return;
+    }
+    for (kind, (count, seeds, message, trace)) in &failed {
+        eprintln!(
+            "{what}: {count} of {SEEDS} seeds: {kind}\n  seeds {seeds:?}\n  first: {message}\n  seed {}:\n  {trace}",
+            seeds[0]
+        );
+    }
+    panic!(
+        "{what}: {} seeds failed, {} kinds",
+        failed.values().map(|one| one.0).sum::<usize>(),
+        failed.len()
+    );
+}
+
+fn run(what: &str, set: impl Fn(&mut World)) {
+    every_seed(
+        what,
+        |seed| {
+            let mut world = World::new(seed);
+            set(&mut world);
+            world
+        },
+        |world, seed| {
             for _ in 0..STEPS {
                 world.step();
             }
             world.check(&format!("{what}, seed {seed}"));
-        });
-    }
+        },
+    );
 }
 
 #[test]
@@ -1486,17 +1613,21 @@ fn an_older_ends_writes_leave_every_end_alike() {
 /// their words changed.
 #[test]
 fn what_older_ends_kept_leaves_every_end_alike() {
-    for seed in 0..SEEDS {
-        let mut world = World::new(seed);
-        world.legacy = Some(4);
-        traced(&mut world, |world| {
+    every_seed(
+        "kept old",
+        |seed| {
+            let mut world = World::new(seed);
+            world.legacy = Some(4);
+            world
+        },
+        |world, seed| {
             world.old_start();
             for _ in 0..STEPS {
                 world.step();
             }
             world.check(&format!("kept old, seed {seed}"));
-        });
-    }
+        },
+    );
 }
 
 #[test]
@@ -1511,18 +1642,15 @@ fn one_forgotten_and_made_again_leaves_every_end_alike() {
 
 #[test]
 fn a_whole_merge_between_two_leaves_every_end_alike() {
-    for seed in 0..SEEDS {
-        let mut world = World::new(seed);
-        traced(&mut world, |world| {
-            for step in 0..STEPS {
-                world.step();
-                if step == STEPS / 2 {
-                    world.merge(1, 0);
-                }
+    every_seed("merged", World::new, |world, seed| {
+        for step in 0..STEPS {
+            world.step();
+            if step == STEPS / 2 {
+                world.merge(1, 0);
             }
-            world.check(&format!("merged, seed {seed}"));
-        });
-    }
+        }
+        world.check(&format!("merged, seed {seed}"));
+    });
 }
 
 /// An end given the pen without the other's newest change writes the old
@@ -1586,8 +1714,10 @@ fn a_write_withheld_for_good_and_then_retired() {
     world.check("withheld, then retired");
     assert_eq!(world.ends[0].memories["m0"].text, first);
     assert!(world.ends[0].memories["m0"].retired.is_some());
-    // One that never kept it has nothing to bring back.
-    assert!(!world.ends[2].memories.contains_key("m0"));
+    // One that never kept it brings it back retired, as her log has it.
+    let memory = &world.ends[2].memories["m0"];
+    assert_eq!(memory.text, first);
+    assert!(memory.retired.is_some());
 }
 
 /// A took B's place and B took C's on the site; the others get it all in one
