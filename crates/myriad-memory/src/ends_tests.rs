@@ -345,6 +345,20 @@ fn the_same_moment_goes_by_the_log() {
     assert!(!again(&next));
     assert_eq!(kinds(&written(next).0), ["memory.write"]);
 
+    // The same words written again later only to say more of them come
+    // where they first came: not over others of that moment.
+    let rows = vec![
+        write("w1", T + 1, "site", "甲", Some(T)),
+        write("w2", T + 2, "dev_mac", "乙", Some(T)),
+        with(
+            write("w3", T + 3, "v", "甲", Some(T)),
+            "when",
+            json!(["说起甲时"]),
+        ),
+    ];
+    let (memory, _) = kept(take_in(take(rows, None, None)).unwrap());
+    assert_eq!(memory.text, "乙");
+
     // A row that says no moment is as of its clock; changed one moment after
     // that by a clock behind, held to that same moment, the change still
     // comes after it, here and elsewhere.

@@ -437,6 +437,26 @@ impl<'a> Log<'a> {
                 _ => {}
             }
         }
+        // The same words at the same moment are where they first came: a
+        // write made again only to say more of them comes after nothing.
+        let first: Vec<u64> = log
+            .writes
+            .iter()
+            .map(|write| {
+                log.writes
+                    .iter()
+                    .filter(|other| {
+                        other.key.at == write.key.at
+                            && other.says(&write.body.text, &write.body.kind)
+                    })
+                    .map(|other| other.key.order)
+                    .min()
+                    .unwrap_or(write.key.order)
+            })
+            .collect();
+        for (write, order) in log.writes.iter_mut().zip(first) {
+            write.key.order = order;
+        }
         Ok(log)
     }
 
