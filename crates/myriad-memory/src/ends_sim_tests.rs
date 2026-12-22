@@ -264,11 +264,13 @@ impl World {
         if was.is_none() || was == Some(why.is_some()) {
             return;
         }
+        // One taken over names what took its place.
+        let by = (why == Some("superseded")).then(|| format!("memory:m{}", self.dice.below(4)));
         self.touch(end, object, |memory, now, _| {
             memory.retired = why.map(|why| Retired {
                 at: now,
                 why: why.into(),
-                by: None,
+                by,
             });
         });
         // Back to what her log was last told (in use, when nothing was) there
@@ -729,7 +731,10 @@ impl World {
                     created_at: 1,
                     invalid_at: retired.as_ref().map(|gone| gone.at * 1000),
                     invalid_reason: retired.as_ref().map(|gone| gone.why.clone()),
-                    superseded_by: None,
+                    superseded_by: retired
+                        .as_ref()
+                        .and_then(|gone| gone.by.as_deref())
+                        .map(|by| by.trim_start_matches("memory:").to_string()),
                     when: memory.when.clone(),
                     happened: memory.happened.clone(),
                     refs: memory.refs.clone(),
@@ -795,7 +800,7 @@ impl World {
             here.retired = body.invalid_at.map(|at| Retired {
                 at: at / 1000,
                 why: body.invalid_reason.unwrap_or_default(),
-                by: None,
+                by: body.superseded_by.clone().map(|by| format!("memory:{by}")),
             });
             here.words_at = body.words_at.map(|at| at / 1000);
             here.changed_at = entity.rev.wall_ms as i64;

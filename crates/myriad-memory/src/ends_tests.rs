@@ -636,6 +636,21 @@ fn a_retire_naming_nothing_leaves_the_name_here() {
         .unwrap(),
     );
     assert_eq!(memory.retired.unwrap().by.as_deref(), Some("memory:m3"));
+    // Put back since, and retired again naming nothing: that is the log's
+    // whole, not the name of the retire before.
+    let again_rows = vec![
+        first.clone(),
+        with(
+            retire("r1", T + 5, "dev_mac", "superseded"),
+            "by",
+            json!("memory:m2"),
+        ),
+        restore("s1", T + 7, "dev_mac"),
+        retire("r2", T + 9, "dev_mac", "superseded"),
+    ];
+    let (memory, _) =
+        kept(take_in(take(again_rows, Some(here.clone()), Some(state.clone()))).unwrap());
+    assert_eq!(memory.retired, gone(T + 9, "superseded"));
     let other = retire("r1", T + 5, "dev_mac", "deleted");
     let (memory, _) = kept(take_in(take(vec![first, other], Some(here), Some(state))).unwrap());
     assert_eq!(memory.retired, gone(T + 5, "deleted"));

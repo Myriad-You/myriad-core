@@ -269,6 +269,8 @@ struct Log<'a> {
     stood: Stood,
     /// A row said whether it is in use, one way or the other.
     turned: bool,
+    /// The clock of the last restore.
+    restored: Option<i64>,
     /// The latest clock of any row, forgotten or not: a row written after
     /// them has no earlier one, however slow this end's own clock is.
     latest: i64,
@@ -374,6 +376,7 @@ impl<'a> Log<'a> {
             writes: Vec::new(),
             stood: Stood::InUse,
             turned: false,
+            restored: None,
             latest: ordered.last().map_or(0, |(hlc, _)| wall(hlc)),
             alive: false,
             forgotten: None,
@@ -429,6 +432,7 @@ impl<'a> Log<'a> {
                 "memory.restore" => {
                     log.stood = Stood::InUse;
                     log.turned = true;
+                    log.restored = Some(wall(hlc));
                 }
                 _ => {}
             }
@@ -921,10 +925,12 @@ fn take_beside(input: &TakeIn, log: &Log, local: &Local) -> Taken {
         Stood::Retired(clock, there) => Some(match (&local.retired, there) {
             // The same reason, where the log names none of what holds it
             // now: the name here stays (a retire written without one, by an
-            // end that did not have it then).
+            // end that did not have it then), while it is still that retire:
+            // put back in use since, it is the log's whole.
             (Some(here), Some(there))
                 if short_why(&here.why) != there.why
-                    || (there.by.is_some() && here.by != there.by) =>
+                    || (there.by.is_some() && here.by != there.by)
+                    || log.restored.is_some_and(|restored| restored > here.at) =>
             {
                 there.clone()
             }
