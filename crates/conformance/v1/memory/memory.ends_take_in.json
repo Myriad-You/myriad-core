@@ -678,7 +678,7 @@
         "speaker": null,
         "state": {
           "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e",
-          "mark": "3|SEEN_W1_R1|"
+          "mark": "3|d29dd0a4ab30d9e5ed9ab1d3b29dd3c1|"
         },
         "wordsChanged": true,
         "wordsFrom": "there"
@@ -725,7 +725,7 @@
         "do": "mark",
         "state": {
           "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e",
-          "mark": "3|SEEN_W1_R1|"
+          "mark": "3|d29dd0a4ab30d9e5ed9ab1d3b29dd3c1|"
         },
         "wordsAt": null
       }
@@ -1330,7 +1330,7 @@
         "do": "mark",
         "state": {
           "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e",
-          "mark": "3|SEEN_W1_R1|"
+          "mark": "3|d29dd0a4ab30d9e5ed9ab1d3b29dd3c1|"
         },
         "wordsAt": null
       }

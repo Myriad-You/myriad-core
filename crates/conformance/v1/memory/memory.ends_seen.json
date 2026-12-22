@@ -127,7 +127,9 @@
         ]
       },
       "name": "a write and a retire of another end's, both bodies here",
-      "output": null
+      "output": {
+        "seen": "d29dd0a4ab30d9e5ed9ab1d3b29dd3c1"
+      }
     }
   ],
   "version": 1
