@@ -302,9 +302,34 @@ impl World {
         }
     }
 
-    /// Changes one thing beside the words of `object` at `end`.
+    /// Changes one thing beside the words of `object` at `end`: sometimes
+    /// back to what a write said before.
     fn beside(&mut self, end: usize, object: &str, field: &'static str) {
         let mut value = Value::Null;
+        let before: Vec<Value> = self
+            .log
+            .iter()
+            .filter(|said| said.object == object && !said.withheld)
+            .filter_map(|said| said.row.body.as_ref())
+            .filter(|body| body.get(field).is_some())
+            .cloned()
+            .collect();
+        if !before.is_empty() && self.dice.one_in(3) {
+            let was = before[self.dice.below(before.len() as u64)].clone();
+            self.touch(end, object, |memory, _, _| {
+                if field == "evidence" {
+                    memory.evidence = was["evidence"].as_str().map(str::to_string);
+                } else {
+                    memory.refs = serde_json::from_value(was["refs"].clone()).unwrap();
+                    if let Some(happened) = was.get("happened") {
+                        memory.happened = serde_json::from_value(happened.clone()).unwrap();
+                    }
+                }
+            });
+            // A change of its own not said yet is no longer there to say.
+            self.beside.remove(&(object.to_string(), end, field));
+            return;
+        }
         self.touch(end, object, |memory, _, n| {
             if field == "evidence" {
                 memory.evidence = Some(format!("依据 {n}"));
@@ -312,8 +337,6 @@ impl World {
             } else {
                 memory.refs = vec![format!("message:{n}")];
                 memory.happened = Some(Happened {
-                    // Never one said before: put back to that on purpose, it
-                    // reads as unchanged (a limit).
                     from: format!("{}-{:02}", 2000 + n / 12, n % 12 + 1),
                     to: None,
                     about: false,
@@ -949,20 +972,6 @@ impl World {
             let here = &mut self.ends[end];
             here.since
                 .retain(|index| reborn && forgetter.get(&log[*index].object) == Some(&end));
-            // No host does this: it clears no mark but for a whole merge, an
-            // import, or a copy written over from elsewhere. Where a row was
-            // forgotten, a thing changed beside the words since is not said
-            // (it may be what was forgotten), and stays at this end until
-            // the memory is read again for something new. Read again here, so
-            // that the rest can be held to being the same everywhere; what
-            // this hides is that one thing left on one end meanwhile.
-            if self.partial.is_some() || reborn {
-                for (object, state) in &mut here.states {
-                    if here.memories.contains_key(object) {
-                        state.mark = mark("", back_of(Some(&*state)));
-                    }
-                }
-            }
             self.take(end);
         }
         let rows = self.log.len();

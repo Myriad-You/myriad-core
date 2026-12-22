@@ -1013,6 +1013,64 @@
         },
         "wordsAt": null
       }
+    },
+    {
+      "input": {
+        "createdAt": 1797000000000,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000030,
+          "evidence": "旧依据",
+          "kind": "fact",
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "evidence": "旧依据",
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000000,
+              "evidence": "这边的新依据",
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000005-000000-dev_mac",
+            "id": "w2",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "state": {
+          "digest": "memory:02a6c0ca7c6be8687dbe83c74d03398c",
+          "mark": "3|seen|"
+        }
+      },
+      "name": "evidence put back to an older one: not said, and this end is to look again",
+      "output": {
+        "do": "write",
+        "rows": [],
+        "state": {
+          "digest": "memory:02a6c0ca7c6be8687dbe83c74d03398c",
+          "mark": null
+        },
+        "wordsAt": null
+      }
     }
   ],
   "version": 1

@@ -906,6 +906,74 @@ fn evidence_changed_here_is_said_whichever_comes_first() {
     }
 }
 
+/// Put back here to what an older write says: that is no change to say, and
+/// the end is to have the newest again.
+#[test]
+fn a_thing_put_back_to_an_older_one_gives_way() {
+    let first = write("w1", T, "dev_mac", "甲", Some(T));
+    let last = write("w2", T + 9, "dev_mac", "甲", Some(T));
+    for (field, older, newer) in [
+        ("evidence", json!("旧依据"), json!("新依据")),
+        ("refs", json!(["message:s1"]), json!(["message:s2"])),
+        (
+            "happened",
+            json!({"from": "2026-10"}),
+            json!({"from": "2026-11"}),
+        ),
+    ] {
+        let rows = vec![
+            with(first.clone(), field, older.clone()),
+            with(last.clone(), field, newer),
+        ];
+        let (was, state) = kept(take_in(take(rows.clone(), None, None)).unwrap());
+        let here = stored(&was, None);
+        let mut back = here.clone();
+        match field {
+            "evidence" => back.evidence = Some("旧依据".into()),
+            "refs" => back.refs = vec!["message:s1".into()],
+            _ => back.happened = serde_json::from_value(older).unwrap(),
+        }
+        let ask = |local: &Local, state: &State| {
+            compare(weigh(
+                Some(rows.clone()),
+                Some(local.clone()),
+                Some(state.clone()),
+            ))
+            .unwrap()
+        };
+        let (out, looked, words_at) = written(ask(&back, &state));
+        assert!(out.is_empty(), "{field}: {out:?}");
+        assert_eq!((&looked.digest, &looked.mark), (&state.digest, &None));
+        assert_eq!(words_at, None);
+        // Once: until the rows are taken in, it is nothing more.
+        assert_eq!(ask(&back, &looked), Compared::Nothing, "{field}");
+        let (memory, after) =
+            kept(take_in(take(rows.clone(), Some(back.clone()), Some(looked))).unwrap());
+        assert_eq!(memory, was, "{field}");
+        assert_eq!(after, state, "{field}");
+        assert_eq!(ask(&here, &after), Compared::Nothing, "{field}");
+
+        // With words changed besides, those go as ever, without it, and the
+        // rows are looked at again too.
+        back.text = "乙".into();
+        back.words_at = Some(T + 20);
+        let (out, after, _) = written(ask(&back, &state));
+        assert_eq!(kinds(&out), ["memory.write"], "{field}");
+        assert_eq!(out[0].payload.get(field), None, "{field}");
+        assert_eq!(after.mark, None, "{field}");
+        // So with only a retire to say.
+        back = Local {
+            text: "甲".into(),
+            words_at: Some(T),
+            retired: gone(T + 20, "faded"),
+            ..back
+        };
+        let (out, after, _) = written(ask(&back, &state));
+        assert_eq!(kinds(&out), ["memory.retire"], "{field}");
+        assert_eq!(after.mark, None, "{field}");
+    }
+}
+
 /// It stays on this end, whether the log has evidence or not, and is no
 /// reason to write.
 #[test]
@@ -960,12 +1028,28 @@ fn evidence_too_long_is_said_shorter_and_not_never() {
     let Taken::Mark { state, .. } = taken else {
         panic!("{taken:?}")
     };
-    let asked = weigh(Some(rows.clone()), Some(here), Some(state));
+    let asked = weigh(Some(rows.clone()), Some(here.clone()), Some(state.clone()));
     assert_eq!(compare(asked).unwrap(), Compared::Nothing);
-    let mut there = take(rows, None, None);
+    let mut there = take(rows.clone(), None, None);
     there.here = "dev_mac".into();
     let (memory, _) = kept(take_in(there).unwrap());
-    assert_eq!(memory.evidence, Some(short));
+    assert_eq!(memory.evidence, Some(short.clone()));
+    // What was said of it is no change of this end's own: newer evidence
+    // another end wrote since takes its place, and the old is not said again.
+    let mut newer = rows;
+    newer.push(with(
+        write("w3", T + 20, "dev_mac", "甲", Some(T)),
+        "evidence",
+        json!("新依据"),
+    ));
+    let (memory, after) =
+        kept(take_in(take(newer.clone(), Some(here.clone()), Some(state.clone()))).unwrap());
+    assert_eq!(memory.evidence.as_deref(), Some("新依据"));
+    assert_ne!(after.digest, state.digest);
+    // Nor is it said back before that: what is here is what her log was
+    // told.
+    let asked = weigh(Some(newer), Some(here), Some(state));
+    assert_eq!(compare(asked).unwrap(), Compared::Nothing);
 }
 
 /// It may be what came with the words forgotten.

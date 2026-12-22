@@ -20,7 +20,9 @@
 //! - **What came beside** (evidence, the originals, when it happened), each on
 //!   its own: the newest write that has one. What the end keeps and no write
 //!   ever said is its own change: it stands until it is said, unless a write
-//!   was forgotten (it may be from that one). Taking in and comparing go by
+//!   was forgotten (it may be from that one). Put back to what an older
+//!   write says, it is no change: comparing has the end look at the rows
+//!   again, which puts the newest in its place. Taking in and comparing go by
 //!   the same ([`Aside`]), so either may come first.
 //! - **In use or retired**: what the last `memory.retire` or
 //!   `memory.restore` says, and in use without one. A write changes nothing
@@ -299,7 +301,12 @@ struct Aside<T> {
     there: Option<T>,
 }
 
-impl<T> Aside<T> {
+impl<T: PartialEq> Aside<T> {
+    /// Whether taking in would put something else in the place of `mine`.
+    fn gives_way(&self, mine: Option<&T>) -> bool {
+        mine.is_some() && self.own.is_none() && self.there.as_ref() != mine
+    }
+
     /// What stands on this end.
     fn stands(self) -> Option<T> {
         self.own.or(self.there)
@@ -307,6 +314,9 @@ impl<T> Aside<T> {
 }
 
 struct Beside {
+    /// Something this end keeps is neither its own change nor the newest a
+    /// write says.
+    old: bool,
     evidence: Aside<String>,
     refs: Aside<Vec<String>>,
     happened: Aside<Happened>,
@@ -495,11 +505,18 @@ impl<'a> Log<'a> {
             .as_deref()
             .filter(|evidence| !evidence.trim().is_empty())
             .map(bounded_evidence);
-        let refs = refs_out(&local.refs);
+        let refs = Some(refs_out(&local.refs)).filter(|refs| !refs.is_empty());
+        let happened = &local.happened;
+        let evidences = self.aside(evidence.clone(), |body| body.evidence.clone());
+        let originals = self.aside(refs.clone(), refs_said);
+        let times = self.aside(happened.clone(), |body| body.happened.clone());
         Beside {
-            evidence: self.aside(evidence, |body| body.evidence.clone()),
-            refs: self.aside(Some(refs).filter(|refs| !refs.is_empty()), refs_said),
-            happened: self.aside(local.happened.clone(), |body| body.happened.clone()),
+            old: evidences.gives_way(evidence.as_ref())
+                || originals.gives_way(refs.as_ref())
+                || times.gives_way(happened.as_ref()),
+            evidence: evidences,
+            refs: originals,
+            happened: times,
         }
     }
 
@@ -1119,7 +1136,9 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
         }
         // Beside its words only what no write ever said is said now: her log
         // has the rest, or newer. What may not leave stays here.
+        let version = log.version();
         let Beside {
+            old,
             evidence,
             refs,
             happened,
@@ -1137,11 +1156,25 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
         };
         out.happened = said_now.2.clone().or(happened.there);
         words = out_digest(&out);
+        // Something here is as an older write says: that is not said again,
+        // and the newest is to take its place. Only the state is written for
+        // it, once: its mark goes, and the rows are taken in again.
+        let old = old && version.is_some();
+        let nothing = || match (had, &mark) {
+            (Some(had), Some(_)) if old => Compared::Write {
+                rows: Vec::new(),
+                state: State {
+                    digest: had.to_string(),
+                    mark: None,
+                },
+                words_at: None,
+            },
+            _ => Compared::Nothing,
+        };
         if as_said(&words) {
-            return Ok(Compared::Nothing);
+            return Ok(nothing());
         }
         known = said.is_some_and(|(_, said)| said == words);
-        let version = log.version();
         let there = version
             .as_ref()
             .map(|version| version.outgoing(log.said_speaker(), version.source.as_deref()));
@@ -1156,9 +1189,12 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
             // written again, only whether it is in use.
             words = said.map_or(WORDS_UNKNOWN, |(_, words)| words).to_string();
             if as_said(&words) || (said.is_none() && !retired) {
-                return Ok(Compared::Nothing);
+                return Ok(nothing());
             }
             known = true;
+        }
+        if old {
+            mark = None;
         }
         if !known {
             let (evidence, refs, happened) = said_now;
