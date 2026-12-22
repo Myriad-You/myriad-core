@@ -152,9 +152,21 @@ fn written(compared: Compared) -> (Vec<OutRow>, State, Option<i64>) {
             rows,
             state,
             words_at,
+            ..
         } => (rows, state, words_at),
         other => panic!("nothing written: {other:?}"),
     }
+}
+
+/// Whether the end is to take the memory in again at once.
+fn again(compared: &Compared) -> bool {
+    matches!(
+        compared,
+        Compared::Write {
+            look_again: true,
+            ..
+        }
+    )
 }
 
 fn kinds(rows: &[OutRow]) -> Vec<&str> {
@@ -277,7 +289,9 @@ fn words_said_that_do_not_stand_are_looked_at_again() {
         here.words_at = Some(words_at);
         let mut asked = weigh(Some(rows.clone()), Some(here.clone()), Some(state.clone()));
         asked.now = T + 430_000;
-        let (out, after, _) = written(compare(asked).unwrap());
+        let answer = compare(asked).unwrap();
+        assert_eq!(again(&answer), !stands);
+        let (out, after, _) = written(answer);
         assert_eq!(kinds(&out), ["memory.write"]);
         // One moment after the words it was changed from is after them, by
         // whatever clock.
@@ -501,6 +515,57 @@ fn one_retired_there_and_never_here_comes_retired() {
     let mut asked = take(rows("A", Some("B")), None, None);
     asked.forgotten_here = true;
     assert_eq!(take_in(asked).unwrap(), Taken::Nothing);
+}
+
+/// No state says what this end told her log, and a row of the log says
+/// whether it is in use: that stands, and the end takes it in again at once.
+#[test]
+fn with_no_state_a_row_that_said_stands() {
+    let first = write("w1", T, "site", "甲", Some(T));
+    let mut here = local("甲", Some(T));
+    here.retired = gone(T + 20, "faded");
+    let back = vec![
+        first.clone(),
+        retire("r1", T + 5, "site", "faded"),
+        restore("s1", T + 9, "site"),
+    ];
+    let replaced = vec![
+        first,
+        with(
+            retire("r1", T + 5, "site", "superseded"),
+            "by",
+            json!("memory:m2"),
+        ),
+    ];
+    let skipped = State {
+        digest: "skipped:0".into(),
+        mark: None,
+    };
+    for (rows, state, stands) in [
+        (back.clone(), None, None),
+        (back, Some(skipped.clone()), None),
+        (replaced.clone(), None, gone(T + 5, "superseded")),
+        (replaced, Some(skipped), gone(T + 5, "superseded")),
+    ] {
+        let answer = compare(weigh(Some(rows.clone()), Some(here.clone()), state)).unwrap();
+        assert!(again(&answer));
+        let (out, after, _) = written(answer);
+        assert!(out.is_empty(), "{out:?}");
+        assert!(after.digest.starts_with("retired:"));
+        assert_eq!(after.mark, None);
+        let (memory, after) =
+            kept(take_in(take(rows.clone(), Some(here.clone()), Some(after))).unwrap());
+        let mut stands = stands.clone();
+        if let Some(stands) = &mut stands {
+            stands.by = Some("memory:m2".into());
+        }
+        assert_eq!(memory.retired, stands);
+        let kept_here = stored(&memory, None);
+        assert_eq!(
+            compare(weigh(Some(rows), Some(kept_here), Some(after))).unwrap(),
+            Compared::Nothing
+        );
+    }
 }
 
 #[test]
@@ -991,12 +1056,13 @@ fn a_thing_put_back_to_an_older_one_gives_way() {
             ))
             .unwrap()
         };
+        assert!(again(&ask(&back, &state)), "{field}");
         let (out, looked, words_at) = written(ask(&back, &state));
         assert!(out.is_empty(), "{field}: {out:?}");
         assert_eq!((&looked.digest, &looked.mark), (&state.digest, &None));
         assert_eq!(words_at, None);
-        // Once: until the rows are taken in, it is nothing more.
-        assert_eq!(ask(&back, &looked), Compared::Nothing, "{field}");
+        // The same until the rows are taken in, which is at once.
+        assert_eq!(ask(&back, &looked), ask(&back, &state), "{field}");
         let (memory, after) =
             kept(take_in(take(rows.clone(), Some(back.clone()), Some(looked))).unwrap());
         assert_eq!(memory, was, "{field}");
@@ -1007,6 +1073,7 @@ fn a_thing_put_back_to_an_older_one_gives_way() {
         // rows are looked at again too.
         back.text = "乙".into();
         back.words_at = Some(T + 20);
+        assert!(again(&ask(&back, &state)), "{field}");
         let (out, after, _) = written(ask(&back, &state));
         assert_eq!(kinds(&out), ["memory.write"], "{field}");
         assert_eq!(out[0].payload.get(field), None, "{field}");
@@ -1018,6 +1085,7 @@ fn a_thing_put_back_to_an_older_one_gives_way() {
             retired: gone(T + 20, "faded"),
             ..back
         };
+        assert!(again(&ask(&back, &state)), "{field}");
         let (out, after, _) = written(ask(&back, &state));
         assert_eq!(kinds(&out), ["memory.retire"], "{field}");
         assert_eq!(after.mark, None, "{field}");

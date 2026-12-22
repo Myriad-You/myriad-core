@@ -413,15 +413,27 @@ impl World {
                 let turned = rows
                     .iter()
                     .any(|row| !row.forgotten && row.kind != "memory.write");
-                if turned
-                    && asked.state.is_none()
-                    && let Some(turn) = self.turns.get_mut(&(object.clone(), end))
-                {
-                    // It keeps no state of it, and a row says: as the log.
-                    turn.said = true;
-                }
+                let unknown = asked
+                    .state
+                    .as_ref()
+                    .is_none_or(|state| in_log(&state.digest).is_none());
                 asked.rows = Some(rows);
                 answer = compare(asked).unwrap();
+                if turned && unknown {
+                    // It keeps no state of it, and a row says: as the log,
+                    // and nothing of it is said from here.
+                    if let Compared::Write { rows, .. } = &answer {
+                        assert!(
+                            rows.iter().all(|row| row.kind == "memory.write"),
+                            "seed {}: {object} at {} said against the log: {rows:?}",
+                            self.seed,
+                            self.ends[end].node
+                        );
+                    }
+                    if let Some(turn) = self.turns.get_mut(&(object.clone(), end)) {
+                        turn.said = true;
+                    }
+                }
             }
             match answer {
                 Compared::Nothing => {}
@@ -431,6 +443,7 @@ impl World {
                     rows,
                     state,
                     words_at,
+                    look_again,
                 } => {
                     self.trace.push(format!(
                         "{} writes {object}: {}",
@@ -444,6 +457,11 @@ impl World {
                     self.ends[end].states.insert(object.clone(), state);
                     if let Some(at) = words_at {
                         self.ends[end].memories.get_mut(&object).unwrap().words_at = Some(at);
+                    }
+                    if look_again {
+                        // As a host does: taken in at once, not with the
+                        // next batch.
+                        self.take_one(end, &object);
                     }
                 }
             }

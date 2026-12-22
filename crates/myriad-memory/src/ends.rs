@@ -1053,10 +1053,18 @@ pub enum Compared {
         /// When its words changed, for the end to keep with it, and nothing
         /// else of it: none when the end has that already.
         words_at: Option<i64>,
+        /// Take the memory in again as soon as this is written, not with the
+        /// next batch: what her log has stands over something here.
+        #[serde(skip_serializing_if = "is_false")]
+        look_again: bool,
     },
     /// Her log would not take it (it says nothing): only the state is
     /// written, and it is not looked at again until it says something else.
     Skip { state: State },
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }
 
 fn out_row(kind: &str, payload: impl Serialize) -> OutRow {
@@ -1106,6 +1114,7 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
                     mark,
                 },
                 words_at: None,
+                look_again: false,
             },
             _ => Compared::Nothing,
         });
@@ -1130,6 +1139,8 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
     let mut words_at = None;
     let mut rows = Vec::new();
     let mut was_retired = said.is_some_and(|(retired, _)| retired);
+    let mut look_again = false;
+    let mut follow_log = false;
     if !known {
         let Some(given) = &input.rows else {
             return Ok(Compared::NeedRows);
@@ -1173,16 +1184,18 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
         words = out_digest(&out);
         // Something here is as an older write says: that is not said again,
         // and the newest is to take its place. Only the state is written for
-        // it, once: its mark goes, and the rows are taken in again.
+        // it: its mark goes, and the rows are taken in again at once (that
+        // puts the newest here, so this is asked for no more).
         let old = old && version.is_some();
-        let nothing = || match (had, &mark) {
-            (Some(had), Some(_)) if old => Compared::Write {
+        let nothing = || match had {
+            Some(had) if old => Compared::Write {
                 rows: Vec::new(),
                 state: State {
                     digest: had.to_string(),
                     mark: None,
                 },
                 words_at: None,
+                look_again: true,
             },
             _ => Compared::Nothing,
         };
@@ -1210,6 +1223,15 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
         }
         if old {
             mark = None;
+            look_again = true;
+        }
+        // No state says what this end told her log of whether it is in use,
+        // and a row of the log says: that stands, as taking in has it. The
+        // state says what is here, so that taking in reads it as the log's.
+        if said.is_none() && log.turned {
+            follow_log = true;
+            mark = None;
+            look_again = true;
         }
         if !known {
             let (evidence, refs, happened) = said_now;
@@ -1245,12 +1267,14 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
                 // Said, and still the log's are the later: every end keeps
                 // those, and this one is to look again too.
                 mark = None;
+                look_again = true;
             }
             // Her log was told it is retired, but has no such row.
             was_retired &= log.turned;
         }
     }
     match &local.retired {
+        _ if follow_log => {}
         // One said retired already is not again when it is written: a write
         // changes nothing of it, and another end may have put it back since.
         Some(gone) if !was_retired => rows.push(retire_row(gone)),
@@ -1266,6 +1290,7 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
             mark,
         },
         words_at,
+        look_again,
     })
 }
 
