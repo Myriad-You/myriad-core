@@ -1170,6 +1170,25 @@ fn evidence_too_long_is_said_shorter_and_not_never() {
     assert_eq!(compare(asked).unwrap(), Compared::Nothing);
 }
 
+/// A key whole is looked for before the evidence is held to what a write
+/// takes: cut there, it would be no key to read, and still one.
+#[test]
+fn evidence_with_a_key_at_the_cut_does_not_go_out() {
+    let key = "sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
+    for before in [3_995, 4_005] {
+        let whole = format!("{}{key}", "长".repeat(before));
+        assert!(!myriad_nodes::evidence::may_leave(&whole));
+        if before < 4_000 {
+            assert!(myriad_nodes::evidence::may_leave(&bounded_evidence(&whole)));
+        }
+        let mut here = local("甲", Some(T));
+        here.evidence = Some(whole);
+        let (out, _, _) = written(compare(weigh(Some(Vec::new()), Some(here), None)).unwrap());
+        assert_eq!(kinds(&out), ["memory.write"]);
+        assert_eq!(out[0].payload.get("evidence"), None, "{before}");
+    }
+}
+
 /// It may be what came with the words forgotten.
 #[test]
 fn evidence_nobody_said_goes_when_a_write_was_forgotten() {

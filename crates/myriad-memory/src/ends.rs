@@ -599,10 +599,13 @@ fn speaker_word(speaker: MemorySpeaker) -> String {
     .to_string()
 }
 
-/// The evidence as it may go out with its memory: held to what the log takes
-/// first, so one too long goes out shorter and not never.
+/// The evidence as it may go out with its memory: whole, it may leave; held
+/// to what the log takes, so one too long goes out shorter and not never, it
+/// may still. A key cut in two where it is held is no key to read, and still
+/// one.
 fn evidence_out(evidence: Option<&str>) -> Option<String> {
     evidence
+        .filter(|whole| myriad_nodes::evidence::may_leave(whole))
         .map(bounded_evidence)
         .filter(|evidence| evidence_holds(evidence) && myriad_nodes::evidence::may_leave(evidence))
 }
