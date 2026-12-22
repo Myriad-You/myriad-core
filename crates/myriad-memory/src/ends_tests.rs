@@ -345,20 +345,6 @@ fn the_same_moment_goes_by_the_log() {
     assert!(!again(&next));
     assert_eq!(kinds(&written(next).0), ["memory.write"]);
 
-    // The same words written again later only to say more of them come
-    // where they first came: not over others of that moment.
-    let rows = vec![
-        write("w1", T + 1, "site", "甲", Some(T)),
-        write("w2", T + 2, "dev_mac", "乙", Some(T)),
-        with(
-            write("w3", T + 3, "v", "甲", Some(T)),
-            "when",
-            json!(["说起甲时"]),
-        ),
-    ];
-    let (memory, _) = kept(take_in(take(rows, None, None)).unwrap());
-    assert_eq!(memory.text, "乙");
-
     // A row that says no moment is as of its clock; changed one moment after
     // that by a clock behind, held to that same moment, the change still
     // comes after it, here and elsewhere.
@@ -390,6 +376,70 @@ fn the_same_moment_goes_by_the_log() {
     let mut there = take(all, None, None);
     there.here = "dev_ipad".into();
     assert_eq!(kept(take_in(there).unwrap()).0.text, "丙");
+}
+
+/// Changed and changed back by a clock behind, every change held to the
+/// moment of the row it changed, asked and taken in between: the last
+/// change stands, here and elsewhere.
+#[test]
+fn changed_and_changed_back_by_a_clock_behind() {
+    let now = T + 430_000;
+    let mut rows = vec![write("w1", T + 600_000, "v", "乙", None)];
+    let mut asked = take(rows.clone(), None, None);
+    asked.now = now;
+    let (memory, mut state) = kept(take_in(asked).unwrap());
+    let mut here = stored(&memory, None);
+    for (n, text) in ["丙", "乙"].into_iter().enumerate() {
+        // As the host stamps it: max(now, wordsAt + 1).
+        here.text = text.into();
+        here.words_at = Some(now.max(here.words_at.unwrap() + 1));
+        here.changed_at = now;
+        let mut asked = weigh(Some(rows.clone()), Some(here.clone()), Some(state.clone()));
+        asked.now = now;
+        let (out, after, words_at) = written(compare(asked).unwrap());
+        assert_eq!(kinds(&out), ["memory.write"], "{text}");
+        if let Some(at) = words_at {
+            here.words_at = Some(at);
+        }
+        let mut said = row(
+            &format!("w{}", n + 2),
+            T + 600_000,
+            "site",
+            "memory.write",
+            Some(out[0].payload.clone()),
+        );
+        said.hlc = format!("{:015}-{:06}-site", T + 600_000, n + 1);
+        rows.push(said);
+        let mut asked = take(rows.clone(), Some(here.clone()), Some(after));
+        asked.now = now;
+        match take_in(asked).unwrap() {
+            Taken::Mark {
+                state: marked,
+                words_at,
+            } => {
+                state = marked;
+                if let Some(at) = words_at {
+                    here.words_at = Some(at);
+                }
+            }
+            Taken::Keep {
+                memory,
+                state: taken,
+                ..
+            } => {
+                here = stored(&memory, Some(&here));
+                state = taken;
+            }
+            other => panic!("{text}: {other:?}"),
+        }
+        assert_eq!(here.text, text);
+    }
+    let mut asked = weigh(Some(rows.clone()), Some(here), Some(state));
+    asked.now = now;
+    assert_eq!(compare(asked).unwrap(), Compared::Nothing);
+    let mut there = take(rows, None, None);
+    there.here = "dev_ipad".into();
+    assert_eq!(kept(take_in(there).unwrap()).0.text, "乙");
 }
 
 #[test]

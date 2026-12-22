@@ -60,6 +60,8 @@ struct Edit {
     over: Option<String>,
     /// It went into the log, so it is not lost with the end's own copy.
     said: bool,
+    /// How long her log was when it was made: its rows come after.
+    logged: usize,
 }
 
 /// A memory retired or put back in use at an end.
@@ -204,7 +206,24 @@ impl World {
     fn edit(&mut self, end: usize, object: &str) {
         self.tick();
         self.texts += 1;
-        let text = format!("第 {} 版", self.texts);
+        // Now and then back to words it had before (not the ones it has).
+        let now_says = self.ends[end]
+            .memories
+            .get(object)
+            .map(|memory| memory.text.clone());
+        let used: Vec<String> = self
+            .edits
+            .iter()
+            .filter(|edit| edit.object == object && Some(&edit.text) != now_says.as_ref())
+            .map(|edit| edit.text.clone())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let text = if !used.is_empty() && self.dice.one_in(5) {
+            used[self.dice.below(used.len() as u64)].clone()
+        } else {
+            format!("第 {} 版", self.texts)
+        };
         // One moment after the words it changes at least: whoever changed
         // those, and by whatever clock, this comes after.
         let before = self.ends[end]
@@ -254,6 +273,7 @@ impl World {
             node: node.into(),
             over,
             said: false,
+            logged: self.log.len(),
         });
     }
 
@@ -1219,10 +1239,11 @@ impl World {
                 .iter()
                 .filter(|edit| edit.object == *object)
                 .filter(|edit| !forgotten || whole.iter().any(|body| body["text"] == edit.text))
-                // At the same moment, the later in the log (one never written
-                // last), then the end.
+                // At the same moment, the later in the log: where those words
+                // were last written since (one never written last), then the
+                // end.
                 .max_by_key(|edit| {
-                    let place = self.log.iter().position(|said| {
+                    let place = self.log[edit.logged..].iter().rposition(|said| {
                         said.object == *object
                             && said.row.kind == "memory.write"
                             && said
@@ -1231,7 +1252,11 @@ impl World {
                                 .as_ref()
                                 .is_some_and(|body| body["text"] == json!(edit.text))
                     });
-                    (edit.at, place.unwrap_or(usize::MAX), edit.node.clone())
+                    (
+                        edit.at,
+                        place.map_or(usize::MAX, |place| place + edit.logged),
+                        edit.node.clone(),
+                    )
                 });
             let withheld = self.withheld.iter().any(|(one, _)| one == object);
             if withheld {
@@ -1244,6 +1269,12 @@ impl World {
                         && edit.said
                         && !forgotten
                         && edit.over.as_ref() == Some(&memory.text)
+                        // Not where those words were made again since.
+                        && !self.edits.iter().any(|later| {
+                            later.object == *object
+                                && later.text == memory.text
+                                && later.at >= edit.at
+                        })
                 });
                 assert!(undone.is_none(), "{what}: put back over {undone:?}");
             }
