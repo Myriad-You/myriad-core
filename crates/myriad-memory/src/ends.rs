@@ -926,11 +926,12 @@ fn take_beside(input: &TakeIn, log: &Log, local: &Local) -> Taken {
             // The same reason, where the log names none of what holds it
             // now: the name here stays (a retire written without one, by an
             // end that did not have it then), while it is still that retire:
-            // put back in use since, it is the log's whole.
+            // put back in use since (or at that same moment: no name is
+            // better than a wrong one), it is the log's whole.
             (Some(here), Some(there))
                 if short_why(&here.why) != there.why
                     || (there.by.is_some() && here.by != there.by)
-                    || log.restored.is_some_and(|restored| restored > here.at) =>
+                    || log.restored.is_some_and(|restored| restored >= here.at) =>
             {
                 there.clone()
             }

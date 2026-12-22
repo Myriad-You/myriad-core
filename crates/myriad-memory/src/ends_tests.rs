@@ -715,6 +715,21 @@ fn a_retire_naming_nothing_leaves_the_name_here() {
     let (memory, _) =
         kept(take_in(take(again_rows, Some(here.clone()), Some(state.clone()))).unwrap());
     assert_eq!(memory.retired, gone(T + 9, "superseded"));
+    // Put back at the very moment it was retired here: which came first is
+    // not known, and no name is better than a wrong one.
+    let same_moment = vec![
+        first.clone(),
+        with(
+            retire("r1", T + 3, "dev_mac", "superseded"),
+            "by",
+            json!("memory:m2"),
+        ),
+        restore("s1", T + 5, "dev_mac"),
+        retire("r2", T + 7, "dev_mac", "superseded"),
+    ];
+    let (memory, _) =
+        kept(take_in(take(same_moment, Some(here.clone()), Some(state.clone()))).unwrap());
+    assert_eq!(memory.retired, gone(T + 7, "superseded"));
     let other = retire("r1", T + 5, "dev_mac", "deleted");
     let (memory, _) = kept(take_in(take(vec![first, other], Some(here), Some(state))).unwrap());
     assert_eq!(memory.retired, gone(T + 5, "deleted"));
