@@ -155,6 +155,8 @@ struct World {
     kept_back: Option<u64>,
     /// How many texts there have been.
     texts: usize,
+    /// How many comparisons asked to take in again at once.
+    looked_again: usize,
     /// Whether a memory's end result can still be told from `edits`.
     told: bool,
 }
@@ -189,6 +191,7 @@ impl World {
             old: None,
             kept_back: None,
             texts: 0,
+            looked_again: 0,
             told: true,
         }
     }
@@ -461,6 +464,7 @@ impl World {
                         self.ends[end].memories.get_mut(&object).unwrap().words_at = Some(at);
                     }
                     if look_again {
+                        self.looked_again += 1;
                         // As a host does: taken in at once, not with the
                         // next batch.
                         self.take_one(end, &object);
@@ -1001,10 +1005,12 @@ impl World {
             self.take(end);
         }
         let rows = self.log.len();
+        self.looked_again = 0;
         for pen in 0..self.ends.len() {
             self.pen = pen;
             assert_eq!(self.compare(), 0, "{what}: more to write");
         }
+        assert_eq!(self.looked_again, 0, "{what}: still asks to look again");
         assert_eq!(self.log.len(), rows);
         let objects: BTreeSet<String> = self.log.iter().map(|said| said.object.clone()).collect();
         for object in &objects {
