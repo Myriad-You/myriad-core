@@ -20,6 +20,7 @@ pub(super) const TESTED: &[&str] = &[
     "nodes.carried_id",
     "nodes.fact_rows",
     "nodes.fold",
+    "nodes.hang",
     "nodes.home_owed",
     "nodes.home_send",
     "nodes.home_take",
@@ -48,7 +49,11 @@ pub(super) const TESTED: &[&str] = &[
     "nodes.resting_on",
     "nodes.retract",
     "nodes.row_id",
+    "nodes.row_intent",
+    "nodes.row_intent_status",
     "nodes.session_rows",
+    "nodes.sore_closed",
+    "nodes.sore_item",
     "nodes.sort_input",
     "nodes.sort_read",
     "nodes.sources",
@@ -164,6 +169,82 @@ fn a_refused_row_is_named_by_its_field_never_by_its_value() {
             "a row: its clock's node is not its origin",
             "a row: its subject is not of its audience",
             "a row: its kind is about another type of object",
+        ]
+    );
+}
+
+/// The rows these hold are her words about people: a refusal says which
+/// field, never what was in it.
+#[test]
+fn a_refused_hang_names_a_field_never_a_value() {
+    let secret = "sensitive-synthetic-value";
+    let row = json!({
+        "row": {"id": "mem_1", "source": "us", "speaker": "agent", "content": secret},
+        "audience": "personal:7", "person": "7", "zone": "Asia/Shanghai",
+    });
+    let with = |path: &str, value: Value| {
+        let mut bad = row.clone();
+        *bad.pointer_mut(path).unwrap() = value;
+        ("nodes.hang", bad)
+    };
+    let mut extra = row.clone();
+    extra["row"]["evidence"] = json!({"handle": secret});
+    let mut before = row.clone();
+    before["before"] = json!({"id": format!("{secret}\u{7}"), "source": "sore"});
+    let cases = [
+        with("/audience", json!(secret)),
+        with("/audience", json!(format!("personal:{secret}\u{7}"))),
+        with("/person", json!(format!("{secret} x"))),
+        with("/zone", json!(secret)),
+        with("/zone", json!(format!("{secret} x"))),
+        with("/row/id", json!(format!("{secret}\u{7}"))),
+        with("/row/source", json!(format!("{secret}\u{7}"))),
+        // Evidence is the string as it is kept, not what it reads as.
+        ("nodes.hang", extra),
+        ("nodes.hang", before),
+        (
+            "nodes.sore_item",
+            json!({"items": [], "memory": format!("{secret}\u{7}")}),
+        ),
+        (
+            "nodes.sore_item",
+            json!({"items": [], "follows": format!("{secret}\u{7}"), "memory": "mem_1"}),
+        ),
+        (
+            "nodes.sore_closed",
+            json!({"item": "sore-mem_0", "because": secret}),
+        ),
+        (
+            "nodes.row_intent",
+            json!({"source": secret, "content": secret}),
+        ),
+        ("nodes.row_intent_status", json!({"source": secret})),
+    ];
+    let mut messages = Vec::new();
+    for (call, bad) in cases {
+        let (status, out) = ffi(call, &bad);
+        let message = out["error"]["message"].as_str().unwrap_or("").to_string();
+        assert_eq!(status, STATUS_BAD_INPUT, "{call}: {out}");
+        assert!(!message.contains("sensitive"), "{call}: {message}");
+        messages.push(message);
+    }
+    assert_eq!(
+        messages,
+        [
+            "audience is not personal:, own: or group:",
+            "audience holds a control character",
+            "a person or group id is not empty and holds no comma or space",
+            "zone is not one the core knows",
+            "trigger zone is an IANA name or ±hh:mm",
+            "row id holds a control character",
+            "row source holds a control character",
+            "input does not fit the call",
+            "before id holds a control character",
+            "memory holds a control character",
+            "follows holds a control character",
+            "input does not fit the call",
+            "input does not fit the call",
+            "input does not fit the call",
         ]
     );
 }

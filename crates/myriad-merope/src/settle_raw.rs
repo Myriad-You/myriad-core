@@ -23,6 +23,8 @@ use crate::chat_remember::{
     read_requests, read_settle, settle_evidence_holds, settle_schema, strip_json_fence, taken_back,
 };
 
+pub mod stretch;
+
 pub const RAW_SETTLE_SCHEMA_NAME: &str = "merope_chat_settle_raw";
 
 /// Quiet this long, a talk is gone over.

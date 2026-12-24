@@ -24,16 +24,16 @@ use crate::{
 /// The envelope's fixed `format`.
 pub const FORMAT: &str = "myriad.her";
 /// Bumped only for a change an older side cannot read; a new optional
-/// field does not bump it. 3 added `speech_said`. `undertone` came later
-/// without a bump: a side's sync hello says this number, and a Mac that
-/// reads only up to it stops syncing when it is higher. A side older than
-/// `undertone` refuses only what carries one (a move or an export once she
-/// has an undertone, and its log rows), so it is held back by deploying
-/// in order: every end first, then the host writing it.
-pub const FORMAT_VERSION: u32 = 3;
-/// The versions this side reads: what it writes, and 2, which is 3 without
-/// `speech_said` (a file exported before it still comes back).
-pub const READ_FORMAT_VERSIONS: [u32; 2] = [2, FORMAT_VERSION];
+/// field does not bump it. 3 added `speech_said`; `undertone` came later
+/// without a bump. 4 added a memory's `when`, `happened`, `refs` and
+/// `wordsAt` and the kind `on_mind`: everything is written in 4, and a side that reads only
+/// up to 3 refuses it by this number (a Mac of 3 stops syncing when a
+/// site's hello says more).
+pub const FORMAT_VERSION: u32 = 4;
+/// The versions this side reads: what it writes, 3, and 2, which is 3
+/// without `speech_said` (a file exported before still comes back). What
+/// a later version added is refused in an earlier one.
+pub const READ_FORMAT_VERSIONS: [u32; 3] = [2, 3, FORMAT_VERSION];
 
 /// Whether this side reads `myriad.her` version `version`; why not, when
 /// not, as an older side would be told.
@@ -42,7 +42,7 @@ pub fn check_format_version(version: u32) -> Result<(), SyncError> {
         return Ok(());
     }
     Err(SyncError::new(format!(
-        "format version {version} is not one this side reads (2, {FORMAT_VERSION})"
+        "format version {version} is not one this side reads (2, 3, {FORMAT_VERSION})"
     )))
 }
 /// The one person a synced memory can be with.
@@ -76,8 +76,9 @@ pub struct Envelope {
 /// the rest (since format version 2) cross only when she moves or is
 /// exported whole: what she said with the owner, what she proposed, her
 /// pace and what she is doing now, which set each end wears, her state
-/// toward the owner, the history of her persona's fields and (since format
-/// version 3) the ledger of what she said to the owner.
+/// toward the owner, the history of her persona's fields, (since format
+/// version 3) the ledger of what she said to the owner and (since 4) what
+/// stays on her mind.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
@@ -88,6 +89,7 @@ pub enum Kind {
     FieldHistory,
     Intention,
     Memory,
+    OnMind,
     Outfit,
     OwnerState,
     Pace,
@@ -107,7 +109,7 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 23] = [
+    pub const ALL: [Kind; 24] = [
         Kind::AffectAnchor,
         Kind::AffectEvent,
         Kind::Conversation,
@@ -115,6 +117,7 @@ impl Kind {
         Kind::FieldHistory,
         Kind::Intention,
         Kind::Memory,
+        Kind::OnMind,
         Kind::Outfit,
         Kind::OwnerState,
         Kind::Pace,
@@ -164,6 +167,7 @@ impl Kind {
             Kind::FieldHistory => "field_history",
             Kind::Intention => "intention",
             Kind::Memory => "memory",
+            Kind::OnMind => "on_mind",
             Kind::Outfit => "outfit",
             Kind::OwnerState => "owner_state",
             Kind::Pace => "pace",
@@ -202,10 +206,23 @@ impl Kind {
         }
     }
 
+    /// The first format version that holds this kind (2 for every kind a
+    /// side reads from before: this side reads none older).
+    pub fn since(self) -> u32 {
+        match self {
+            Kind::OnMind => 4,
+            Kind::SpeechSaid => 3,
+            _ => 2,
+        }
+    }
+
     /// The states an entity of this kind can be in.
     fn states(self) -> &'static [State] {
         match self {
             Kind::Memory => &[State::Live, State::Retired],
+            // Nothing on her mind is the usual: what was on it goes, and
+            // that has to cross too.
+            Kind::OnMind => &[State::Live, State::Deleted],
             // The records that can go: written gone in her log (`state.write`
             // deleted, no body), and live again under the same id when they
             // come back. One a side keeps only one of (her persona, her pace,
@@ -240,6 +257,31 @@ pub const PACE_ID: &str = "pace";
 pub const UNDERTONE_ID: &str = "undertone";
 /// What she is doing now: its id.
 pub const PRESENT_ID: &str = "now";
+/// What stays on her mind, of her own things: its id, in her own audience
+/// (`own:`).
+pub const ON_MIND_OWN_ID: &str = "own";
+/// What stays on her mind about the owner: its id, between her and the
+/// owner (personal). Each audience holds its own one, so a side that holds
+/// only one audience folds it whole; at most one of the two is live, which
+/// the writing side keeps (it writes the other deleted when it writes a new
+/// one) and [`on_mind_now`] settles when both are.
+pub const ON_MIND_OWNER_ID: &str = OWNER;
+/// The ids of what stays on her mind, sorted.
+pub const ON_MIND_IDS: [&str; 2] = [ON_MIND_OWN_ID, ON_MIND_OWNER_ID];
+
+/// Of what is on her mind under both ids, the one it is when both are live
+/// (one side wrote a new one and the other's deletion has not come yet, or
+/// two sides each wrote one): the one that came to her later (`since`),
+/// then the one she thought further later (`thoughtAt`), then the owner's.
+/// Every side settles the same way from the bodies alone; none when given
+/// none.
+pub fn on_mind_now<'a>(
+    minds: impl IntoIterator<Item = (&'a str, &'a OnMindBody)>,
+) -> Option<(&'a str, &'a OnMindBody)> {
+    minds
+        .into_iter()
+        .max_by_key(|(id, body)| (body.since, body.thought_at, *id == ON_MIND_OWNER_ID))
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -316,11 +358,7 @@ pub fn canonicalize(mut entity: EntityVersion) -> Result<EntityVersion, SyncErro
     let what =
         |message: String| SyncError::new(format!("{} {:?}: {message}", entity.kind, entity.id));
     check_id(&entity.id).map_err(|error| what(error.to_string()))?;
-    if let Some(fixed) = entity.kind.fixed_id()
-        && entity.id != fixed
-    {
-        return Err(what(format!("the id of a {} is {fixed:?}", entity.kind)));
-    }
+    check_kind_id(entity.kind, &entity.id).map_err(|error| what(error.to_string()))?;
     check_node(&entity.origin).map_err(|error| what(error.to_string()))?;
     if !entity.kind.states().contains(&entity.state) {
         return Err(what(format!(
@@ -347,11 +385,7 @@ pub fn canonicalize(mut entity: EntityVersion) -> Result<EntityVersion, SyncErro
 /// `state.write` rows carry (`myriad_persona_log::payloads`).
 pub fn check_body(kind: Kind, state: State, id: &str, body: Value) -> Result<Value, SyncError> {
     check_id(id)?;
-    if let Some(fixed) = kind.fixed_id()
-        && id != fixed
-    {
-        return Err(SyncError::new(format!("the id of a {kind} is {fixed:?}")));
-    }
+    check_kind_id(kind, id)?;
     if !kind.states().contains(&state) {
         return Err(SyncError::new(format!("a {kind} cannot be {state:?}")));
     }
@@ -384,13 +418,21 @@ pub fn canonicalize_envelope(mut envelope: Envelope) -> Result<Envelope, SyncErr
     {
         return Err(SyncError::new("an entity is listed twice"));
     }
-    if envelope.format_version < 3
-        && envelope
-            .entities
-            .iter()
-            .any(|entity| entity.kind == Kind::SpeechSaid)
-    {
-        return Err(SyncError::new("format version 2 has no speech_said"));
+    // What a later format added is refused in an earlier one: a side that
+    // reads only that one would have refused the whole envelope.
+    for entity in &envelope.entities {
+        if entity.kind.since() > envelope.format_version {
+            return Err(SyncError::new(format!(
+                "format version {} has no {}",
+                envelope.format_version, entity.kind
+            )));
+        }
+        if envelope.format_version < 4 && holds_later_fields(entity) {
+            return Err(SyncError::new(format!(
+                "format version {} has no when, happened, refs or wordsAt in a memory",
+                envelope.format_version
+            )));
+        }
     }
     for asset in &mut envelope.assets {
         asset.check()?;
@@ -418,6 +460,31 @@ pub fn canonicalize_envelope(mut envelope: Envelope) -> Result<Envelope, SyncErr
         .embeddings
         .sort_by(|a, b| a.memory_id.cmp(&b.memory_id));
     Ok(envelope)
+}
+
+/// Whether an entity in its one form holds a field a later version added
+/// to its kind (a memory's `when`, `happened`, `refs` or `wordsAt`, format 4).
+fn holds_later_fields(entity: &EntityVersion) -> bool {
+    entity.kind == Kind::Memory
+        && ["when", "happened", "refs", "wordsAt"]
+            .iter()
+            .any(|field| entity.body.get(field).is_some_and(|value| !value.is_null()))
+}
+
+/// The id a kind's entity must have: its one id, or for what is on her mind
+/// one of its two.
+fn check_kind_id(kind: Kind, id: &str) -> Result<(), SyncError> {
+    if let Some(fixed) = kind.fixed_id()
+        && id != fixed
+    {
+        return Err(SyncError::new(format!("the id of a {kind} is {fixed:?}")));
+    }
+    if kind == Kind::OnMind && !ON_MIND_IDS.contains(&id) {
+        return Err(SyncError::new(format!(
+            "the id of an on_mind is one of {ON_MIND_IDS:?}"
+        )));
+    }
+    Ok(())
 }
 
 fn check_id(id: &str) -> Result<(), SyncError> {
@@ -464,6 +531,16 @@ fn normalize_body(kind: Kind, state: State, id: &str, body: Value) -> Result<Val
             }
             memory.check_body()?;
             serde_json::to_value(memory).map_err(SyncError::from_json)?
+        }
+        Kind::OnMind => {
+            let body = checked::<OnMindBody>(body)?;
+            if (body["about"] == OWNER) != (id == ON_MIND_OWNER_ID) {
+                return Err(SyncError::new(format!(
+                    "what is on her mind about the owner is {ON_MIND_OWNER_ID:?}, her own \
+                     {ON_MIND_OWN_ID:?}"
+                )));
+            }
+            body
         }
         Kind::Outfit => checked::<OutfitBody>(body)?,
         Kind::Persona => checked::<PersonaBody>(body)?,
@@ -588,6 +665,26 @@ pub struct MemoryBody {
     /// The memory that took this one's place, when one did.
     #[serde(default)]
     pub superseded_by: Option<String>,
+    /// When it would come to mind (format version 4): a few moments it was
+    /// kept for, as the writing side's extraction gave them
+    /// ([`crate::memory::when_holds`]). Absent when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub when: Vec<String>,
+    /// When what it tells of happened (format version 4), as a node's entry
+    /// says it: not when it was said. Absent when not known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub happened: Option<crate::memory::Happened>,
+    /// The originals it rests on (format version 4): `<type>:<id>` of the
+    /// writing side's own (`message:<id>`…), never a `memory:`. Sorted and
+    /// each once in its one form; absent when none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refs: Vec<String>,
+    /// When its words (`content` and `kind`) last changed (format version
+    /// 4), as every time here in microseconds: not when it was last touched.
+    /// Whose words stand in a merge goes by it. Absent when never kept, and
+    /// the entity's revision stands for it then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub words_at: Option<i64>,
 }
 
 impl CheckBody for MemoryBody {
@@ -595,8 +692,26 @@ impl CheckBody for MemoryBody {
         if self.content.trim().is_empty() {
             return Err(SyncError::new("a memory has content"));
         }
+        if !crate::memory::when_holds(&self.when) {
+            return Err(SyncError::new(
+                "a memory says when it would come to mind out of its bounds",
+            ));
+        }
+        if let Some(happened) = &self.happened {
+            happened.check().map_err(SyncError::new)?;
+        }
+        self.refs.sort();
+        self.refs.dedup();
+        if !crate::memory::refs_hold(&self.refs) {
+            return Err(SyncError::new(
+                "a memory's refs are at most 64 originals, each <type>:<id>",
+            ));
+        }
         if !self.importance.is_finite() {
             return Err(SyncError::new("importance is a number"));
+        }
+        if self.words_at.is_some_and(|at| at < 0) {
+            return Err(SyncError::new("a memory's words changed after 1970"));
         }
         let members = &self.audience.members;
         let ok = match self.audience.venue {
@@ -1170,6 +1285,112 @@ impl CheckBody for PaceBody {
     }
 }
 
+/// What stays on her mind (format version 4; the rules are
+/// `myriad_merope::on_mind`): the one thing she keeps turning over, as it
+/// crosses. Who it is about is nobody (her own things, id
+/// [`ON_MIND_OWN_ID`]) or `"owner"` (id [`ON_MIND_OWNER_ID`]): one about
+/// anyone else never leaves the side that keeps it, for their id would.
+/// Nothing on her mind, the usual, is the entity deleted. Times are Unix
+/// microseconds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OnMindBody {
+    /// What it is, in her words.
+    pub what: String,
+    /// Where she has got to with it; absent until she has thought it on.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub so_far: String,
+    /// `"owner"` when it is about the owner; absent for her own things.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub about: Option<String>,
+    /// What it came from: the key of a thing of her own, or `talk`.
+    pub from: String,
+    pub since: i64,
+    /// When she last thought it further (`since` until she has).
+    pub thought_at: i64,
+    #[serde(default)]
+    pub steps: u32,
+}
+
+impl OnMindBody {
+    /// The id it crosses under: by whom it is about.
+    pub fn id(&self) -> &'static str {
+        match self.about {
+            Some(_) => ON_MIND_OWNER_ID,
+            None => ON_MIND_OWN_ID,
+        }
+    }
+
+    /// The record a side keeps as it crosses; `owner` is the id that side
+    /// keeps the owner under. None when it is about anyone else (or about
+    /// someone, and the side names no owner).
+    pub fn of(on_mind: &myriad_merope::on_mind::OnMind, owner: Option<i32>) -> Option<Self> {
+        let about = match on_mind.about {
+            None => None,
+            Some(them) if Some(them) == owner => Some(OWNER.to_string()),
+            Some(_) => return None,
+        };
+        Some(Self {
+            what: on_mind.what.clone(),
+            so_far: on_mind.so_far.clone(),
+            about,
+            from: on_mind.from.clone(),
+            since: on_mind.since.timestamp_micros(),
+            thought_at: on_mind.thought_at.timestamp_micros(),
+            steps: on_mind.steps,
+        })
+    }
+
+    /// Back to the record a side keeps, the owner under `owner`: None when
+    /// it is about the owner and the side names none, or a time is out of
+    /// range.
+    pub fn to_on_mind(&self, owner: Option<i32>) -> Option<myriad_merope::on_mind::OnMind> {
+        let about = match &self.about {
+            None => None,
+            Some(_) => Some(owner?),
+        };
+        Some(myriad_merope::on_mind::OnMind {
+            what: self.what.clone(),
+            so_far: self.so_far.clone(),
+            about,
+            from: self.from.clone(),
+            since: chrono::DateTime::from_timestamp_micros(self.since)?,
+            thought_at: chrono::DateTime::from_timestamp_micros(self.thought_at)?,
+            steps: self.steps,
+        })
+    }
+}
+
+impl CheckBody for OnMindBody {
+    fn check_body(&mut self) -> Result<(), SyncError> {
+        use myriad_merope::on_mind::{MAX_SO_FAR_CHARS, MAX_WHAT_CHARS};
+        if self.what.trim().is_empty() || self.what.chars().count() > MAX_WHAT_CHARS {
+            return Err(SyncError::new(format!(
+                "what is on her mind is 1 to {MAX_WHAT_CHARS} characters"
+            )));
+        }
+        if self.so_far.chars().count() > MAX_SO_FAR_CHARS {
+            return Err(SyncError::new(format!(
+                "where she has got to is at most {MAX_SO_FAR_CHARS} characters"
+            )));
+        }
+        if self.from.trim().is_empty() {
+            return Err(SyncError::new("what is on her mind came from something"));
+        }
+        if self.about.as_deref().is_some_and(|about| about != OWNER) {
+            return Err(SyncError::new(
+                "what is on her mind is about nobody or the owner",
+            ));
+        }
+        if self.thought_at < self.since {
+            return Err(SyncError::new(
+                "she thought it further no earlier than it came to her",
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// What she is in the middle of now, if anything: a thing of her own, or
 /// lazing about. Kept briefly; a side that takes an old one lets it go by.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -1251,8 +1472,12 @@ pub struct EmbeddingModel {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Embedding {
     pub memory_id: String,
-    /// Of the text embedded: the first 16 bytes of sha256 of the trimmed
-    /// content, in hex.
+    /// Of the text embedded: the first 16 bytes of sha256, in hex, of the
+    /// memory as recall reads it, trimmed: `myriad_merope::cues::as_read`
+    /// of its content and its `when` (the content, then each `when` a
+    /// line; the content alone when it has none). A side that takes a
+    /// vector whose digest is not that of the memory it takes embeds it
+    /// again.
     pub digest: String,
     /// f32 little-endian, base64.
     pub vector: String,

@@ -1,0 +1,198 @@
+{
+  "call": "nodes.sore_item",
+  "cases": [
+    {
+      "input": {
+        "follows": "mem_0",
+        "items": [
+          {
+            "because": [
+              "memory:mem_0"
+            ],
+            "id": "sore-mem_0"
+          }
+        ],
+        "memory": "mem_1"
+      },
+      "name": "the item that rests on the one before",
+      "output": {
+        "item": "sore-mem_0"
+      }
+    },
+    {
+      "input": {
+        "follows": "mem_0",
+        "items": [
+          {
+            "because": [
+              "span:talked",
+              "memory:mem_0"
+            ],
+            "id": "sore-mem_9"
+          }
+        ],
+        "memory": "mem_1"
+      },
+      "name": "rewritten since for another reason, found by an earlier version's",
+      "output": {
+        "item": "sore-mem_9"
+      }
+    },
+    {
+      "input": {
+        "follows": "mem_0",
+        "items": [
+          {
+            "because": [
+              "memory:mem_0"
+            ],
+            "id": "o-talk"
+          },
+          {
+            "because": [
+              "memory:mem_0"
+            ],
+            "id": "sore-mem_9"
+          }
+        ],
+        "memory": "mem_1"
+      },
+      "name": "another item that only names it is not it",
+      "output": {
+        "item": "sore-mem_9"
+      }
+    },
+    {
+      "input": {
+        "follows": "mem_0",
+        "items": [
+          {
+            "because": [
+              "memory:mem_0"
+            ],
+            "id": "sore-b"
+          },
+          {
+            "because": [
+              "memory:mem_0"
+            ],
+            "id": "sore-a"
+          }
+        ],
+        "memory": "mem_1"
+      },
+      "name": "the first of two, in the order given",
+      "output": {
+        "item": "sore-b"
+      }
+    },
+    {
+      "input": {
+        "follows": "mem_0",
+        "items": [
+          {
+            "because": [
+              "memory:mem_8"
+            ],
+            "id": "sore-mem_9"
+          },
+          {
+            "id": "sore-mem_7"
+          }
+        ],
+        "memory": "mem_1"
+      },
+      "name": "none rests on it: named after the one before",
+      "output": {
+        "item": "sore-mem_0"
+      }
+    },
+    {
+      "input": {
+        "follows": "mem_0",
+        "items": [
+          {
+            "because": [
+              "memory:mem_01",
+              "mem_0"
+            ],
+            "id": "sore-mem_9"
+          }
+        ],
+        "memory": "mem_1"
+      },
+      "name": "an item that names a longer id is not it",
+      "output": {
+        "item": "sore-mem_0"
+      }
+    },
+    {
+      "input": {
+        "items": [
+          {
+            "because": [
+              "memory:mem_1"
+            ],
+            "id": "sore-mem_9"
+          }
+        ],
+        "memory": "mem_1"
+      },
+      "name": "follows none: named after itself, whatever rests on it",
+      "output": {
+        "item": "sore-mem_1"
+      }
+    },
+    {
+      "input": {
+        "items": [],
+        "memory": "own:心结.x-y_1"
+      },
+      "name": "only letters, digits, - and _ of the name",
+      "output": {
+        "item": "sore-ownx-y_1"
+      }
+    },
+    {
+      "input": {
+        "items": [],
+        "memory": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
+      },
+      "name": "cut to 64 characters",
+      "output": {
+        "item": "sore-mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"
+      }
+    },
+    {
+      "input": {
+        "items": [],
+        "memory": ""
+      },
+      "name": "refused: a memory of no id",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "memory": "mem_1"
+      },
+      "name": "refused: no items given",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "items": [],
+        "memory": "mem_1",
+        "node": "n"
+      },
+      "name": "refused: a field nodes.sore_item does not read",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,800 @@
+{
+  "call": "remembering.share",
+  "cases": [
+    {
+      "input": {
+        "brought": 0,
+        "limit": 16,
+        "thorough": false,
+        "tries": []
+      },
+      "name": "no tries",
+      "output": {
+        "named": [],
+        "recent": []
+      }
+    },
+    {
+      "input": {
+        "brought": 0,
+        "limit": 16,
+        "thorough": false,
+        "tries": [
+          {
+            "named": [
+              "m0",
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5",
+              "m6",
+              "m7",
+              "m8",
+              "m9",
+              "m10",
+              "m11",
+              "m12",
+              "m13",
+              "m14",
+              "m15"
+            ],
+            "recent": []
+          }
+        ]
+      },
+      "name": "their words alone",
+      "output": {
+        "named": [
+          "m0",
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5",
+          "m6",
+          "m7",
+          "m8",
+          "m9",
+          "m10",
+          "m11",
+          "m12",
+          "m13",
+          "m14",
+          "m15"
+        ],
+        "recent": []
+      }
+    },
+    {
+      "input": {
+        "brought": 5,
+        "limit": 16,
+        "thorough": false,
+        "tries": [
+          {
+            "named": [
+              "m0",
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5",
+              "m6",
+              "m7",
+              "m8",
+              "m9",
+              "m10",
+              "m11",
+              "m12",
+              "m13",
+              "m14",
+              "m15"
+            ],
+            "recent": [
+              "m12",
+              "m13",
+              "m14",
+              "m15"
+            ]
+          }
+        ]
+      },
+      "name": "their words alone, less what they brought to mind",
+      "output": {
+        "named": [
+          "m0",
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5",
+          "m6",
+          "m7",
+          "m8",
+          "m9",
+          "m10"
+        ],
+        "recent": []
+      }
+    },
+    {
+      "input": {
+        "brought": 0,
+        "limit": 16,
+        "thorough": false,
+        "tries": [
+          {
+            "named": [
+              "m0",
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5",
+              "m6",
+              "m7",
+              "m8",
+              "m9",
+              "m10",
+              "m11",
+              "m12",
+              "m13",
+              "m14",
+              "m15"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "a0",
+              "a1",
+              "a2",
+              "a3",
+              "a4",
+              "a5",
+              "a6",
+              "a7",
+              "a8",
+              "a9",
+              "a10",
+              "a11",
+              "a12",
+              "a13",
+              "a14",
+              "a15"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "b0",
+              "b1",
+              "b2",
+              "b3",
+              "b4",
+              "b5",
+              "b6",
+              "b7",
+              "b8",
+              "b9",
+              "b10",
+              "b11",
+              "b12",
+              "b13",
+              "b14",
+              "b15"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "c0",
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c6",
+              "c7",
+              "c8",
+              "c9",
+              "c10",
+              "c11",
+              "c12",
+              "c13",
+              "c14",
+              "c15"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "d0",
+              "d1",
+              "d2",
+              "d3",
+              "d4",
+              "d5",
+              "d6",
+              "d7",
+              "d8",
+              "d9",
+              "d10",
+              "d11",
+              "d12",
+              "d13",
+              "d14",
+              "d15"
+            ],
+            "recent": [
+              "d8",
+              "d9",
+              "d10",
+              "d11",
+              "d12",
+              "d13",
+              "d14",
+              "d15"
+            ]
+          }
+        ]
+      },
+      "name": "five tries shared out",
+      "output": {
+        "named": [
+          "m0",
+          "a0",
+          "b0",
+          "c0",
+          "d0",
+          "m1",
+          "a1",
+          "b1",
+          "c1",
+          "d1",
+          "m2",
+          "a2",
+          "b2",
+          "c2",
+          "d2",
+          "m3",
+          "a3",
+          "b3",
+          "c3",
+          "d3"
+        ],
+        "recent": []
+      }
+    },
+    {
+      "input": {
+        "brought": 3,
+        "limit": 16,
+        "thorough": false,
+        "tries": [
+          {
+            "named": [
+              "m0",
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5",
+              "m6",
+              "m7",
+              "m8",
+              "m9",
+              "m10",
+              "m11",
+              "m12",
+              "m13",
+              "m14",
+              "m15"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "a0",
+              "a1",
+              "a2",
+              "a3",
+              "a4",
+              "a5",
+              "a6",
+              "a7",
+              "a8",
+              "a9",
+              "a10",
+              "a11",
+              "a12",
+              "a13",
+              "a14",
+              "a15"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "b0",
+              "b1",
+              "b2",
+              "b3",
+              "b4",
+              "b5",
+              "b6",
+              "b7",
+              "b8",
+              "b9",
+              "b10",
+              "b11",
+              "b12",
+              "b13",
+              "b14",
+              "b15"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "c0",
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c6",
+              "c7",
+              "c8",
+              "c9",
+              "c10",
+              "c11",
+              "c12",
+              "c13",
+              "c14",
+              "c15"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "d0",
+              "d1",
+              "d2",
+              "d3",
+              "d4",
+              "d5",
+              "d6",
+              "d7",
+              "d8",
+              "d9",
+              "d10",
+              "d11",
+              "d12",
+              "d13",
+              "d14",
+              "d15"
+            ],
+            "recent": [
+              "d8",
+              "d9",
+              "d10",
+              "d11",
+              "d12",
+              "d13",
+              "d14",
+              "d15"
+            ]
+          }
+        ]
+      },
+      "name": "five tries shared out, three brought to mind",
+      "output": {
+        "named": [
+          "m0",
+          "a0",
+          "b0",
+          "c0",
+          "d0",
+          "m1",
+          "a1",
+          "b1",
+          "c1",
+          "d1",
+          "m2",
+          "a2",
+          "b2",
+          "c2",
+          "d2",
+          "m3",
+          "a3"
+        ],
+        "recent": []
+      }
+    },
+    {
+      "input": {
+        "brought": 2,
+        "limit": 48,
+        "thorough": true,
+        "tries": [
+          {
+            "named": [
+              "m0",
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5",
+              "m6",
+              "m7",
+              "m8",
+              "m9",
+              "m10",
+              "m11",
+              "m12",
+              "m13",
+              "m14",
+              "m15"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "a0",
+              "a1",
+              "a2",
+              "a3",
+              "a4",
+              "a5",
+              "a6",
+              "a7",
+              "a8",
+              "a9",
+              "a10",
+              "a11",
+              "a12",
+              "a13",
+              "a14",
+              "a15"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "b0",
+              "b1",
+              "b2",
+              "b3",
+              "b4",
+              "b5",
+              "b6",
+              "b7",
+              "b8",
+              "b9",
+              "b10",
+              "b11",
+              "b12",
+              "b13",
+              "b14",
+              "b15"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "c0",
+              "c1",
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c6",
+              "c7",
+              "c8",
+              "c9",
+              "c10",
+              "c11",
+              "c12",
+              "c13",
+              "c14",
+              "c15"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "d0",
+              "d1",
+              "d2",
+              "d3",
+              "d4",
+              "d5",
+              "d6",
+              "d7",
+              "d8",
+              "d9",
+              "d10",
+              "d11",
+              "d12",
+              "d13",
+              "d14",
+              "d15"
+            ],
+            "recent": [
+              "d8",
+              "d9",
+              "d10",
+              "d11",
+              "d12",
+              "d13",
+              "d14",
+              "d15"
+            ]
+          }
+        ]
+      },
+      "name": "going through all of it: only what something named, merged",
+      "output": {
+        "named": [
+          "m0",
+          "a0",
+          "b0",
+          "c0",
+          "d0",
+          "m1",
+          "a1",
+          "b1",
+          "c1",
+          "d1",
+          "m2",
+          "a2",
+          "b2",
+          "c2",
+          "d2",
+          "m3",
+          "a3",
+          "b3",
+          "c3",
+          "d3",
+          "m4",
+          "a4",
+          "b4",
+          "c4",
+          "d4",
+          "m5",
+          "a5",
+          "b5",
+          "c5",
+          "d5",
+          "m6",
+          "a6",
+          "b6",
+          "c6",
+          "d6",
+          "m7",
+          "a7",
+          "b7",
+          "c7",
+          "d7",
+          "m8",
+          "a8",
+          "b8",
+          "c8",
+          "m9",
+          "a9"
+        ],
+        "recent": []
+      }
+    },
+    {
+      "input": {
+        "brought": 0,
+        "limit": 4,
+        "thorough": false,
+        "tries": [
+          {
+            "named": [
+              "x",
+              "both",
+              "y"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "z",
+              "both"
+            ],
+            "recent": []
+          }
+        ]
+      },
+      "name": "found by two tries stands above first in one",
+      "output": {
+        "named": [
+          "both",
+          "x",
+          "z",
+          "y"
+        ],
+        "recent": []
+      }
+    },
+    {
+      "input": {
+        "brought": 0,
+        "limit": 8,
+        "thorough": false,
+        "tries": [
+          {
+            "named": [
+              "old",
+              "cat"
+            ],
+            "recent": [
+              "old",
+              "cat"
+            ]
+          },
+          {
+            "named": [
+              "cat",
+              "bike"
+            ],
+            "recent": [
+              "bike"
+            ]
+          }
+        ]
+      },
+      "name": "found by one try, only filling another: found",
+      "output": {
+        "named": [
+          "cat",
+          "old",
+          "bike"
+        ],
+        "recent": [
+          "old",
+          "bike"
+        ]
+      }
+    },
+    {
+      "input": {
+        "brought": 0,
+        "limit": 8,
+        "thorough": true,
+        "tries": [
+          {
+            "named": [
+              "r0",
+              "r1",
+              "r2"
+            ],
+            "recent": [
+              "r0",
+              "r1",
+              "r2"
+            ]
+          },
+          {
+            "named": [
+              "r1",
+              "r3"
+            ],
+            "recent": [
+              "r1",
+              "r3"
+            ]
+          }
+        ]
+      },
+      "name": "every try only filled: the first try's lines, all filling",
+      "output": {
+        "named": [
+          "r0",
+          "r1",
+          "r2"
+        ],
+        "recent": [
+          "r0",
+          "r1",
+          "r2"
+        ]
+      }
+    },
+    {
+      "input": {
+        "brought": 9,
+        "limit": 4,
+        "thorough": false,
+        "tries": [
+          {
+            "named": [
+              "m0",
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5"
+            ],
+            "recent": []
+          },
+          {
+            "named": [
+              "a0",
+              "a1",
+              "a2",
+              "a3",
+              "a4",
+              "a5"
+            ],
+            "recent": []
+          }
+        ]
+      },
+      "name": "more brought to mind than there is room: one line still",
+      "output": {
+        "named": [
+          "m0"
+        ],
+        "recent": []
+      }
+    },
+    {
+      "input": {
+        "brought": 0,
+        "limit": 0,
+        "thorough": true,
+        "tries": [
+          {
+            "named": [
+              "m0",
+              "m1",
+              "m2",
+              "m3",
+              "m4",
+              "m5"
+            ],
+            "recent": []
+          }
+        ]
+      },
+      "name": "no room asked for: one line still",
+      "output": {
+        "named": [
+          "m0"
+        ],
+        "recent": []
+      }
+    },
+    {
+      "input": {
+        "brought": 0,
+        "eachTry": 2,
+        "limit": 16,
+        "thorough": false,
+        "tries": []
+      },
+      "name": "a field it does not know is refused",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "limit": 16,
+        "thorough": false,
+        "tries": []
+      },
+      "name": "no brought is refused",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

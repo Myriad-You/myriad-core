@@ -23,14 +23,20 @@ pub(super) const TESTED: &[&str] = &[
     "diary.redact",
     "diary.should_write_chat",
     "memory.always_known",
+    "memory.as_read",
     "memory.base_level",
     "memory.gap_in",
+    "memory.meaning_for",
+    "memory.meaning_limits",
+    "memory.merge_when",
     "memory.of_row",
     "memory.overlap",
+    "memory.priming",
     "memory.rank_marked",
     "memory.readiness",
     "memory.score_all",
     "memory.spread",
+    "memory.standing_out",
     "timing.asleep_at",
     "timing.her_date_at",
     "timing.her_day_at",
@@ -528,5 +534,177 @@ fn rank_marked_matches_the_crate_and_is_deterministic() {
     assert!(
         !filler_indices.contains(&4),
         "RECALLED_WHEN_NAMED source must not fill recency"
+    );
+}
+
+/// How recall reaches an embedding model, as every end reads it.
+#[test]
+fn every_end_reaches_an_embedding_model_the_same_way() {
+    use myriad_agent_rules::memory::meaning;
+    let limits = ok("memory.meaning_limits", json!({}));
+    assert_eq!(
+        limits["askWithinSeconds"],
+        json!(meaning::ASK_WITHIN.as_secs_f64())
+    );
+    assert_eq!(limits["fillPerAsk"], json!(meaning::FILL_PER_ASK));
+    assert_eq!(
+        limits["fillBehindWithinSeconds"],
+        json!(meaning::FILL_BEHIND_WITHIN.as_secs_f64())
+    );
+    assert_eq!(
+        limits["fillPieceByKind"],
+        json!(meaning::FILL_PIECE_BY_KIND)
+    );
+    assert_eq!(limits["fillEveryPieces"], json!(meaning::FILL_EVERY_PIECES));
+    assert_eq!(
+        limits["failedAloneInARow"],
+        json!(meaning::FAILED_ALONE_IN_A_ROW)
+    );
+    assert_eq!(limits["atLeast"], json!(rank::AT_LEAST));
+    assert_eq!(limits["standsOut"], json!(rank::STANDS_OUT));
+    assert_eq!(
+        ok(
+            "memory.meaning_for",
+            json!({ "model": "mneme-embedding-v1", "missing": 63 })
+        ),
+        json!({
+            "byKind": true,
+            "askedAs": "mneme-embedding-v1#q",
+            "keptAs": "mneme-embedding-v1#d",
+            "piece": 32,
+        })
+    );
+    assert_eq!(
+        ok(
+            "memory.meaning_for",
+            json!({ "model": "text-embedding-3-small", "missing": 63 })
+        ),
+        json!({
+            "byKind": false,
+            "askedAs": "text-embedding-3-small",
+            "keptAs": "text-embedding-3-small",
+            "piece": 63,
+        })
+    );
+}
+
+#[test]
+fn standing_out_matches_the_crate() {
+    let closeness: std::collections::HashMap<String, f64> = (0..10)
+        .map(|i| {
+            (
+                format!("m{i}"),
+                if i == 3 {
+                    0.9
+                } else {
+                    0.1 + f64::from(i) * 0.01
+                },
+            )
+        })
+        .collect();
+    let crate_side: std::collections::BTreeMap<String, f64> =
+        rank::standing_out(&closeness).into_iter().collect();
+    assert_eq!(crate_side.keys().collect::<Vec<_>>(), vec!["m3"]);
+    // The same numbers, summed in whatever order each map is gone over: equal to the last bit or so.
+    let got = ok("memory.standing_out", json!({ "closeness": closeness }));
+    let got = got["standing"].as_object().unwrap();
+    assert_eq!(
+        got.keys().collect::<Vec<_>>(),
+        crate_side.keys().collect::<Vec<_>>()
+    );
+    for (id, z) in &crate_side {
+        assert!((got[id].as_f64().unwrap() - z).abs() < 1e-12, "{id}");
+    }
+    // Fewer than `AT_LEAST`: nothing stands out.
+    assert_eq!(
+        ok(
+            "memory.standing_out",
+            json!({ "closeness": { "a": 0.9, "b": 0.1 } })
+        ),
+        json!({ "standing": {} })
+    );
+}
+
+#[test]
+fn a_memory_is_read_with_its_cues_as_the_crate_reads_it() {
+    let cues = vec![
+        "说到宠物".to_string(),
+        " 说到宠物 ".to_string(),
+        "问起家里".to_string(),
+    ];
+    assert_eq!(
+        ok(
+            "memory.as_read",
+            json!({ "rows": [{ "content": "养了一只猫", "cues": cues }, { "content": "怕打雷" }] })
+        ),
+        json!({ "texts": [myriad_merope::cues::as_read("养了一只猫", &cues), "怕打雷"] })
+    );
+}
+
+/// Two ends' cues of one memory come together as the crate puts them, the
+/// same whichever is asked; a failure quotes none of them.
+#[test]
+fn two_ends_cues_are_put_together_as_the_crate_does() {
+    let merged = |here: &[&str], there: &[&str]| {
+        ok("memory.merge_when", json!({ "here": here, "there": there }))["when"].clone()
+    };
+    let (here, there) = (
+        ["说到宠物", "问起家里"],
+        ["聊到旅行", "说到宠物 ", "下雨天"],
+    );
+    let owned = |cues: &[&str]| -> Vec<String> { cues.iter().map(|c| c.to_string()).collect() };
+    assert_eq!(
+        merged(&here, &there),
+        json!(myriad_merope::cues::merge(&owned(&here), &owned(&there)))
+    );
+    assert_eq!(merged(&here, &there), merged(&there, &here));
+    assert_eq!(merged(&here, &[]), json!(here));
+    assert_eq!(merged(&[], &[]), json!([]));
+    let (status, out) = super::ffi(
+        "memory.merge_when",
+        &json!({ "here": [41_234], "there": [] }),
+    );
+    assert_eq!(status, crate::STATUS_BAD_INPUT);
+    assert!(!out.to_string().contains("41234"), "{out}");
+}
+
+/// What was on her mind a moment ago: how long it holds and which go when
+/// one is kept are the crate's.
+#[test]
+fn what_was_on_her_mind_holds_as_the_crate_says() {
+    use myriad_merope::priming;
+    let now = 1_800_000_000_000_000_i64;
+    let minute = 60_000_000_i64;
+    let idle = priming::IDLE.as_micros() as i64;
+    let held = json!([
+        { "scope": "personal:a", "keptAt": now - minute },
+        { "scope": "personal:b", "keptAt": now - idle },
+        { "scope": "personal:c", "keptAt": now - idle + 1 },
+    ]);
+    assert_eq!(
+        ok("memory.priming", json!({ "held": held, "now": now })),
+        json!({ "warm": ["personal:a", "personal:c"], "drop": [], "keep": false })
+    );
+    assert_eq!(
+        ok(
+            "memory.priming",
+            json!({ "held": held, "now": now, "keep": { "scope": "personal:d", "empty": false } })
+        ),
+        json!({ "warm": ["personal:a", "personal:c"], "drop": ["personal:b"], "keep": true })
+    );
+    assert_eq!(
+        ok(
+            "memory.priming",
+            json!({ "held": held, "now": now, "keep": { "scope": "personal:b", "empty": true } })
+        ),
+        json!({ "warm": ["personal:a", "personal:c"], "drop": ["personal:b"], "keep": false })
+    );
+    // Kept after now (another clock): still on her mind.
+    assert_eq!(
+        ok(
+            "memory.priming",
+            json!({ "held": [{ "scope": "x", "keptAt": now + minute }], "now": now })
+        )["warm"],
+        json!(["x"])
     );
 }

@@ -1,0 +1,543 @@
+{
+  "call": "memory.as_known",
+  "cases": [
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "养了一只猫",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "their own words: chat, said by them, plainly",
+      "output": {
+        "text": "[11-03] 养了一只猫"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "这周在加班",
+        "now": 1797307200000000,
+        "source": "chat_note",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a short note of what they said lately (chat_note) is their words too",
+      "output": {
+        "text": "[11-03] 这周在加班"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "推荐了《海边的卡夫卡》",
+        "now": 1797307200000000,
+        "source": "said",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "what she told them (said)",
+      "output": {
+        "text": "[11-03] 推荐了《海边的卡夫卡》 (what you told them)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "答应下次讲完那个故事",
+        "now": 1797307200000000,
+        "source": "said",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "what she told them (said), whoever wrote the row",
+      "output": {
+        "text": "[11-03] 答应下次讲完那个故事 (what you told them)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "常在晚上看番",
+        "now": 1797307200000000,
+        "source": "event",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "gathered from their activity on the site (event)",
+      "output": {
+        "text": "[11-03] 常在晚上看番 (you gathered this from their activity on the site, not from them)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "项目用的是 Rust",
+        "now": 1797307200000000,
+        "source": "work",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "noted while doing a task (work)",
+      "output": {
+        "text": "[11-03] 项目用的是 Rust (you noted this while doing a task for them)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "在玩星露谷",
+        "now": 1797307200000000,
+        "source": "presence",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "seen in what they were playing (presence)",
+      "output": {
+        "text": "[11-03] 在玩星露谷 (you saw this in what they were playing)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "下棋喜欢先走马",
+        "now": 1797307200000000,
+        "source": "game",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "from a game with them (game)",
+      "output": {
+        "text": "[11-03] 下棋喜欢先走马 (from a game with them)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "上次说话太冲",
+        "evidence": "{\"since\":\"2026-10-01\",\"letGo\":\"不提了\"}",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a sore she let go (letGo)",
+      "output": {
+        "text": "[11-03] 上次说话太冲 (it happened between you)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "在群里说过怕冷",
+        "evidence": "{\"who\":\"telegram:42\"}",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "noted in a group before she knew them (who)",
+      "output": {
+        "text": "[11-03] 在群里说过怕冷 (you noted this in a group, before you knew them here)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "吵过一次",
+        "evidence": "{\"who\":\"telegram:42\",\"letGo\":\"y\"}",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "letGo goes before who",
+      "output": {
+        "text": "[11-03] 吵过一次 (it happened between you)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "以前聊过天气",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "hers in a chat with no mark is older",
+      "output": {
+        "text": "[11-03] 以前聊过天气 (older)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "以前聊过天气",
+        "evidence": "她自己说的",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "hers in a chat with evidence that is no mark is older",
+      "output": {
+        "text": "[11-03] 以前聊过天气 (older)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "这周在加班",
+        "now": 1797307200000000,
+        "source": "chat_note",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a short note in her words is older",
+      "output": {
+        "text": "[11-03] 这周在加班 (older)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "喜欢猫",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "import",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "an imported row is older",
+      "output": {
+        "text": "[11-03] 喜欢猫 (older)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "查过东京的天气",
+        "now": 1797307200000000,
+        "source": "lookup",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "any other source is older (lookup)",
+      "output": {
+        "text": "[11-03] 查过东京的天气 (older)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "养了一只猫",
+        "evidence": null,
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "evidence given as null is none",
+      "output": {
+        "text": "[11-03] 养了一只猫 (older)"
+      }
+    },
+    {
+      "input": {
+        "at": 1762149600000000,
+        "content": "养了一只猫",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a day of another year carries its year",
+      "output": {
+        "text": "[2025-11-03] 养了一只猫"
+      }
+    },
+    {
+      "input": {
+        "at": 1767211200000000,
+        "content": "跨年夜在加班",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "new year's eve in UTC is already this year in Shanghai",
+      "output": {
+        "text": "[01-01] 跨年夜在加班"
+      }
+    },
+    {
+      "input": {
+        "at": 1767211200000000,
+        "content": "跨年夜在加班",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "America/New_York"
+      },
+      "name": "new year's eve in UTC is last year in New York",
+      "output": {
+        "text": "[2025-12-31] 跨年夜在加班"
+      }
+    },
+    {
+      "input": {
+        "at": 1798747200000000,
+        "content": "跨年夜在加班",
+        "now": 1798772400000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "America/New_York"
+      },
+      "name": "her year turns by her zone too: now is still last year in New York",
+      "output": {
+        "text": "[12-31] 跨年夜在加班"
+      }
+    },
+    {
+      "input": {
+        "at": 1772388000000000,
+        "content": "晚上去跑步",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "the day turns by her zone: evening in UTC is the next day in Shanghai",
+      "output": {
+        "text": "[03-02] 晚上去跑步"
+      }
+    },
+    {
+      "input": {
+        "at": 1772388000000000,
+        "content": "晚上去跑步",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "UTC"
+      },
+      "name": "the day turns by her zone: the same moment in UTC",
+      "output": {
+        "text": "[03-01] 晚上去跑步"
+      }
+    },
+    {
+      "input": {
+        "at": 1772388000000000,
+        "content": "晚上去跑步",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "-05:00"
+      },
+      "name": "a fixed offset zone",
+      "output": {
+        "text": "[03-01] 晚上去跑步"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "  养了\n一只   猫\t ",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "white space collapsed",
+      "output": {
+        "text": "[11-03] 养了 一只 猫"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "",
+        "now": 1797307200000000,
+        "source": "said",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "empty words are no line",
+      "output": {
+        "text": ""
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": " \n\t  ",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "only white space is no line",
+      "output": {
+        "text": ""
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "{\"fact\":\"养了一只猫\"}",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a record (starts with {) is no line",
+      "output": {
+        "text": ""
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": " [\"养了一只猫\"]",
+        "now": 1797307200000000,
+        "source": "event",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a list (starts with [) is no line",
+      "output": {
+        "text": ""
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "邮箱登录 password=hunter2 记一下",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a key word is dropped (password=)",
+      "output": {
+        "text": "[11-03] 邮箱登录 记一下"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "用 Bearer abc.def 调接口",
+        "now": 1797307200000000,
+        "source": "work",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a token after bearer is dropped",
+      "output": {
+        "text": "[11-03] 用 调接口 (you noted this while doing a task for them)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "在看 https://example.com/post/1?utm=feed&token=x 这篇",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "a link loses its query",
+      "output": {
+        "text": "[11-03] 在看 https://example.com/post/1 这篇"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "cut to 240 characters",
+      "output": {
+        "text": "[11-03] 长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长长"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她",
+        "now": 1797307200000000,
+        "source": "said",
+        "speaker": "agent",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "cut to 240 characters before the mark",
+      "output": {
+        "text": "[11-03] 她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她她 (what you told them)"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "养了一只猫",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "Mars/Olympus"
+      },
+      "name": "refused: an unknown zone",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "at": 9223372036854775807,
+        "content": "养了一只猫",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "refused: a time out of range",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "养了一只猫",
+        "now": 1797307200000000,
+        "source": "chat",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "refused: no speaker",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "at": 1793685600000000,
+        "content": "养了一只猫",
+        "kind": "fact",
+        "now": 1797307200000000,
+        "source": "chat",
+        "speaker": "user",
+        "zone": "Asia/Shanghai"
+      },
+      "name": "refused: an unknown field",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

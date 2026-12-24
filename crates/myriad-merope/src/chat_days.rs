@@ -19,6 +19,11 @@ pub const DAY_CHARS: usize = 160;
 pub const DAYS_PICKED: usize = 3;
 /// Lines read from a day turned to, at most.
 pub const LINES_A_DAY: usize = 6;
+/// Turning back to days is done while she answers: past this, she goes by
+/// words.
+pub const PICK_WITHIN: std::time::Duration = std::time::Duration::from_secs(6);
+/// How long writing what a day was may take.
+pub const WRITE_WITHIN: std::time::Duration = std::time::Duration::from_secs(40);
 
 pub const DAY_SCHEMA_NAME: &str = "merope_chat_day";
 pub const PICK_SCHEMA_NAME: &str = "merope_chat_days_picked";

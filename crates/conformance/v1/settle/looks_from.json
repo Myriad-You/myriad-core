@@ -1,0 +1,137 @@
+{
+  "call": "settle.looks_from",
+  "cases": [
+    {
+      "input": {
+        "from": 1790000600000000
+      },
+      "name": "none known of: a little before where it begins",
+      "output": {
+        "at": 1790000480000000,
+        "atMost": 80,
+        "before": 2
+      }
+    },
+    {
+      "input": {
+        "from": 1790000600000000,
+        "read": []
+      },
+      "name": "none kept: as none known of",
+      "output": {
+        "at": 1790000480000000,
+        "atMost": 80,
+        "before": 2
+      }
+    },
+    {
+      "input": {
+        "from": 1790000600000000,
+        "read": [
+          {
+            "at": 1790000590000000,
+            "message": "12"
+          },
+          {
+            "at": 1790000580000000,
+            "message": "11"
+          }
+        ]
+      },
+      "name": "a little before the last gone over, whatever order they are kept in",
+      "output": {
+        "at": 1790000470000000,
+        "atMost": 82,
+        "before": 2
+      }
+    },
+    {
+      "input": {
+        "from": 1790000600000000,
+        "read": [
+          {
+            "at": 1790000900000000,
+            "message": "40"
+          }
+        ]
+      },
+      "name": "the last gone over is after where it begins: from where it begins",
+      "output": {
+        "at": 1790000600000000,
+        "atMost": 81,
+        "before": 2
+      }
+    },
+    {
+      "input": {
+        "from": 1790000600000000,
+        "read": [
+          {
+            "at": 1790000720000000,
+            "message": "40"
+          }
+        ]
+      },
+      "name": "exactly the slack after where it begins",
+      "output": {
+        "at": 1790000600000000,
+        "atMost": 81,
+        "before": 2
+      }
+    },
+    {
+      "input": {
+        "from": 1790000600000000,
+        "read": [
+          {
+            "at": 1790000719999999,
+            "message": "40"
+          }
+        ]
+      },
+      "name": "a microsecond inside it",
+      "output": {
+        "at": 1790000599999999,
+        "atMost": 81,
+        "before": 2
+      }
+    },
+    {
+      "input": {
+        "from": 1790000600000000,
+        "read": [
+          {
+            "at": 1790000500000000,
+            "message": "7F3E2B10-6E1C-4C7B-9B7E-0A8C54D1F2AB"
+          }
+        ]
+      },
+      "name": "a message id that is no number",
+      "output": {
+        "at": 1790000380000000,
+        "atMost": 81,
+        "before": 2
+      }
+    },
+    {
+      "input": {
+        "read": []
+      },
+      "name": "refused: no time to begin from",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "from": 1790000600000000,
+        "slack": 5
+      },
+      "name": "refused: a field it does not know",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

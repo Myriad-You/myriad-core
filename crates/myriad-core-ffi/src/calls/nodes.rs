@@ -8,7 +8,7 @@
 //! her words, so a refusal names a field, never a value.
 
 use myriad_nodes::{
-    Body, NodeError, entries, fold as fold_rows, home, intents, limits as node_limits, listing,
+    Body, NodeError, entries, fold as fold_rows, hang as hanging, home, intents, limits as node_limits, listing,
     place, queue as due, recall, resting_on as resting, stands, trust, upkeep, wire,
 };
 use serde::{Deserialize, Serialize};
@@ -110,6 +110,45 @@ pub(super) fn resting_on(raw: &[u8]) -> Result<Value, Failure> {
     answer(&resting::resting_on(quiet_input(raw)?).map_err(refused)?)
 }
 
+/// `{row: {id, source, speaker, content, evidence?}, audience, person?,
+/// before?: {id, source, reason?}, zone}` → `{home}`: where a memory row
+/// goes on her nodes by its source, or null: `{key, named: person | group |
+/// her, text}` and what it is there, `as`: `entry` (`saidBy`), `span`
+/// (`saidBy`, `day?`, `from?`, `to?`), `view` (`view`) or `open`
+/// (`follows?`, `closed`). `person` is the id of the one it is about as
+/// their node in that audience is keyed, `before` the row it took the place
+/// of, `evidence` as it is kept (read when it is JSON). The text comes back
+/// whole: a host scans it for secrets and cuts it.
+pub(super) fn hang(raw: &[u8]) -> Result<Value, Failure> {
+    answer(&hanging::hang(quiet_input(raw)?).map_err(refused)?)
+}
+
+/// `{items: [{id, because?}], follows?, memory}` → `{item}`: the item on
+/// the node the sore spot of the row `memory` is kept on, `follows` being
+/// `nodes.hang`'s. `because` is what every version of an item rests on.
+pub(super) fn sore_item(raw: &[u8]) -> Result<Value, Failure> {
+    answer(&hanging::sore_item_call(quiet_input(raw)?).map_err(refused)?)
+}
+
+/// `{item, because}` → `{memories}`: the memories an item closed on her
+/// node lets go of, sorted; none unless it is a sore spot's own.
+pub(super) fn sore_closed(raw: &[u8]) -> Result<Value, Failure> {
+    answer(&hanging::sore_closed_call(&quiet_input(raw)?))
+}
+
+/// `{source: thread | want, content, evidence?}` → `{text, due?}`: what the
+/// row says as her intent, cut as every intent is, and when it is due;
+/// `text` is null when it says nothing.
+pub(super) fn row_intent(raw: &[u8]) -> Result<Value, Failure> {
+    answer(&hanging::row_intent_call(&quiet_input(raw)?))
+}
+
+/// `{source: thread | want, reason?}` → `{status}`: how the intent of a row
+/// ended when the row is retired as `reason`.
+pub(super) fn row_intent_status(raw: &[u8]) -> Result<Value, Failure> {
+    answer(&hanging::row_intent_status_call(&quiet_input(raw)?))
+}
+
 /// `{audience, rows, bodies?, ledger, holder, elsewhere?}` → a home page
 /// (`{audience, rows, payloads, withheld?}`): every row of a node this side
 /// keeps, whole, for the export file's home part. A body goes as it would
@@ -142,9 +181,10 @@ pub(super) fn home_take(raw: &[u8]) -> Result<Value, Failure> {
 /// elsewhere?}` → `{batches, notHeld?, tooOld?, heldBack?}`: what to send
 /// another host core of one audience; a forgotten or retracted node goes as
 /// stubs only. `here` is the id this side goes by: a host core under another id
-/// is refused. `peerAbi` is the other side's ABI (7 when its hello listed
-/// `log7`, 6 when `log6`, 5 when `log5`, 4 when `log4`, 3 when `log3`, 2 when
-/// `log2`, else 1): rows it cannot read are not sent to it (`tooOld`).
+/// is refused. `peerAbi` is the other side's ABI (8 when its hello listed
+/// `log8`, 7 when `log7`, 6 when `log6`, 5 when `log5`, 4 when `log4`, 3 when
+/// `log3`, 2 when `log2`, else 1): rows it cannot read are not sent to it
+/// (`tooOld`).
 /// `heldBack` lists rows that went as stubs or were left out, a host's fault.
 pub(super) fn wire_send(raw: &[u8]) -> Result<Value, Failure> {
     answer(&wire::send(quiet_input(raw)?).map_err(refused)?)

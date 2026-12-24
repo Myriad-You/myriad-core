@@ -1,7 +1,8 @@
 //! Recall's arithmetic (`myriad_agent_rules::memory`): BM25 over words and
 //! concepts, a memory's strength, spreading activation, and the gap she
 //! knows little about; who may hear a memory at all (`memory::audience`);
-//! and what a chat line keeps (`myriad_merope::diary`).
+//! one memory between two ends and her log (`myriad_memory::ends`); and what
+//! a chat line keeps (`myriad_merope::diary`).
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -11,9 +12,10 @@ use myriad_agent_rules::{
     memory::{
         association,
         audience::{self, Audience},
-        lexical, rank, recall, strength,
+        lexical, meaning, rank, recall, strength,
     },
 };
+use myriad_memory::ends;
 use myriad_merope::diary;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -359,6 +361,91 @@ pub(super) fn rank_marked(raw: &[u8]) -> Result<Value, Failure> {
     }))
 }
 
+/// `{closeness: {id: f64}}` → `{standing: {id: f64}}`: how far each memory
+/// stands out by meaning from the rest, only those that do
+/// (`rank::standing_out`, `AT_LEAST`, `STANDS_OUT`).
+pub(super) fn standing_out(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        closeness: HashMap<String, f64>,
+    }
+    let req: In = input(raw)?;
+    if req.closeness.values().any(|value| !value.is_finite()) {
+        return Err(Failure::BadInput("non-finite closeness".into()));
+    }
+    let standing: BTreeMap<String, f64> = rank::standing_out(&req.closeness).into_iter().collect();
+    Ok(json!({ "standing": standing }))
+}
+
+/// `{rows: [{content, cues}]}` → `{texts}`: each memory as recall reads it,
+/// what it says and then when it would come to mind (`cues::as_read`), in
+/// order.
+pub(super) fn as_read(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Read {
+        content: String,
+        #[serde(default)]
+        cues: Vec<String>,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        rows: Vec<Read>,
+    }
+    let req: In = input(raw)?;
+    let texts: Vec<String> = req
+        .rows
+        .iter()
+        .map(|row| myriad_merope::cues::as_read(&row.content, &row.cues))
+        .collect();
+    Ok(json!({ "texts": texts }))
+}
+
+/// `{here, there}` → `{when}`: the cues of one memory two ends keep, put
+/// together (`cues::merge`): neither end's stands over the other's.
+pub(super) fn merge_when(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        here: Vec<String>,
+        there: Vec<String>,
+    }
+    let req: In = quiet_input(raw)?;
+    Ok(json!({ "when": myriad_merope::cues::merge(&req.here, &req.there) }))
+}
+
+/// Rows that do not read, without a word of them.
+fn ends_refused(error: ends::EndsError) -> Failure {
+    Failure::BadInput(error.to_string())
+}
+
+/// `{here, rows: [{id, origin, kind, forgotten?, bodied}]}` → `{seen}`: what
+/// an end would have taken in of a memory's rows, in one word (`ends::seen`).
+/// While the end keeps the memory and its `mark` says the same between the
+/// first two `|`, there is nothing to take in and no body to read.
+pub(super) fn ends_seen(raw: &[u8]) -> Result<Value, Failure> {
+    Ok(json!({ "seen": ends::seen(quiet_input(raw)?) }))
+}
+
+/// One memory's rows in her log, the memory as this end keeps it and what it
+/// was last in step by → what the end keeps of it now (`ends::take_in`,
+/// docs/SHARED_CORE.md has every field). Times in milliseconds, as in her
+/// log.
+pub(super) fn ends_take_in(raw: &[u8]) -> Result<Value, Failure> {
+    let taken = ends::take_in(quiet_input(raw)?).map_err(ends_refused)?;
+    serde_json::to_value(taken).map_err(|_| Failure::BadInput("no answer".into()))
+}
+
+/// One memory as this end keeps it, or that it keeps it no more → the rows
+/// to write to her log (`ends::compare`, docs/SHARED_CORE.md has every
+/// field); `needRows` asks for the same with `rows`. Times in milliseconds.
+pub(super) fn ends_compare(raw: &[u8]) -> Result<Value, Failure> {
+    let compared = ends::compare(quiet_input(raw)?).map_err(ends_refused)?;
+    serde_json::to_value(compared).map_err(|_| Failure::BadInput("no answer".into()))
+}
+
 pub(super) fn should_write_chat_diary(raw: &[u8]) -> Result<Value, Failure> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -390,4 +477,97 @@ pub(super) fn redact(raw: &[u8]) -> Result<Value, Failure> {
     }
     let req: In = input(raw)?;
     Ok(text(Some(diary::redact_event_text(&req.text))))
+}
+
+/// `{}` → `{askWithinSeconds, fillPerAsk, fillBehindWithinSeconds,
+/// fillPieceByKind, fillEveryPieces, failedAloneInARow, atLeast, standsOut}`:
+/// how long what is asked may take before recall goes by words, how memories
+/// without a vector are embedded behind a reply, how far one run of the
+/// upkeep that gives every memory one goes, and how many memories and how far
+/// out one must be before any stands out by meaning.
+pub(super) fn meaning_limits(raw: &[u8]) -> Result<Value, Failure> {
+    let super::Nothing {} = input(raw)?;
+    Ok(json!({
+        "askWithinSeconds": meaning::ASK_WITHIN.as_secs_f64(),
+        "fillPerAsk": meaning::FILL_PER_ASK,
+        "fillBehindWithinSeconds": meaning::FILL_BEHIND_WITHIN.as_secs_f64(),
+        "fillPieceByKind": meaning::FILL_PIECE_BY_KIND,
+        "fillEveryPieces": meaning::FILL_EVERY_PIECES,
+        "failedAloneInARow": meaning::FAILED_ALONE_IN_A_ROW,
+        "atLeast": rank::AT_LEAST,
+        "standsOut": rank::STANDS_OUT,
+    }))
+}
+
+/// `{model, missing}` → `{byKind, askedAs, keptAs, piece}`: whether `model`
+/// is asked by kind of text, the names a question and a memory go under,
+/// and how many of `missing` memories go in one request.
+pub(super) fn meaning_for(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        model: String,
+        missing: usize,
+    }
+    let req: In = input(raw)?;
+    Ok(json!({
+        "byKind": meaning::by_kind(&req.model),
+        "askedAs": meaning::asked_as(&req.model, meaning::Kind::Asked),
+        "keptAs": meaning::asked_as(&req.model, meaning::Kind::Kept),
+        "piece": meaning::piece_for(&req.model, req.missing),
+    }))
+}
+
+/// `{held: [{scope, keptAt}], now, keep?: {scope, empty}}` → `{warm, drop,
+/// keep}`: what was on her mind a moment ago (`myriad_merope::priming`),
+/// held by a platform per conversation. `warm` is the held scopes still on
+/// her mind at `now`; with `keep` (a turn of `scope` left something active,
+/// or nothing when `empty`), `drop` is the scopes to let go of and `keep`
+/// whether that turn's is then held from `now`. Times in microseconds since
+/// the epoch.
+pub(super) fn priming(raw: &[u8]) -> Result<Value, Failure> {
+    use myriad_merope::priming;
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    struct Held {
+        scope: String,
+        kept_at: i64,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Keep {
+        scope: String,
+        empty: bool,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        held: Vec<Held>,
+        now: i64,
+        #[serde(default)]
+        keep: Option<Keep>,
+    }
+    let req: In = input(raw)?;
+    let now = at(req.now)?;
+    let ago = req
+        .held
+        .into_iter()
+        .map(|held| {
+            let ago = (now - at(held.kept_at)?).to_std().unwrap_or_default();
+            Ok((held.scope, ago))
+        })
+        .collect::<Result<Vec<_>, Failure>>()?;
+    let warm: Vec<&String> = ago
+        .iter()
+        .filter(|(_, ago)| priming::warm(*ago))
+        .map(|(scope, _)| scope)
+        .collect();
+    let plan = match &req.keep {
+        Some(keep) => priming::keeping(&ago, &keep.scope, keep.empty),
+        None => priming::Keeping {
+            drop: Vec::new(),
+            keep: false,
+        },
+    };
+    Ok(json!({ "warm": warm, "drop": plan.drop, "keep": plan.keep }))
 }

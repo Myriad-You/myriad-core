@@ -1,0 +1,3427 @@
+{
+  "call": "memory.rank_marked",
+  "cases": [
+    {
+      "input": {
+        "limit": 4,
+        "now": 1795586400000000,
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [],
+            "content": "   ",
+            "createdAt": 1795500000000000,
+            "id": "m0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "她家的猫叫年糕，很胖",
+            "createdAt": 1795413600000000,
+            "id": "m1",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "  她家的猫叫年糕，很胖\n",
+            "createdAt": 1795327200000000,
+            "id": "m2",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              },
+              {
+                "aliases": [],
+                "name": "年糕"
+              }
+            ],
+            "content": "年糕又偷吃了",
+            "createdAt": 1795240800000000,
+            "id": "m3",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "Hades"
+                ],
+                "name": "游戏"
+              }
+            ],
+            "content": "昨天刚在玩 Hades II",
+            "createdAt": 1795154400000000,
+            "id": "m4",
+            "source": "game"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "周末打算去河边骑车",
+            "createdAt": 1795068000000000,
+            "id": "m5",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "这周加班，周五才有空",
+            "createdAt": 1794981600000000,
+            "id": "m6",
+            "source": "chat_note"
+          },
+          {
+            "accessCount": 4,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike",
+                  "biking"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "They went biking along the river last spring",
+            "createdAt": 1792994400000000,
+            "id": "m7",
+            "lastAccessedAt": 1795327200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              },
+              {
+                "aliases": [],
+                "name": "河边"
+              }
+            ],
+            "content": "查过：河边的自行车道晚上十点关灯",
+            "createdAt": 1792130400000000,
+            "id": "m8",
+            "source": "lookup"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "在群里说过想养第二只猫",
+            "createdAt": 1790402400000000,
+            "id": "m9",
+            "lastAccessedAt": 1791266400000000,
+            "source": "group"
+          },
+          {
+            "accessCount": 6,
+            "concepts": [
+              {
+                "aliases": [
+                  "香菜"
+                ],
+                "name": "饮食"
+              }
+            ],
+            "content": "不吃香菜",
+            "createdAt": 1778306400000000,
+            "id": "m10",
+            "lastAccessedAt": 1793858400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 3,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "生日"
+              }
+            ],
+            "content": "生日是三月九日",
+            "createdAt": 1761026400000000,
+            "id": "m11",
+            "lastAccessedAt": 1786946400000000,
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "nothing asked: the recent ones fill it, blank, repeated and named-only sources left out",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 1
+          },
+          {
+            "broughtToMind": false,
+            "index": 5
+          },
+          {
+            "broughtToMind": false,
+            "index": 7
+          },
+          {
+            "broughtToMind": false,
+            "index": 10
+          }
+        ],
+        "filler": [
+          1,
+          5,
+          7,
+          10
+        ],
+        "nextPriming": {}
+      }
+    },
+    {
+      "input": {
+        "limit": 16,
+        "now": 1795586400000000,
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [],
+            "content": "   ",
+            "createdAt": 1795500000000000,
+            "id": "m0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "她家的猫叫年糕，很胖",
+            "createdAt": 1795413600000000,
+            "id": "m1",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "  她家的猫叫年糕，很胖\n",
+            "createdAt": 1795327200000000,
+            "id": "m2",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              },
+              {
+                "aliases": [],
+                "name": "年糕"
+              }
+            ],
+            "content": "年糕又偷吃了",
+            "createdAt": 1795240800000000,
+            "id": "m3",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "Hades"
+                ],
+                "name": "游戏"
+              }
+            ],
+            "content": "昨天刚在玩 Hades II",
+            "createdAt": 1795154400000000,
+            "id": "m4",
+            "source": "game"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "周末打算去河边骑车",
+            "createdAt": 1795068000000000,
+            "id": "m5",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "这周加班，周五才有空",
+            "createdAt": 1794981600000000,
+            "id": "m6",
+            "source": "chat_note"
+          },
+          {
+            "accessCount": 4,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike",
+                  "biking"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "They went biking along the river last spring",
+            "createdAt": 1792994400000000,
+            "id": "m7",
+            "lastAccessedAt": 1795327200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              },
+              {
+                "aliases": [],
+                "name": "河边"
+              }
+            ],
+            "content": "查过：河边的自行车道晚上十点关灯",
+            "createdAt": 1792130400000000,
+            "id": "m8",
+            "source": "lookup"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "在群里说过想养第二只猫",
+            "createdAt": 1790402400000000,
+            "id": "m9",
+            "lastAccessedAt": 1791266400000000,
+            "source": "group"
+          },
+          {
+            "accessCount": 6,
+            "concepts": [
+              {
+                "aliases": [
+                  "香菜"
+                ],
+                "name": "饮食"
+              }
+            ],
+            "content": "不吃香菜",
+            "createdAt": 1778306400000000,
+            "id": "m10",
+            "lastAccessedAt": 1793858400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 3,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "生日"
+              }
+            ],
+            "content": "生日是三月九日",
+            "createdAt": 1761026400000000,
+            "id": "m11",
+            "lastAccessedAt": 1786946400000000,
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "nothing asked, room for all: every row that may fill does, once",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 1
+          },
+          {
+            "broughtToMind": false,
+            "index": 5
+          },
+          {
+            "broughtToMind": false,
+            "index": 7
+          },
+          {
+            "broughtToMind": false,
+            "index": 10
+          },
+          {
+            "broughtToMind": false,
+            "index": 3
+          },
+          {
+            "broughtToMind": false,
+            "index": 11
+          },
+          {
+            "broughtToMind": false,
+            "index": 9
+          },
+          {
+            "broughtToMind": false,
+            "index": 6
+          }
+        ],
+        "filler": [
+          1,
+          5,
+          7,
+          10,
+          3,
+          11,
+          9,
+          6
+        ],
+        "nextPriming": {}
+      }
+    },
+    {
+      "input": {
+        "breadth": 1.0,
+        "byMeaning": {},
+        "limit": 4,
+        "now": 1795586400000000,
+        "priming": {
+          "m3": 0.7
+        },
+        "query": "猫",
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [],
+            "content": "   ",
+            "createdAt": 1795500000000000,
+            "id": "m0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "她家的猫叫年糕，很胖",
+            "createdAt": 1795413600000000,
+            "id": "m1",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "  她家的猫叫年糕，很胖\n",
+            "createdAt": 1795327200000000,
+            "id": "m2",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              },
+              {
+                "aliases": [],
+                "name": "年糕"
+              }
+            ],
+            "content": "年糕又偷吃了",
+            "createdAt": 1795240800000000,
+            "id": "m3",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "Hades"
+                ],
+                "name": "游戏"
+              }
+            ],
+            "content": "昨天刚在玩 Hades II",
+            "createdAt": 1795154400000000,
+            "id": "m4",
+            "source": "game"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "周末打算去河边骑车",
+            "createdAt": 1795068000000000,
+            "id": "m5",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "这周加班，周五才有空",
+            "createdAt": 1794981600000000,
+            "id": "m6",
+            "source": "chat_note"
+          },
+          {
+            "accessCount": 4,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike",
+                  "biking"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "They went biking along the river last spring",
+            "createdAt": 1792994400000000,
+            "id": "m7",
+            "lastAccessedAt": 1795327200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              },
+              {
+                "aliases": [],
+                "name": "河边"
+              }
+            ],
+            "content": "查过：河边的自行车道晚上十点关灯",
+            "createdAt": 1792130400000000,
+            "id": "m8",
+            "source": "lookup"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "在群里说过想养第二只猫",
+            "createdAt": 1790402400000000,
+            "id": "m9",
+            "lastAccessedAt": 1791266400000000,
+            "source": "group"
+          },
+          {
+            "accessCount": 6,
+            "concepts": [
+              {
+                "aliases": [
+                  "香菜"
+                ],
+                "name": "饮食"
+              }
+            ],
+            "content": "不吃香菜",
+            "createdAt": 1778306400000000,
+            "id": "m10",
+            "lastAccessedAt": 1793858400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 3,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "生日"
+              }
+            ],
+            "content": "生日是三月九日",
+            "createdAt": 1761026400000000,
+            "id": "m11",
+            "lastAccessedAt": 1786946400000000,
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "a word names some; what was on her mind comes along",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 1
+          },
+          {
+            "broughtToMind": false,
+            "index": 9
+          },
+          {
+            "broughtToMind": false,
+            "index": 3
+          }
+        ],
+        "filler": [],
+        "nextPriming": {
+          "m1": 0.5,
+          "m3": 0.43132680548669633,
+          "m9": 0.44422409519087747
+        }
+      }
+    },
+    {
+      "input": {
+        "breadth": 0.5,
+        "byMeaning": {
+          "m5": 2.5
+        },
+        "limit": 4,
+        "now": 1795586400000000,
+        "priming": {},
+        "query": "猫",
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [],
+            "content": "   ",
+            "createdAt": 1795500000000000,
+            "id": "m0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "她家的猫叫年糕，很胖",
+            "createdAt": 1795413600000000,
+            "id": "m1",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "  她家的猫叫年糕，很胖\n",
+            "createdAt": 1795327200000000,
+            "id": "m2",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              },
+              {
+                "aliases": [],
+                "name": "年糕"
+              }
+            ],
+            "content": "年糕又偷吃了",
+            "createdAt": 1795240800000000,
+            "id": "m3",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "Hades"
+                ],
+                "name": "游戏"
+              }
+            ],
+            "content": "昨天刚在玩 Hades II",
+            "createdAt": 1795154400000000,
+            "id": "m4",
+            "source": "game"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "周末打算去河边骑车",
+            "createdAt": 1795068000000000,
+            "id": "m5",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "这周加班，周五才有空",
+            "createdAt": 1794981600000000,
+            "id": "m6",
+            "source": "chat_note"
+          },
+          {
+            "accessCount": 4,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike",
+                  "biking"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "They went biking along the river last spring",
+            "createdAt": 1792994400000000,
+            "id": "m7",
+            "lastAccessedAt": 1795327200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              },
+              {
+                "aliases": [],
+                "name": "河边"
+              }
+            ],
+            "content": "查过：河边的自行车道晚上十点关灯",
+            "createdAt": 1792130400000000,
+            "id": "m8",
+            "source": "lookup"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "在群里说过想养第二只猫",
+            "createdAt": 1790402400000000,
+            "id": "m9",
+            "lastAccessedAt": 1791266400000000,
+            "source": "group"
+          },
+          {
+            "accessCount": 6,
+            "concepts": [
+              {
+                "aliases": [
+                  "香菜"
+                ],
+                "name": "饮食"
+              }
+            ],
+            "content": "不吃香菜",
+            "createdAt": 1778306400000000,
+            "id": "m10",
+            "lastAccessedAt": 1793858400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 3,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "生日"
+              }
+            ],
+            "content": "生日是三月九日",
+            "createdAt": 1761026400000000,
+            "id": "m11",
+            "lastAccessedAt": 1786946400000000,
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "words and meaning together, half as far afield",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 1
+          },
+          {
+            "broughtToMind": false,
+            "index": 5
+          },
+          {
+            "broughtToMind": false,
+            "index": 3
+          },
+          {
+            "broughtToMind": false,
+            "index": 9
+          }
+        ],
+        "filler": [],
+        "nextPriming": {
+          "m1": 0.5,
+          "m3": 0.4340674603174604,
+          "m5": 0.5,
+          "m7": 0.1511111111111111,
+          "m8": 0.16888888888888887,
+          "m9": 0.42857142857142855
+        }
+      }
+    },
+    {
+      "input": {
+        "byMeaning": {
+          "m5": 3.1,
+          "m7": 2.2
+        },
+        "limit": 4,
+        "now": 1795586400000000,
+        "query": "两个轮子的周末",
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [],
+            "content": "   ",
+            "createdAt": 1795500000000000,
+            "id": "m0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "她家的猫叫年糕，很胖",
+            "createdAt": 1795413600000000,
+            "id": "m1",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "  她家的猫叫年糕，很胖\n",
+            "createdAt": 1795327200000000,
+            "id": "m2",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              },
+              {
+                "aliases": [],
+                "name": "年糕"
+              }
+            ],
+            "content": "年糕又偷吃了",
+            "createdAt": 1795240800000000,
+            "id": "m3",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "Hades"
+                ],
+                "name": "游戏"
+              }
+            ],
+            "content": "昨天刚在玩 Hades II",
+            "createdAt": 1795154400000000,
+            "id": "m4",
+            "source": "game"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "周末打算去河边骑车",
+            "createdAt": 1795068000000000,
+            "id": "m5",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "这周加班，周五才有空",
+            "createdAt": 1794981600000000,
+            "id": "m6",
+            "source": "chat_note"
+          },
+          {
+            "accessCount": 4,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike",
+                  "biking"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "They went biking along the river last spring",
+            "createdAt": 1792994400000000,
+            "id": "m7",
+            "lastAccessedAt": 1795327200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              },
+              {
+                "aliases": [],
+                "name": "河边"
+              }
+            ],
+            "content": "查过：河边的自行车道晚上十点关灯",
+            "createdAt": 1792130400000000,
+            "id": "m8",
+            "source": "lookup"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "在群里说过想养第二只猫",
+            "createdAt": 1790402400000000,
+            "id": "m9",
+            "lastAccessedAt": 1791266400000000,
+            "source": "group"
+          },
+          {
+            "accessCount": 6,
+            "concepts": [
+              {
+                "aliases": [
+                  "香菜"
+                ],
+                "name": "饮食"
+              }
+            ],
+            "content": "不吃香菜",
+            "createdAt": 1778306400000000,
+            "id": "m10",
+            "lastAccessedAt": 1793858400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 3,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "生日"
+              }
+            ],
+            "content": "生日是三月九日",
+            "createdAt": 1761026400000000,
+            "id": "m11",
+            "lastAccessedAt": 1786946400000000,
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "meaning alone names what no word does",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 5
+          },
+          {
+            "broughtToMind": false,
+            "index": 7
+          },
+          {
+            "broughtToMind": true,
+            "index": 8
+          }
+        ],
+        "filler": [],
+        "nextPriming": {
+          "m5": 0.5,
+          "m7": 0.22753968253968254,
+          "m8": 0.2412698412698413
+        }
+      }
+    },
+    {
+      "input": {
+        "limit": 3,
+        "now": 1795586400000000,
+        "query": "Hades",
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [],
+            "content": "   ",
+            "createdAt": 1795500000000000,
+            "id": "m0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "她家的猫叫年糕，很胖",
+            "createdAt": 1795413600000000,
+            "id": "m1",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "  她家的猫叫年糕，很胖\n",
+            "createdAt": 1795327200000000,
+            "id": "m2",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              },
+              {
+                "aliases": [],
+                "name": "年糕"
+              }
+            ],
+            "content": "年糕又偷吃了",
+            "createdAt": 1795240800000000,
+            "id": "m3",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "Hades"
+                ],
+                "name": "游戏"
+              }
+            ],
+            "content": "昨天刚在玩 Hades II",
+            "createdAt": 1795154400000000,
+            "id": "m4",
+            "source": "game"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "周末打算去河边骑车",
+            "createdAt": 1795068000000000,
+            "id": "m5",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "这周加班，周五才有空",
+            "createdAt": 1794981600000000,
+            "id": "m6",
+            "source": "chat_note"
+          },
+          {
+            "accessCount": 4,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike",
+                  "biking"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "They went biking along the river last spring",
+            "createdAt": 1792994400000000,
+            "id": "m7",
+            "lastAccessedAt": 1795327200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              },
+              {
+                "aliases": [],
+                "name": "河边"
+              }
+            ],
+            "content": "查过：河边的自行车道晚上十点关灯",
+            "createdAt": 1792130400000000,
+            "id": "m8",
+            "source": "lookup"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "在群里说过想养第二只猫",
+            "createdAt": 1790402400000000,
+            "id": "m9",
+            "lastAccessedAt": 1791266400000000,
+            "source": "group"
+          },
+          {
+            "accessCount": 6,
+            "concepts": [
+              {
+                "aliases": [
+                  "香菜"
+                ],
+                "name": "饮食"
+              }
+            ],
+            "content": "不吃香菜",
+            "createdAt": 1778306400000000,
+            "id": "m10",
+            "lastAccessedAt": 1793858400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 3,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "生日"
+              }
+            ],
+            "content": "生日是三月九日",
+            "createdAt": 1761026400000000,
+            "id": "m11",
+            "lastAccessedAt": 1786946400000000,
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "a named-only source comes when the talk comes to it",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 4
+          }
+        ],
+        "filler": [],
+        "nextPriming": {
+          "m4": 0.5
+        }
+      }
+    },
+    {
+      "input": {
+        "limit": 5,
+        "now": 1795586400000000,
+        "query": "did they bike again?",
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [],
+            "content": "   ",
+            "createdAt": 1795500000000000,
+            "id": "m0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "她家的猫叫年糕，很胖",
+            "createdAt": 1795413600000000,
+            "id": "m1",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "  她家的猫叫年糕，很胖\n",
+            "createdAt": 1795327200000000,
+            "id": "m2",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              },
+              {
+                "aliases": [],
+                "name": "年糕"
+              }
+            ],
+            "content": "年糕又偷吃了",
+            "createdAt": 1795240800000000,
+            "id": "m3",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "Hades"
+                ],
+                "name": "游戏"
+              }
+            ],
+            "content": "昨天刚在玩 Hades II",
+            "createdAt": 1795154400000000,
+            "id": "m4",
+            "source": "game"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "周末打算去河边骑车",
+            "createdAt": 1795068000000000,
+            "id": "m5",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "这周加班，周五才有空",
+            "createdAt": 1794981600000000,
+            "id": "m6",
+            "source": "chat_note"
+          },
+          {
+            "accessCount": 4,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike",
+                  "biking"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "They went biking along the river last spring",
+            "createdAt": 1792994400000000,
+            "id": "m7",
+            "lastAccessedAt": 1795327200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              },
+              {
+                "aliases": [],
+                "name": "河边"
+              }
+            ],
+            "content": "查过：河边的自行车道晚上十点关灯",
+            "createdAt": 1792130400000000,
+            "id": "m8",
+            "source": "lookup"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "在群里说过想养第二只猫",
+            "createdAt": 1790402400000000,
+            "id": "m9",
+            "lastAccessedAt": 1791266400000000,
+            "source": "group"
+          },
+          {
+            "accessCount": 6,
+            "concepts": [
+              {
+                "aliases": [
+                  "香菜"
+                ],
+                "name": "饮食"
+              }
+            ],
+            "content": "不吃香菜",
+            "createdAt": 1778306400000000,
+            "id": "m10",
+            "lastAccessedAt": 1793858400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 3,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "生日"
+              }
+            ],
+            "content": "生日是三月九日",
+            "createdAt": 1761026400000000,
+            "id": "m11",
+            "lastAccessedAt": 1786946400000000,
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "an alias names it in another language",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 7
+          },
+          {
+            "broughtToMind": false,
+            "index": 5
+          },
+          {
+            "broughtToMind": false,
+            "index": 8
+          }
+        ],
+        "filler": [],
+        "nextPriming": {
+          "m5": 0.2160602071903073,
+          "m7": 0.5,
+          "m8": 0.24700302648697658
+        }
+      }
+    },
+    {
+      "input": {
+        "limit": 3,
+        "now": 1795586400000000,
+        "query": "完全没提过的词",
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [],
+            "content": "   ",
+            "createdAt": 1795500000000000,
+            "id": "m0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "她家的猫叫年糕，很胖",
+            "createdAt": 1795413600000000,
+            "id": "m1",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "  她家的猫叫年糕，很胖\n",
+            "createdAt": 1795327200000000,
+            "id": "m2",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              },
+              {
+                "aliases": [],
+                "name": "年糕"
+              }
+            ],
+            "content": "年糕又偷吃了",
+            "createdAt": 1795240800000000,
+            "id": "m3",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "Hades"
+                ],
+                "name": "游戏"
+              }
+            ],
+            "content": "昨天刚在玩 Hades II",
+            "createdAt": 1795154400000000,
+            "id": "m4",
+            "source": "game"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "周末打算去河边骑车",
+            "createdAt": 1795068000000000,
+            "id": "m5",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "这周加班，周五才有空",
+            "createdAt": 1794981600000000,
+            "id": "m6",
+            "source": "chat_note"
+          },
+          {
+            "accessCount": 4,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike",
+                  "biking"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "They went biking along the river last spring",
+            "createdAt": 1792994400000000,
+            "id": "m7",
+            "lastAccessedAt": 1795327200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              },
+              {
+                "aliases": [],
+                "name": "河边"
+              }
+            ],
+            "content": "查过：河边的自行车道晚上十点关灯",
+            "createdAt": 1792130400000000,
+            "id": "m8",
+            "source": "lookup"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "在群里说过想养第二只猫",
+            "createdAt": 1790402400000000,
+            "id": "m9",
+            "lastAccessedAt": 1791266400000000,
+            "source": "group"
+          },
+          {
+            "accessCount": 6,
+            "concepts": [
+              {
+                "aliases": [
+                  "香菜"
+                ],
+                "name": "饮食"
+              }
+            ],
+            "content": "不吃香菜",
+            "createdAt": 1778306400000000,
+            "id": "m10",
+            "lastAccessedAt": 1793858400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 3,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "生日"
+              }
+            ],
+            "content": "生日是三月九日",
+            "createdAt": 1761026400000000,
+            "id": "m11",
+            "lastAccessedAt": 1786946400000000,
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "words nothing has: the recent ones fill it",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 1
+          },
+          {
+            "broughtToMind": false,
+            "index": 9
+          },
+          {
+            "broughtToMind": false,
+            "index": 5
+          }
+        ],
+        "filler": [
+          1,
+          9,
+          5
+        ],
+        "nextPriming": {}
+      }
+    },
+    {
+      "input": {
+        "limit": 3,
+        "now": 1795586400000000,
+        "priming": {
+          "m10": 0.6,
+          "m11": 0.2
+        },
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [],
+            "content": "   ",
+            "createdAt": 1795500000000000,
+            "id": "m0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "她家的猫叫年糕，很胖",
+            "createdAt": 1795413600000000,
+            "id": "m1",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "  她家的猫叫年糕，很胖\n",
+            "createdAt": 1795327200000000,
+            "id": "m2",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              },
+              {
+                "aliases": [],
+                "name": "年糕"
+              }
+            ],
+            "content": "年糕又偷吃了",
+            "createdAt": 1795240800000000,
+            "id": "m3",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "Hades"
+                ],
+                "name": "游戏"
+              }
+            ],
+            "content": "昨天刚在玩 Hades II",
+            "createdAt": 1795154400000000,
+            "id": "m4",
+            "source": "game"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "周末打算去河边骑车",
+            "createdAt": 1795068000000000,
+            "id": "m5",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "这周加班，周五才有空",
+            "createdAt": 1794981600000000,
+            "id": "m6",
+            "source": "chat_note"
+          },
+          {
+            "accessCount": 4,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike",
+                  "biking"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "They went biking along the river last spring",
+            "createdAt": 1792994400000000,
+            "id": "m7",
+            "lastAccessedAt": 1795327200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              },
+              {
+                "aliases": [],
+                "name": "河边"
+              }
+            ],
+            "content": "查过：河边的自行车道晚上十点关灯",
+            "createdAt": 1792130400000000,
+            "id": "m8",
+            "source": "lookup"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "在群里说过想养第二只猫",
+            "createdAt": 1790402400000000,
+            "id": "m9",
+            "lastAccessedAt": 1791266400000000,
+            "source": "group"
+          },
+          {
+            "accessCount": 6,
+            "concepts": [
+              {
+                "aliases": [
+                  "香菜"
+                ],
+                "name": "饮食"
+              }
+            ],
+            "content": "不吃香菜",
+            "createdAt": 1778306400000000,
+            "id": "m10",
+            "lastAccessedAt": 1793858400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 3,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "生日"
+              }
+            ],
+            "content": "生日是三月九日",
+            "createdAt": 1761026400000000,
+            "id": "m11",
+            "lastAccessedAt": 1786946400000000,
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "only what was on her mind, nothing asked",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 10
+          },
+          {
+            "broughtToMind": false,
+            "index": 1
+          },
+          {
+            "broughtToMind": false,
+            "index": 5
+          }
+        ],
+        "filler": [
+          1,
+          5
+        ],
+        "nextPriming": {
+          "m10": 0.3
+        }
+      }
+    },
+    {
+      "input": {
+        "breadth": 0.0,
+        "limit": 6,
+        "now": 1795586400000000,
+        "query": "猫",
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [],
+            "content": "   ",
+            "createdAt": 1795500000000000,
+            "id": "m0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "她家的猫叫年糕，很胖",
+            "createdAt": 1795413600000000,
+            "id": "m1",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "  她家的猫叫年糕，很胖\n",
+            "createdAt": 1795327200000000,
+            "id": "m2",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              },
+              {
+                "aliases": [],
+                "name": "年糕"
+              }
+            ],
+            "content": "年糕又偷吃了",
+            "createdAt": 1795240800000000,
+            "id": "m3",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "Hades"
+                ],
+                "name": "游戏"
+              }
+            ],
+            "content": "昨天刚在玩 Hades II",
+            "createdAt": 1795154400000000,
+            "id": "m4",
+            "source": "game"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "周末打算去河边骑车",
+            "createdAt": 1795068000000000,
+            "id": "m5",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "这周加班，周五才有空",
+            "createdAt": 1794981600000000,
+            "id": "m6",
+            "source": "chat_note"
+          },
+          {
+            "accessCount": 4,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike",
+                  "biking"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "They went biking along the river last spring",
+            "createdAt": 1792994400000000,
+            "id": "m7",
+            "lastAccessedAt": 1795327200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              },
+              {
+                "aliases": [],
+                "name": "河边"
+              }
+            ],
+            "content": "查过：河边的自行车道晚上十点关灯",
+            "createdAt": 1792130400000000,
+            "id": "m8",
+            "source": "lookup"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "在群里说过想养第二只猫",
+            "createdAt": 1790402400000000,
+            "id": "m9",
+            "lastAccessedAt": 1791266400000000,
+            "source": "group"
+          },
+          {
+            "accessCount": 6,
+            "concepts": [
+              {
+                "aliases": [
+                  "香菜"
+                ],
+                "name": "饮食"
+              }
+            ],
+            "content": "不吃香菜",
+            "createdAt": 1778306400000000,
+            "id": "m10",
+            "lastAccessedAt": 1793858400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 3,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "生日"
+              }
+            ],
+            "content": "生日是三月九日",
+            "createdAt": 1761026400000000,
+            "id": "m11",
+            "lastAccessedAt": 1786946400000000,
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "no association at breadth zero",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 1
+          },
+          {
+            "broughtToMind": false,
+            "index": 9
+          },
+          {
+            "broughtToMind": false,
+            "index": 3
+          }
+        ],
+        "filler": [],
+        "nextPriming": {
+          "m1": 0.5,
+          "m3": 0.396748273234487,
+          "m9": 0.44422409519087747
+        }
+      }
+    },
+    {
+      "input": {
+        "breadth": 3.0,
+        "limit": 6,
+        "now": 1795586400000000,
+        "query": "猫",
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [],
+            "content": "   ",
+            "createdAt": 1795500000000000,
+            "id": "m0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "她家的猫叫年糕，很胖",
+            "createdAt": 1795413600000000,
+            "id": "m1",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "  她家的猫叫年糕，很胖\n",
+            "createdAt": 1795327200000000,
+            "id": "m2",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              },
+              {
+                "aliases": [],
+                "name": "年糕"
+              }
+            ],
+            "content": "年糕又偷吃了",
+            "createdAt": 1795240800000000,
+            "id": "m3",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "Hades"
+                ],
+                "name": "游戏"
+              }
+            ],
+            "content": "昨天刚在玩 Hades II",
+            "createdAt": 1795154400000000,
+            "id": "m4",
+            "source": "game"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "周末打算去河边骑车",
+            "createdAt": 1795068000000000,
+            "id": "m5",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "这周加班，周五才有空",
+            "createdAt": 1794981600000000,
+            "id": "m6",
+            "source": "chat_note"
+          },
+          {
+            "accessCount": 4,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike",
+                  "biking"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "They went biking along the river last spring",
+            "createdAt": 1792994400000000,
+            "id": "m7",
+            "lastAccessedAt": 1795327200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              },
+              {
+                "aliases": [],
+                "name": "河边"
+              }
+            ],
+            "content": "查过：河边的自行车道晚上十点关灯",
+            "createdAt": 1792130400000000,
+            "id": "m8",
+            "source": "lookup"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "在群里说过想养第二只猫",
+            "createdAt": 1790402400000000,
+            "id": "m9",
+            "lastAccessedAt": 1791266400000000,
+            "source": "group"
+          },
+          {
+            "accessCount": 6,
+            "concepts": [
+              {
+                "aliases": [
+                  "香菜"
+                ],
+                "name": "饮食"
+              }
+            ],
+            "content": "不吃香菜",
+            "createdAt": 1778306400000000,
+            "id": "m10",
+            "lastAccessedAt": 1793858400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 3,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "生日"
+              }
+            ],
+            "content": "生日是三月九日",
+            "createdAt": 1761026400000000,
+            "id": "m11",
+            "lastAccessedAt": 1786946400000000,
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "breadth past one is one",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 1
+          },
+          {
+            "broughtToMind": false,
+            "index": 9
+          },
+          {
+            "broughtToMind": false,
+            "index": 3
+          }
+        ],
+        "filler": [],
+        "nextPriming": {
+          "m1": 0.5,
+          "m3": 0.396748273234487,
+          "m9": 0.44422409519087747
+        }
+      }
+    },
+    {
+      "input": {
+        "limit": 0,
+        "now": 1795586400000000,
+        "query": "猫",
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [],
+            "content": "   ",
+            "createdAt": 1795500000000000,
+            "id": "m0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "她家的猫叫年糕，很胖",
+            "createdAt": 1795413600000000,
+            "id": "m1",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "  她家的猫叫年糕，很胖\n",
+            "createdAt": 1795327200000000,
+            "id": "m2",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              },
+              {
+                "aliases": [],
+                "name": "年糕"
+              }
+            ],
+            "content": "年糕又偷吃了",
+            "createdAt": 1795240800000000,
+            "id": "m3",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "Hades"
+                ],
+                "name": "游戏"
+              }
+            ],
+            "content": "昨天刚在玩 Hades II",
+            "createdAt": 1795154400000000,
+            "id": "m4",
+            "source": "game"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "周末打算去河边骑车",
+            "createdAt": 1795068000000000,
+            "id": "m5",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "这周加班，周五才有空",
+            "createdAt": 1794981600000000,
+            "id": "m6",
+            "source": "chat_note"
+          },
+          {
+            "accessCount": 4,
+            "concepts": [
+              {
+                "aliases": [
+                  "bike",
+                  "biking"
+                ],
+                "name": "骑车"
+              }
+            ],
+            "content": "They went biking along the river last spring",
+            "createdAt": 1792994400000000,
+            "id": "m7",
+            "lastAccessedAt": 1795327200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              },
+              {
+                "aliases": [],
+                "name": "河边"
+              }
+            ],
+            "content": "查过：河边的自行车道晚上十点关灯",
+            "createdAt": 1792130400000000,
+            "id": "m8",
+            "source": "lookup"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "在群里说过想养第二只猫",
+            "createdAt": 1790402400000000,
+            "id": "m9",
+            "lastAccessedAt": 1791266400000000,
+            "source": "group"
+          },
+          {
+            "accessCount": 6,
+            "concepts": [
+              {
+                "aliases": [
+                  "香菜"
+                ],
+                "name": "饮食"
+              }
+            ],
+            "content": "不吃香菜",
+            "createdAt": 1778306400000000,
+            "id": "m10",
+            "lastAccessedAt": 1793858400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 3,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "生日"
+              }
+            ],
+            "content": "生日是三月九日",
+            "createdAt": 1761026400000000,
+            "id": "m11",
+            "lastAccessedAt": 1786946400000000,
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "no room: nothing chosen, what stays on her mind still told",
+      "output": {
+        "chosen": [],
+        "filler": [],
+        "nextPriming": {
+          "m1": 0.5,
+          "m3": 0.396748273234487,
+          "m9": 0.44422409519087747
+        }
+      }
+    },
+    {
+      "input": {
+        "limit": 4,
+        "now": 1795586400000000,
+        "query": "猫",
+        "rows": []
+      },
+      "name": "no rows",
+      "output": {
+        "chosen": [],
+        "filler": [],
+        "nextPriming": {}
+      }
+    },
+    {
+      "input": {
+        "byMeaning": {
+          "gone": 4.0
+        },
+        "limit": 4,
+        "now": 1795586400000000,
+        "priming": {
+          "gone": 0.9
+        },
+        "query": "年糕",
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [],
+            "content": "   ",
+            "createdAt": 1795500000000000,
+            "id": "m0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "她家的猫叫年糕，很胖",
+            "createdAt": 1795413600000000,
+            "id": "m1",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [
+                  "cat",
+                  "喵"
+                ],
+                "name": "猫"
+              }
+            ],
+            "content": "  她家的猫叫年糕，很胖\n",
+            "createdAt": 1795327200000000,
+            "id": "m2",
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              },
+              {
+                "aliases": [],
+                "name": "年糕"
+              }
+            ],
+            "content": "年糕又偷吃了",
+            "createdAt": 1795240800000000,
+            "id": "m3",
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "priming and meaning for ids not among the rows are ignored",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 3
+          },
+          {
+            "broughtToMind": false,
+            "index": 1
+          }
+        ],
+        "filler": [],
+        "nextPriming": {
+          "m1": 0.42857142857142855,
+          "m3": 0.5
+        }
+      }
+    },
+    {
+      "input": {
+        "limit": 16,
+        "now": 1795586400000000,
+        "priming": {
+          "n11": 0.3,
+          "n5": 0.5
+        },
+        "query": "年糕 骑车",
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "年糕今天又胖了一点（第 0 次）",
+            "createdAt": 1795586400000000,
+            "id": "n0",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              }
+            ],
+            "content": "沿河骑了二十公里（第 1 次）",
+            "createdAt": 1795582800000000,
+            "id": "n1",
+            "lastAccessedAt": 1795586400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "周报又拖到周五（第 2 次）",
+            "createdAt": 1795492800000000,
+            "id": "n2",
+            "lastAccessedAt": 1795500000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "游戏"
+              }
+            ],
+            "content": "新开了一局肉鸽（第 3 次）",
+            "createdAt": 1795489200000000,
+            "id": "n3",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "饮食"
+              }
+            ],
+            "content": "晚饭吃了咖喱（第 4 次）",
+            "createdAt": 1795399200000000,
+            "id": "n4",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "音乐"
+              }
+            ],
+            "content": "循环了一下午的城市流行（第 5 次）",
+            "createdAt": 1795395600000000,
+            "id": "n5",
+            "lastAccessedAt": 1795413600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "年糕今天又胖了一点（第 6 次）",
+            "createdAt": 1795305600000000,
+            "id": "n6",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              }
+            ],
+            "content": "沿河骑了二十公里（第 7 次）",
+            "createdAt": 1795302000000000,
+            "id": "n7",
+            "lastAccessedAt": 1795327200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "周报又拖到周五（第 8 次）",
+            "createdAt": 1795212000000000,
+            "id": "n8",
+            "lastAccessedAt": 1795240800000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "游戏"
+              }
+            ],
+            "content": "新开了一局肉鸽（第 9 次）",
+            "createdAt": 1795208400000000,
+            "id": "n9",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "饮食"
+              }
+            ],
+            "content": "晚饭吃了咖喱（第 10 次）",
+            "createdAt": 1795118400000000,
+            "id": "n10",
+            "lastAccessedAt": 1795154400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "音乐"
+              }
+            ],
+            "content": "循环了一下午的城市流行（第 11 次）",
+            "createdAt": 1795114800000000,
+            "id": "n11",
+            "lastAccessedAt": 1795154400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "年糕今天又胖了一点（第 12 次）",
+            "createdAt": 1795024800000000,
+            "id": "n12",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              }
+            ],
+            "content": "沿河骑了二十公里（第 13 次）",
+            "createdAt": 1795021200000000,
+            "id": "n13",
+            "lastAccessedAt": 1795068000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "周报又拖到周五（第 14 次）",
+            "createdAt": 1794931200000000,
+            "id": "n14",
+            "lastAccessedAt": 1794981600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "游戏"
+              }
+            ],
+            "content": "新开了一局肉鸽（第 15 次）",
+            "createdAt": 1794927600000000,
+            "id": "n15",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "饮食"
+              }
+            ],
+            "content": "晚饭吃了咖喱（第 16 次）",
+            "createdAt": 1794837600000000,
+            "id": "n16",
+            "lastAccessedAt": 1794895200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "音乐"
+              }
+            ],
+            "content": "循环了一下午的城市流行（第 17 次）",
+            "createdAt": 1794834000000000,
+            "id": "n17",
+            "lastAccessedAt": 1794895200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "年糕今天又胖了一点（第 18 次）",
+            "createdAt": 1794744000000000,
+            "id": "n18",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              }
+            ],
+            "content": "沿河骑了二十公里（第 19 次）",
+            "createdAt": 1794740400000000,
+            "id": "n19",
+            "lastAccessedAt": 1794808800000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "周报又拖到周五（第 20 次）",
+            "createdAt": 1794650400000000,
+            "id": "n20",
+            "lastAccessedAt": 1794722400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "游戏"
+              }
+            ],
+            "content": "新开了一局肉鸽（第 21 次）",
+            "createdAt": 1794646800000000,
+            "id": "n21",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "饮食"
+              }
+            ],
+            "content": "晚饭吃了咖喱（第 22 次）",
+            "createdAt": 1794556800000000,
+            "id": "n22",
+            "lastAccessedAt": 1794636000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "音乐"
+              }
+            ],
+            "content": "循环了一下午的城市流行（第 23 次）",
+            "createdAt": 1794553200000000,
+            "id": "n23",
+            "lastAccessedAt": 1794636000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "年糕今天又胖了一点（第 24 次）",
+            "createdAt": 1794463200000000,
+            "id": "n24",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              }
+            ],
+            "content": "沿河骑了二十公里（第 25 次）",
+            "createdAt": 1794459600000000,
+            "id": "n25",
+            "lastAccessedAt": 1794549600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "周报又拖到周五（第 26 次）",
+            "createdAt": 1794369600000000,
+            "id": "n26",
+            "lastAccessedAt": 1794463200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "游戏"
+              }
+            ],
+            "content": "新开了一局肉鸽（第 27 次）",
+            "createdAt": 1794366000000000,
+            "id": "n27",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "饮食"
+              }
+            ],
+            "content": "晚饭吃了咖喱（第 28 次）",
+            "createdAt": 1794276000000000,
+            "id": "n28",
+            "lastAccessedAt": 1794376800000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "音乐"
+              }
+            ],
+            "content": "循环了一下午的城市流行（第 29 次）",
+            "createdAt": 1794272400000000,
+            "id": "n29",
+            "lastAccessedAt": 1794376800000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "年糕今天又胖了一点（第 30 次）",
+            "createdAt": 1794182400000000,
+            "id": "n30",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              }
+            ],
+            "content": "沿河骑了二十公里（第 31 次）",
+            "createdAt": 1794178800000000,
+            "id": "n31",
+            "lastAccessedAt": 1794290400000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "周报又拖到周五（第 32 次）",
+            "createdAt": 1794088800000000,
+            "id": "n32",
+            "lastAccessedAt": 1794204000000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "游戏"
+              }
+            ],
+            "content": "新开了一局肉鸽（第 33 次）",
+            "createdAt": 1794085200000000,
+            "id": "n33",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "饮食"
+              }
+            ],
+            "content": "晚饭吃了咖喱（第 34 次）",
+            "createdAt": 1793995200000000,
+            "id": "n34",
+            "lastAccessedAt": 1794117600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "音乐"
+              }
+            ],
+            "content": "循环了一下午的城市流行（第 35 次）",
+            "createdAt": 1793991600000000,
+            "id": "n35",
+            "lastAccessedAt": 1794117600000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫"
+              }
+            ],
+            "content": "年糕今天又胖了一点（第 36 次）",
+            "createdAt": 1793901600000000,
+            "id": "n36",
+            "source": "chat"
+          },
+          {
+            "accessCount": 1,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "骑车"
+              }
+            ],
+            "content": "沿河骑了二十公里（第 37 次）",
+            "createdAt": 1793898000000000,
+            "id": "n37",
+            "lastAccessedAt": 1794031200000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 2,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "周报又拖到周五（第 38 次）",
+            "createdAt": 1793808000000000,
+            "id": "n38",
+            "lastAccessedAt": 1793944800000000,
+            "source": "chat"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "游戏"
+              }
+            ],
+            "content": "新开了一局肉鸽（第 39 次）",
+            "createdAt": 1793804400000000,
+            "id": "n39",
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "forty rows, sixteen asked for: more stay on her mind than are kept",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 0
+          },
+          {
+            "broughtToMind": false,
+            "index": 1
+          },
+          {
+            "broughtToMind": false,
+            "index": 6
+          },
+          {
+            "broughtToMind": false,
+            "index": 7
+          },
+          {
+            "broughtToMind": false,
+            "index": 13
+          },
+          {
+            "broughtToMind": false,
+            "index": 19
+          },
+          {
+            "broughtToMind": false,
+            "index": 12
+          },
+          {
+            "broughtToMind": false,
+            "index": 25
+          },
+          {
+            "broughtToMind": false,
+            "index": 31
+          },
+          {
+            "broughtToMind": false,
+            "index": 18
+          },
+          {
+            "broughtToMind": false,
+            "index": 37
+          },
+          {
+            "broughtToMind": false,
+            "index": 24
+          },
+          {
+            "broughtToMind": false,
+            "index": 30
+          },
+          {
+            "broughtToMind": false,
+            "index": 36
+          },
+          {
+            "broughtToMind": true,
+            "index": 5
+          },
+          {
+            "broughtToMind": true,
+            "index": 11
+          }
+        ],
+        "filler": [],
+        "nextPriming": {
+          "n0": 0.5,
+          "n1": 0.5,
+          "n11": 0.15,
+          "n12": 0.5,
+          "n13": 0.5,
+          "n18": 0.5,
+          "n19": 0.5,
+          "n24": 0.5,
+          "n25": 0.5,
+          "n30": 0.5,
+          "n31": 0.5,
+          "n36": 0.5,
+          "n37": 0.5,
+          "n5": 0.25,
+          "n6": 0.5,
+          "n7": 0.5
+        }
+      }
+    },
+    {
+      "input": {
+        "limit": 2,
+        "now": 1795586400000000,
+        "query": "出差",
+        "rows": [
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "这周都在出差",
+            "createdAt": 1793858400000000,
+            "id": "a",
+            "source": "chat_note"
+          },
+          {
+            "accessCount": 0,
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "工作"
+              }
+            ],
+            "content": "上周都在出差",
+            "createdAt": 1793858400000000,
+            "id": "b",
+            "source": "chat"
+          }
+        ]
+      },
+      "name": "a short note fades faster than what is kept",
+      "output": {
+        "chosen": [
+          {
+            "broughtToMind": false,
+            "index": 1
+          },
+          {
+            "broughtToMind": false,
+            "index": 0
+          }
+        ],
+        "filler": [],
+        "nextPriming": {
+          "a": 0.5,
+          "b": 0.5
+        }
+      }
+    },
+    {
+      "input": {
+        "limit": 4,
+        "now": 1795586400000000,
+        "rows": [],
+        "zone": "Asia/Singapore"
+      },
+      "name": "a field it does not know is refused",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "limit": 4,
+        "rows": []
+      },
+      "name": "no now is refused",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "limit": 4,
+        "now": 1795586400000000,
+        "rows": [
+          {
+            "accessCount": 0,
+            "content": "养了一只猫",
+            "createdAt": 1795500000000000,
+            "id": "x"
+          }
+        ]
+      },
+      "name": "a row without a source is refused",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

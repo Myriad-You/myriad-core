@@ -1,0 +1,145 @@
+{
+  "call": "memory.as_read",
+  "cases": [
+    {
+      "input": {
+        "rows": []
+      },
+      "name": "no rows",
+      "output": {
+        "texts": []
+      }
+    },
+    {
+      "input": {
+        "rows": [
+          {
+            "content": "怕打雷"
+          },
+          {
+            "content": "怕打雷",
+            "cues": []
+          }
+        ]
+      },
+      "name": "without cues it reads as it says",
+      "output": {
+        "texts": [
+          "怕打雷",
+          "怕打雷"
+        ]
+      }
+    },
+    {
+      "input": {
+        "rows": [
+          {
+            "content": "养了一只猫",
+            "cues": [
+              "说到宠物",
+              " 说到宠物 ",
+              "问起\n家里  有谁"
+            ]
+          }
+        ]
+      },
+      "name": "cues one a line, each once, white space collapsed",
+      "output": {
+        "texts": [
+          "养了一只猫\n说到宠物\n问起 家里 有谁"
+        ]
+      }
+    },
+    {
+      "input": {
+        "rows": [
+          {
+            "content": "周末常去河边骑车",
+            "cues": [
+              "有人问周末去哪玩时",
+              "说到运动",
+              "说到河边",
+              "说到自行车"
+            ]
+          }
+        ]
+      },
+      "name": "at most three cues",
+      "output": {
+        "texts": [
+          "周末常去河边骑车\n有人问周末去哪玩时\n说到运动\n说到河边"
+        ]
+      }
+    },
+    {
+      "input": {
+        "rows": [
+          {
+            "content": "likes long walks",
+            "cues": [
+              "   ",
+              "when someone asks what to do on a slow sunday afternoon what to do on a slow sunday afternoon what to do on a slow sunday afternoon ",
+              ""
+            ]
+          }
+        ]
+      },
+      "name": "a long cue is cut at sixty characters, and blank ones dropped",
+      "output": {
+        "texts": [
+          "likes long walks\nwhen someone asks what to do on a slow sunday afternoon what"
+        ]
+      }
+    },
+    {
+      "input": {
+        "rows": [
+          {
+            "content": "  第一行\n第二行  ",
+            "cues": [
+              "说到换行"
+            ]
+          }
+        ]
+      },
+      "name": "what it says is kept as it is, white space and all",
+      "output": {
+        "texts": [
+          "  第一行\n第二行  \n说到换行"
+        ]
+      }
+    },
+    {
+      "input": {
+        "rows": [
+          {
+            "cues": [
+              "说到宠物"
+            ]
+          }
+        ]
+      },
+      "name": "a row without what it says is refused",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "rows": [
+          {
+            "content": "怕打雷",
+            "whenFor": [
+              "打雷时"
+            ]
+          }
+        ]
+      },
+      "name": "a field it does not know is refused",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

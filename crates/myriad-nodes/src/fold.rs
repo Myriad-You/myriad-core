@@ -51,8 +51,10 @@
 //!
 //! Forgetting a node (or its subject in its audience) folds it to nothing
 //! but the mark that it was, in any order; its rows become stubs, listed in
-//! `stubbed` for the caller to delete their bodies. Forgetting one span is
-//! not in this batch.
+//! `stubbed` for the caller to delete their bodies. Forgetting one span or
+//! one entry is a forget of that row alone (`row:<id>`,
+//! `myriad_persona_log::forget`): the row folds to a stub and what it
+//! brought goes with it, the node and its other rows stay.
 //!
 //! What upkeep leaves:
 //!

@@ -21,8 +21,9 @@ pub const REASON_CHARS: usize = 300;
 pub const PROGRESS_CHARS: usize = 200;
 /// Evidence ids on one thing (`because`).
 pub const BECAUSE_IDS: usize = 32;
-/// References to originals on one span or entry.
-pub const REFS: usize = 64;
+/// References to originals on one span or entry: as many as on a memory,
+/// whose bound is kept below (`myriad_persona_sync::memory`).
+pub const REFS: usize = myriad_persona_sync::memory::MAX_REFS;
 /// Versions a revision may name as its base.
 pub const BASES: usize = 16;
 /// Aliases of one object.

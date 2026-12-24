@@ -346,3 +346,422 @@ fn one_birth_apart_comes_together_by_id() {
 fn names_that_differ_need_a_subject() {
     assert!(plan(input(fixture("other"), None)).is_err());
 }
+
+fn mind(id: &str, since: i64, rev: &str) -> EntityVersion {
+    let mut body = json!({"what": format!("{id} 的那件事"), "from": "talk", "since": since,
+        "thoughtAt": since, "steps": 0});
+    if id == "owner" {
+        body["about"] = json!("owner");
+    }
+    canonicalize(
+        serde_json::from_value(
+            json!({"kind": "on_mind", "id": id, "rev": rev, "origin": "site",
+            "state": "live", "digest": "", "body": body}),
+        )
+        .unwrap(),
+    )
+    .unwrap()
+}
+
+fn live_minds(plan: &MergePlan) -> Vec<&str> {
+    plan.entities
+        .iter()
+        .filter(|entity| entity.kind == Kind::OnMind && entity.state == State::Live)
+        .map(|entity| entity.id.as_str())
+        .collect()
+}
+
+/// What is on her mind comes out of a merge one at most: of the live ones
+/// (the subject's, when she is the subject's her), the one that came to her
+/// later; the host's other one is written deleted.
+#[test]
+fn what_is_on_her_mind_comes_out_of_a_merge_one_at_most() {
+    let rev = "001760000000500-000000-site";
+    let mut one = input(named(fixture("other"), "Merope"), None);
+    one.host.push(mind("own", 1, rev));
+    one.other
+        .push(mind("owner", 2, "001760000000600-000000-dev_mac1"));
+    let plan = plan(one).unwrap();
+    assert_eq!(live_minds(&plan), ["owner"]);
+    assert_eq!(entity(&plan, Kind::OnMind, "own").state, State::Deleted);
+    assert!(
+        plan.writes
+            .iter()
+            .any(|write| write.kind == Kind::OnMind && write.id == "own" && write.replaces)
+    );
+
+    // Both live on the host alone (the other's deletion has not come): the
+    // later stays, and the other goes.
+    let mut both = input(named(fixture("other"), "Merope"), None);
+    both.host.push(mind("own", 3, rev));
+    both.host.push(mind("owner", 2, rev));
+    let plan = super::plan(both).unwrap();
+    assert_eq!(live_minds(&plan), ["own"]);
+    assert_eq!(entity(&plan, Kind::OnMind, "owner").state, State::Deleted);
+
+    // Her names differ and she is the Mac's: its one, older or not.
+    let mut theirs = input(fixture("other"), Some(Side::Other));
+    theirs.host.push(mind("owner", 5, rev));
+    theirs
+        .other
+        .push(mind("own", 1, "001760000000600-000000-dev_mac1"));
+    let plan = super::plan(theirs).unwrap();
+    assert_eq!(live_minds(&plan), ["own"]);
+    assert_eq!(entity(&plan, Kind::OnMind, "owner").state, State::Deleted);
+
+    // Nothing on her mind on either side: nothing written.
+    let plan = super::plan(input(named(fixture("other"), "Merope"), None)).unwrap();
+    assert!(!has(&plan, Kind::OnMind, "own") && !has(&plan, Kind::OnMind, "owner"));
+}
+
+/// The merge's own moment in [`input`], in milliseconds.
+const NOW: i64 = 1_760_001_000_000;
+
+/// A memory `m` of the owner's, last touched at `at` by `origin`; `edit`
+/// changes its body.
+fn remembered(
+    id: &str,
+    text: &str,
+    at: i64,
+    origin: &str,
+    edit: impl FnOnce(&mut Value),
+) -> EntityVersion {
+    let mut body = json!({
+        "kind": "fact", "content": text, "evidence": null, "speaker": "user", "source": "chat",
+        "audience": {"venue": "private", "members": ["owner"]}, "concepts": [],
+        "importance": 0.5, "validFrom": 1, "createdAt": 1,
+    });
+    edit(&mut body);
+    let state = if body["invalidAt"].is_i64() {
+        State::Retired
+    } else {
+        State::Live
+    };
+    canonicalize(EntityVersion {
+        kind: Kind::Memory,
+        id: id.into(),
+        rev: format!("{at:015}-000000-{origin}").parse().unwrap(),
+        origin: origin.into(),
+        state,
+        body,
+        digest: String::new(),
+    })
+    .unwrap()
+}
+
+fn retired_at(body: &mut Value, at: i64, why: &str, by: Option<&str>) {
+    body["invalidAt"] = json!(at * 1000);
+    body["invalidReason"] = json!(why);
+    body["supersededBy"] = json!(by);
+}
+
+/// The plan of one her on both sides that has these memories too.
+fn with_memories(host: Vec<EntityVersion>, other: Vec<EntityVersion>) -> MergePlan {
+    let mut both = input(named(fixture("other"), "Merope"), None);
+    both.host.extend(host);
+    both.other.extend(other);
+    plan(both).unwrap()
+}
+
+fn memory_of(plan: &MergePlan, id: &str) -> crate::entity::MemoryBody {
+    entity(plan, Kind::Memory, id).body_as().unwrap()
+}
+
+fn wrote<'a>(plan: &'a MergePlan, id: &str) -> Option<&'a Write> {
+    plan.writes
+        .iter()
+        .find(|write| write.kind == Kind::Memory && write.id == id)
+}
+
+fn left(plan: &MergePlan, id: &str) -> Option<String> {
+    plan.dropped
+        .iter()
+        .find(|gone| gone.kind == Kind::Memory && gone.id == id)
+        .map(|gone| gone.why.clone())
+}
+
+/// A memory touched later on the device says nothing newer: the host's own
+/// words stand, changed or not since.
+#[test]
+fn a_refresh_without_new_words_does_not_win() {
+    let host = remembered("m", "养了两只猫", NOW - 5_000, "site", |body| {
+        body["wordsAt"] = json!((NOW - 5_000) * 1000);
+    });
+    let other = remembered("m", "养了一只猫", NOW - 1_000, "dev_mac1", |body| {
+        body["wordsAt"] = json!((NOW - 9_000) * 1000);
+    });
+    let plan = with_memories(vec![host.clone()], vec![other]);
+    assert_eq!(entity(&plan, Kind::Memory, "m"), &host);
+    assert!(wrote(&plan, "m").is_none());
+    // The same words, touched later: not one byte of the host's changes.
+    let host = remembered("m", "养了一只猫", NOW - 5_000, "site", |_| {});
+    let other = remembered("m", "养了一只猫", NOW - 1_000, "dev_mac1", |body| {
+        body["importance"] = json!(0.9);
+        body["speaker"] = json!("import");
+    });
+    let plan = with_memories(vec![host.clone()], vec![other]);
+    assert_eq!(entity(&plan, Kind::Memory, "m"), &host);
+    // Changed there later: its words come, and only its words.
+    let other = remembered("m", "养了三只猫", NOW - 1_000, "dev_mac1", |body| {
+        body["wordsAt"] = json!((NOW - 1_000) * 1000 + 7);
+        body["importance"] = json!(0.9);
+        body["source"] = json!("import");
+        body["createdAt"] = json!(99);
+        body["concepts"] = json!([{"name": "猫", "aliases": []}]);
+    });
+    let plan = with_memories(vec![host], vec![other]);
+    let body = memory_of(&plan, "m");
+    assert_eq!(body.content, "养了三只猫");
+    assert_eq!(body.concepts[0].name, "猫");
+    assert_eq!(body.words_at, Some((NOW - 1_000) * 1000 + 7));
+    assert_eq!((body.importance, body.created_at), (0.5, 1));
+    assert_eq!(
+        (body.speaker.as_str(), body.source.as_str()),
+        ("user", "chat")
+    );
+}
+
+/// The host's words were written to her log at t1 and never said when they
+/// changed; it was touched since (tR). The device changed them at t2, t1 <
+/// t2 < tR. The merge weighs by the touch, as it has nothing else, but what
+/// it keeps does not say its words changed then: else the device's, when
+/// they come by her log, would read as older.
+#[test]
+fn a_touch_is_not_kept_as_when_its_words_changed() {
+    let (t1, t2, touched) = (NOW - 9_000, NOW - 5_000, NOW - 1_000);
+    let host = remembered("m", "甲", touched, "site", |_| {});
+    let other = remembered("m", "乙", t2, "dev_mac1", |body| {
+        body["wordsAt"] = json!(t2 * 1000);
+        body["evidence"] = json!("那边的依据");
+    });
+    let body = memory_of(&with_memories(vec![host], vec![other]), "m");
+    assert_eq!((body.content.as_str(), body.words_at), ("甲", None));
+    assert_eq!(body.evidence.as_deref(), Some("那边的依据"));
+    // The same words: the earlier said of the two, or the one said.
+    for (ours, theirs, kept) in [
+        (Some(t1), Some(t2), Some(t1)),
+        (None, Some(t2), Some(t2)),
+        (Some(t2), None, Some(t2)),
+    ] {
+        let host = remembered("m", "甲", touched, "site", |body| {
+            body["wordsAt"] = json!(ours.map(|at| at * 1000));
+        });
+        let other = remembered("m", "甲", t2, "dev_mac1", |body| {
+            body["wordsAt"] = json!(theirs.map(|at| at * 1000));
+            body["evidence"] = json!("那边的依据");
+        });
+        let body = memory_of(&with_memories(vec![host], vec![other]), "m");
+        assert_eq!(
+            body.words_at,
+            kept.map(|at| at * 1000),
+            "{ours:?} {theirs:?}"
+        );
+    }
+}
+
+#[test]
+fn a_clock_ahead_does_not_win() {
+    let host = remembered("m", "甲", NOW - 1_000, "site", |_| {});
+    let ahead = NOW + 6 * 60 * 1000;
+    let other = remembered("m", "乙", ahead, "dev_mac1", |body| {
+        body["wordsAt"] = json!(ahead * 1000);
+    });
+    let plan = with_memories(vec![host.clone()], vec![other]);
+    assert_eq!(entity(&plan, Kind::Memory, "m"), &host);
+    assert_eq!(left(&plan, "m").as_deref(), Some("ahead"));
+    // Ahead by less than that: held to the merge's moment, and so is the
+    // revision it lands with.
+    let ahead = NOW + 60 * 1000;
+    let other = remembered("m", "乙", ahead, "dev_mac1", |body| {
+        body["wordsAt"] = json!(ahead * 1000);
+    });
+    let alone = remembered("n", "丙", ahead, "dev_mac1", |body| {
+        body["wordsAt"] = json!(ahead * 1000);
+    });
+    let plan = with_memories(vec![host], vec![other, alone]);
+    for id in ["m", "n"] {
+        assert_eq!(memory_of(&plan, id).words_at, Some(NOW * 1000), "{id}");
+        let entity = entity(&plan, Kind::Memory, id);
+        assert!(entity.rev.wall_ms as i64 <= NOW, "{id}");
+        assert_eq!(entity.origin, "dev_mac1");
+    }
+    assert_eq!(memory_of(&plan, "m").content, "乙");
+}
+
+#[test]
+fn blanks_are_filled_and_what_the_host_has_stays() {
+    let host = remembered("m", "甲", NOW - 1_000, "site", |body| {
+        body["evidence"] = json!("网站的依据");
+        body["when"] = json!(["说起甲时"]);
+    });
+    let other = remembered("m", "甲", NOW - 500, "dev_mac1", |body| {
+        body["evidence"] = json!("那边的依据");
+        body["refs"] = json!(["message:mac-1"]);
+        body["happened"] = json!({"from": "2026-10"});
+        body["when"] = json!(["下雨天"]);
+    });
+    let plan = with_memories(vec![host], vec![other]);
+    let body = memory_of(&plan, "m");
+    assert_eq!(body.evidence.as_deref(), Some("网站的依据"));
+    assert_eq!(body.refs, ["message:mac-1"]);
+    assert_eq!(body.happened.unwrap().from, "2026-10");
+    assert_eq!(body.when.len(), 2);
+    // Made of both: written by the merge, no vector of either fits it.
+    // Neither said when its words changed: nor does it.
+    assert_eq!(body.words_at, None);
+    assert_eq!(wrote(&plan, "m").unwrap().from, None);
+    let entity = entity(&plan, Kind::Memory, "m");
+    assert_eq!(
+        (entity.rev.wall_ms as i64, entity.origin.as_str()),
+        (NOW, "site")
+    );
+    // Evidence too, where the host has none, or none but blanks.
+    for blank in [json!(null), json!(" ")] {
+        let host = remembered("m", "甲", NOW - 1_000, "site", |body| {
+            body["evidence"] = blank;
+        });
+        let other = remembered("m", "甲", NOW - 500, "dev_mac1", |body| {
+            body["evidence"] = json!("那边的依据");
+        });
+        let body = memory_of(&with_memories(vec![host], vec![other]), "m");
+        assert_eq!(body.evidence.as_deref(), Some("那边的依据"));
+    }
+}
+
+#[test]
+fn a_reasoned_retire_after_the_words_carries() {
+    let live = |at: i64| {
+        remembered("m", "甲", at, "site", |body| {
+            body["wordsAt"] = json!(at * 1000);
+        })
+    };
+    let gone = |at: i64, why: &str| {
+        remembered("m", "甲", at, "dev_mac1", |body| {
+            body["wordsAt"] = json!((NOW - 9_000) * 1000);
+            retired_at(body, at, why, None);
+        })
+    };
+    let plan = with_memories(vec![live(NOW - 5_000)], vec![gone(NOW - 1_000, "deleted")]);
+    let body = memory_of(&plan, "m");
+    assert_eq!(body.invalid_reason.as_deref(), Some("deleted"));
+    assert_eq!(entity(&plan, Kind::Memory, "m").state, State::Retired);
+    // Retired before the words the host has: they stand, in use.
+    let plan = with_memories(vec![live(NOW - 5_000)], vec![gone(NOW - 7_000, "deleted")]);
+    assert_eq!(memory_of(&plan, "m").invalid_at, None);
+    // The device changed the words after the host retired it: in use again.
+    let host = remembered("m", "甲", NOW - 5_000, "site", |body| {
+        body["wordsAt"] = json!((NOW - 9_000) * 1000);
+        retired_at(body, NOW - 5_000, "deleted", None);
+    });
+    let other = remembered("m", "乙", NOW - 1_000, "dev_mac1", |_| {});
+    let plan = with_memories(vec![host.clone()], vec![other]);
+    let body = memory_of(&plan, "m");
+    assert_eq!((body.content.as_str(), body.invalid_at), ("乙", None));
+    // And before: its words are newer, and it stays retired.
+    let other = remembered("m", "乙", NOW - 7_000, "dev_mac1", |_| {});
+    let plan = with_memories(vec![host], vec![other]);
+    let body = memory_of(&plan, "m");
+    assert_eq!(body.content, "乙");
+    assert_eq!(body.invalid_reason.as_deref(), Some("deleted"));
+}
+
+#[test]
+fn faded_does_not_carry() {
+    let faded = |id: &str, text: &str, origin: &str| {
+        let mut entity = remembered(id, text, NOW - 1_000, "dev_mac1", |body| {
+            retired_at(body, NOW - 1_000, "faded", None);
+        });
+        entity.origin = origin.into();
+        entity
+    };
+    // Onto one the host keeps: not, newer words or not.
+    let host = remembered("m", "甲", NOW - 5_000, "site", |_| {});
+    let plan = with_memories(vec![host.clone()], vec![faded("m", "甲", "site")]);
+    assert_eq!(entity(&plan, Kind::Memory, "m"), &host);
+    let plan = with_memories(vec![host], vec![faded("m", "乙", "site")]);
+    let body = memory_of(&plan, "m");
+    assert_eq!((body.content.as_str(), body.invalid_at), ("乙", None));
+    // Only the device has it: the host's own let go since stays gone; what
+    // the device wrote itself comes, faded.
+    let plan = with_memories(
+        Vec::new(),
+        vec![
+            faded("gone", "甲", "site"),
+            faded("theirs", "乙", "dev_mac1"),
+        ],
+    );
+    assert!(!has(&plan, Kind::Memory, "gone"));
+    assert_eq!(left(&plan, "gone").as_deref(), Some("faded"));
+    assert_eq!(entity(&plan, Kind::Memory, "theirs").state, State::Retired);
+}
+
+/// The device's copy, taken in from her log and never changed there: it has
+/// less than its original, and was touched later.
+#[test]
+fn a_copy_taken_in_does_not_cover_its_original() {
+    let original = remembered("m", "甲", NOW - 50_000, "site", |body| {
+        body["evidence"] = json!("原话");
+        body["refs"] = json!(["message:7"]);
+        body["concepts"] = json!([{"name": "猫", "aliases": ["喵"]}]);
+        body["importance"] = json!(0.8);
+        body["when"] = json!(["说起甲时"]);
+    });
+    let copy = remembered("m", "甲", NOW - 1_000, "dev_mac1", |body| {
+        body["speaker"] = json!("import");
+        body["source"] = json!("sync");
+        body["concepts"] = json!([{"name": "猫", "aliases": []}, {"name": "喵", "aliases": []}]);
+    });
+    let plan = with_memories(vec![original.clone()], vec![copy]);
+    assert_eq!(entity(&plan, Kind::Memory, "m"), &original);
+    assert!(wrote(&plan, "m").is_none());
+}
+
+/// A host takes the vectors of what came from the other side by this:
+/// `other`, in use.
+#[test]
+fn vectors_still_come_with_words_from_the_device() {
+    let host = remembered("m", "甲", NOW - 5_000, "site", |body| {
+        body["evidence"] = json!("原话");
+    });
+    let other = remembered("m", "乙", NOW - 1_000, "dev_mac1", |_| {});
+    let alone = remembered("n", "丙", NOW - 1_000, "dev_mac1", |_| {});
+    let plan = with_memories(vec![host], vec![other, alone]);
+    for (id, replaces) in [("m", true), ("n", false)] {
+        let write = wrote(&plan, id).unwrap();
+        assert_eq!((write.from, write.replaces), (Some(Side::Other), replaces));
+        assert_eq!(entity(&plan, Kind::Memory, id).state, State::Live);
+    }
+}
+
+/// What took a memory's place there is named even when it did not come with
+/// it: a name of nothing reads as taken back, not sure; none at all as taken
+/// back for sure, and forgetting follows the names back.
+#[test]
+fn a_memory_still_names_one_that_did_not_come() {
+    let taken_over = |id: &str, by: &str| {
+        remembered(id, "旧的", NOW - 2_000, "dev_mac1", |body| {
+            retired_at(body, NOW - 2_000, "superseded", Some(by));
+        })
+    };
+    let mut gone = remembered("gone", "新的", NOW - 3_000, "dev_mac1", |body| {
+        retired_at(body, NOW - 3_000, "faded", None);
+    });
+    gone.origin = "site".into();
+    let came = remembered("came", "新的", NOW - 1_000, "dev_mac1", |_| {});
+    let host = remembered("on_host", "旧的", NOW - 9_000, "site", |_| {});
+    let plan = with_memories(
+        vec![host],
+        vec![
+            taken_over("a", "gone"),
+            taken_over("b", "came"),
+            taken_over("on_host", "nowhere"),
+            gone,
+            came,
+        ],
+    );
+    assert_eq!(memory_of(&plan, "a").superseded_by.as_deref(), Some("gone"));
+    assert_eq!(memory_of(&plan, "b").superseded_by.as_deref(), Some("came"));
+    let body = memory_of(&plan, "on_host");
+    assert_eq!(body.invalid_reason.as_deref(), Some("superseded"));
+    assert_eq!(body.superseded_by.as_deref(), Some("nowhere"));
+}

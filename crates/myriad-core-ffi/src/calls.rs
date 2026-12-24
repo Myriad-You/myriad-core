@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use crate::Failure;
 
 mod affect;
+mod appraisal;
 mod archive;
 mod chat;
 mod chat_app;
@@ -39,15 +40,21 @@ mod own;
 mod partner;
 mod prompts;
 mod reach;
+mod recall;
+mod record;
+mod remembering;
 mod reminder;
 mod screen;
+mod self_state;
 mod serial;
+mod settle;
 mod soup;
 mod speaking;
 mod speech;
 mod style;
 mod sync;
 mod timing;
+mod views;
 mod visual;
 mod vitals;
 mod voice;
@@ -69,6 +76,13 @@ const CALLS: &[(&str, Call)] = &[
     ("affect.settle", affect::settle),
     ("affect.transition", affect::transition),
     ("affect.user_utterance", affect::user_utterance),
+    ("appraisal.input", appraisal::build),
+    ("appraisal.limits", appraisal::limits),
+    ("appraisal.music_input", appraisal::music_input),
+    ("appraisal.music_system", appraisal::music_system),
+    ("appraisal.read", appraisal::read),
+    ("appraisal.schema", appraisal::schema),
+    ("appraisal.system", appraisal::system),
     ("audience.admits", memory::admits),
     ("audience.own_said", memory::own_said_audience),
     ("bits.ask", voice::bits_ask),
@@ -79,8 +93,14 @@ const CALLS: &[(&str, Call)] = &[
     ("chat.pause_text", chat::pause_text),
     ("chat.reply_instruction", prompts::reply_instruction),
     ("chat.safe_content", chat::safe_content),
+    ("chat_days.day_schema", prompts::chat_days_day_schema),
     ("chat_days.day_system", prompts::chat_days_day_system),
+    ("chat_days.pick_schema", prompts::chat_days_pick_schema),
     ("chat_days.pick_system", prompts::chat_days_pick_system),
+    (
+        "chat_remember.already_schema",
+        prompts::remember_already_schema,
+    ),
     (
         "chat_remember.already_system",
         prompts::remember_already_system,
@@ -170,6 +190,7 @@ const CALLS: &[(&str, Call)] = &[
     ("heard.system", prompts::heard_system),
     ("inner.due", prompts::inner_due),
     ("inner.schema_for", prompts::inner_schema_for),
+    ("inner.schema_for_group", prompts::inner_schema_for_group),
     ("inner.system", prompts::inner_system),
     ("inner.system_for", prompts::inner_system_for),
     ("inner.system_for_group", prompts::inner_system_for_group),
@@ -219,14 +240,32 @@ const CALLS: &[(&str, Call)] = &[
     ("memes.read_kept", chat_app::read_kept),
     ("memes.section", chat_app::meme_section),
     ("memory.always_known", memory::always_known),
+    ("memory.as_known", recall::as_known),
+    ("memory.as_read", memory::as_read),
     ("memory.base_level", memory::base_level),
+    ("memory.bounded_evidence", record::bounded_evidence),
+    ("memory.clean_concepts", record::clean_concepts),
+    ("memory.cosine", recall::cosine),
+    ("memory.ends_compare", memory::ends_compare),
+    ("memory.ends_seen", memory::ends_seen),
+    ("memory.ends_take_in", memory::ends_take_in),
+    ("memory.evidence_may_leave", record::evidence_may_leave),
+    ("memory.fade_excess", record::fade_excess),
     ("memory.gap_in", memory::gap_in),
+    ("memory.meaning_for", memory::meaning_for),
+    ("memory.meaning_limits", memory::meaning_limits),
+    ("memory.merge_when", memory::merge_when),
     ("memory.of_row", memory::of_row),
     ("memory.overlap", memory::overlap),
+    ("memory.priming", memory::priming),
     ("memory.rank_marked", memory::rank_marked),
     ("memory.readiness", memory::readiness),
+    ("memory.record_check", record::check),
+    ("memory.record_limits", record::limits),
     ("memory.score_all", memory::score_all),
+    ("memory.sources", record::sources),
     ("memory.spread", memory::spread),
+    ("memory.standing_out", memory::standing_out),
     ("memory.wander", memory::wander),
     ("meta.version", version),
     ("motion.asked", motion::asked),
@@ -248,6 +287,7 @@ const CALLS: &[(&str, Call)] = &[
     ("nodes.carried_id", nodes::carried_id),
     ("nodes.fact_rows", nodes::fact_rows),
     ("nodes.fold", nodes::fold),
+    ("nodes.hang", nodes::hang),
     ("nodes.home_owed", nodes::home_owed),
     ("nodes.home_send", nodes::home_send),
     ("nodes.home_take", nodes::home_take),
@@ -276,7 +316,11 @@ const CALLS: &[(&str, Call)] = &[
     ("nodes.resting_on", nodes::resting_on),
     ("nodes.retract", nodes::retract),
     ("nodes.row_id", nodes::row_id),
+    ("nodes.row_intent", nodes::row_intent),
+    ("nodes.row_intent_status", nodes::row_intent_status),
     ("nodes.session_rows", nodes::session_rows),
+    ("nodes.sore_closed", nodes::sore_closed),
+    ("nodes.sore_item", nodes::sore_item),
     ("nodes.sort_input", nodes::sort_input),
     ("nodes.sort_read", nodes::sort_read),
     ("nodes.sources", nodes::sources),
@@ -284,8 +328,14 @@ const CALLS: &[(&str, Call)] = &[
     ("nodes.stands_build_due", nodes::stands_build_due),
     ("nodes.stands_build_input", nodes::stands_build_input),
     ("nodes.stands_build_read", nodes::stands_build_read),
-    ("nodes.stands_step_batch_input", nodes::stands_step_batch_input),
-    ("nodes.stands_step_batch_read", nodes::stands_step_batch_read),
+    (
+        "nodes.stands_step_batch_input",
+        nodes::stands_step_batch_input,
+    ),
+    (
+        "nodes.stands_step_batch_read",
+        nodes::stands_step_batch_read,
+    ),
     ("nodes.stands_step_input", nodes::stands_step_input),
     ("nodes.stands_step_read", nodes::stands_step_read),
     ("nodes.trust_tier", nodes::trust_tier),
@@ -337,6 +387,8 @@ const CALLS: &[(&str, Call)] = &[
     ("persona.draft", visual::persona_draft),
     ("persona.fallback", visual::persona_fallback),
     ("persona.flatten", voice::flatten),
+    ("persona.list", visual::persona_list_items),
+    ("persona.meets_quality", visual::persona_meets_quality),
     ("prompt.untrusted_block", speaking::untrusted_block),
     ("reach.as_text", reach::as_text),
     ("reach.judge_system", reach::judge_system),
@@ -347,15 +399,33 @@ const CALLS: &[(&str, Call)] = &[
     ("reach.texts", reach::texts),
     ("reach.writing_first", reach::writing_first),
     ("reach.wrote_before", reach::wrote_before),
+    ("recall.budget", recall::budget),
+    ("recall.compose", recall::compose),
+    ("recall.gather", recall::gather),
+    ("remembering.about_her", remembering::about_her),
+    ("remembering.excerpt", remembering::excerpt),
+    ("remembering.limits", prompts::remembering_limits),
+    (
+        "remembering.looked_back_section",
+        remembering::looked_back_section,
+    ),
+    ("remembering.overlap", remembering::overlap),
+    ("remembering.pieces", remembering::pieces),
+    ("remembering.reaches_back", remembering::reaches_back),
     ("remembering.read", prompts::remembering_read),
     ("remembering.schema", prompts::remembering_schema),
+    ("remembering.share", prompts::remembering_share),
     ("remembering.system", prompts::remembering_system),
     ("reminder.due", reminder::due),
     ("screen.fact", screen::fact),
     ("screen.notes", screen::notes),
     ("screen.unquoted", screen::unquoted),
+    ("self_state.derive", self_state::derive),
+    ("self_state.readings", self_state::readings),
     ("self_story.ask", voice::self_story_ask),
     ("self_story.checked", voice::self_story_checked),
+    ("self_story.limits", voice::self_story_limits),
+    ("self_story.records", voice::self_story_records),
     ("sending.goes_out", voice::goes_out),
     ("sending.limit_take", voice::limit_take),
     ("serial.advance", serial::advance),
@@ -366,6 +436,11 @@ const CALLS: &[(&str, Call)] = &[
     ("serial.parts", serial::parts),
     ("serial.texts", serial::texts),
     ("serial.view", serial::view),
+    ("settle.by_part", settle::by_part),
+    ("settle.looks_from", settle::looks_from),
+    ("settle.pass", settle::pass),
+    ("settle.read_with", settle::read_with),
+    ("settle.up_to", settle::up_to),
     (
         "sharing.come_back_reason",
         prompts::sharing_come_back_reason,
@@ -457,7 +532,9 @@ const CALLS: &[(&str, Call)] = &[
     ("sticker.avatar_contract", visual::sticker_contract),
     ("sticker.avatar_prompt", visual::sticker_prompt),
     ("stickers.section", chat_app::sticker_section),
+    ("style.as_typed", style::as_typed),
     ("style.distance", style::distance),
+    ("style.likeness", style::likeness),
     ("style.noticed", style::noticed),
     ("style.unlike", style::unlike),
     ("sync.affect_fold", sync::affect_fold),
@@ -475,6 +552,7 @@ const CALLS: &[(&str, Call)] = &[
     ("sync.legacy_rev", sync::legacy_rev),
     ("sync.manifest", archive::manifest),
     ("sync.merge_plan", sync::merge_plan),
+    ("sync.on_mind_now", sync::on_mind_now),
     ("sync.persona_diff", sync::persona_diff),
     ("sync.rig_package_id", sync::rig_package_id),
     ("talk_shape.describe", chat_app::describe),
@@ -497,6 +575,10 @@ const CALLS: &[(&str, Call)] = &[
     ("timing.typing", chat_app::typing),
     ("timing.until_read", voice::until_read),
     ("timing.where_she_is", voice::where_she_is),
+    ("views.limits", views::limits),
+    ("views.material", views::material),
+    ("views.plan", views::plan),
+    ("views.schema", views::schema),
     ("views.system", prompts::views_system),
     ("views.where_from", own::views_where_from),
     ("visual.adjustment_in_scope", visual::adjustment_in_scope),
@@ -526,6 +608,7 @@ const CALLS: &[(&str, Call)] = &[
     ("vitals.quantile", vitals::quantile),
     ("wander.quiet", wander::quiet),
     ("wander.thought", wander::thought),
+    ("wants.schema", prompts::wants_schema),
     ("wants.section", prompts::wants_section),
     ("wants.system", prompts::wants_system),
 ];

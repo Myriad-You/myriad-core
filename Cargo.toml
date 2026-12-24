@@ -10,6 +10,7 @@ members = [
     "crates/myriad-her-link",
     "crates/myriad-link-child",
     "crates/myriad-link-conformance",
+    "crates/myriad-memory",
     "crates/myriad-merope",
     "crates/myriad-nodes",
     "crates/myriad-perception-filter",

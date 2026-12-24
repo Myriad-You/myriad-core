@@ -1,0 +1,129 @@
+{
+  "call": "memory.meaning_for",
+  "cases": [
+    {
+      "input": {
+        "missing": 63,
+        "model": "mneme-embedding-v1"
+      },
+      "name": "mneme is asked by kind, thirty-two at a time",
+      "output": {
+        "askedAs": "mneme-embedding-v1#q",
+        "byKind": true,
+        "keptAs": "mneme-embedding-v1#d",
+        "piece": 32
+      }
+    },
+    {
+      "input": {
+        "missing": 5,
+        "model": "mneme-embedding-v1"
+      },
+      "name": "mneme with few missing still goes by its piece",
+      "output": {
+        "askedAs": "mneme-embedding-v1#q",
+        "byKind": true,
+        "keptAs": "mneme-embedding-v1#d",
+        "piece": 32
+      }
+    },
+    {
+      "input": {
+        "missing": 0,
+        "model": "mneme-embedding-v2-small"
+      },
+      "name": "mneme with none missing",
+      "output": {
+        "askedAs": "mneme-embedding-v2-small#q",
+        "byKind": true,
+        "keptAs": "mneme-embedding-v2-small#d",
+        "piece": 32
+      }
+    },
+    {
+      "input": {
+        "missing": 63,
+        "model": "text-embedding-3-small"
+      },
+      "name": "a model elsewhere under its own name, all together",
+      "output": {
+        "askedAs": "text-embedding-3-small",
+        "byKind": false,
+        "keptAs": "text-embedding-3-small",
+        "piece": 63
+      }
+    },
+    {
+      "input": {
+        "missing": 0,
+        "model": "text-embedding-3-small"
+      },
+      "name": "none missing is still a piece of one",
+      "output": {
+        "askedAs": "text-embedding-3-small",
+        "byKind": false,
+        "keptAs": "text-embedding-3-small",
+        "piece": 1
+      }
+    },
+    {
+      "input": {
+        "missing": 400,
+        "model": "my-mneme-embedding"
+      },
+      "name": "mneme inside a name is not mneme",
+      "output": {
+        "askedAs": "my-mneme-embedding",
+        "byKind": false,
+        "keptAs": "my-mneme-embedding",
+        "piece": 400
+      }
+    },
+    {
+      "input": {
+        "missing": 10,
+        "model": "Mneme-Embedding-v1"
+      },
+      "name": "the name is read as given: capitals are another model",
+      "output": {
+        "askedAs": "Mneme-Embedding-v1",
+        "byKind": false,
+        "keptAs": "Mneme-Embedding-v1",
+        "piece": 10
+      }
+    },
+    {
+      "input": {
+        "missing": 3,
+        "model": ""
+      },
+      "name": "an empty name",
+      "output": {
+        "askedAs": "",
+        "byKind": false,
+        "keptAs": "",
+        "piece": 3
+      }
+    },
+    {
+      "input": {
+        "missing": -1,
+        "model": "mneme-embedding-v1"
+      },
+      "name": "a count below nothing is refused",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "model": "mneme-embedding-v1"
+      },
+      "name": "no count is refused",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

@@ -35,9 +35,9 @@ void myriad_core_buf_free(MyriadCoreBuf buf);
 - 时间是 Unix 微秒（`i64`）。她的时区是 IANA 名（`Asia/Shanghai`）或固定偏移（`+08:00`）。用名字，是因为夏令时会挪动一天的边界，而且各平台要拿同一个名字。
 - 浮点按位一致：`serde_json` 开了 `float_roundtrip`，平台侧用最短往返表示编码即可。
 
-现在是 `ABI_VERSION` 7（2026-11-30 起：`segment.line` 多了可选的 `passed`（这句里哪几段是伙伴转来的别人的话，见下「载荷」的表）。`segment.line` 的载荷不收没列出的字段，ABI 7 以下的核心会把带 `passed` 的那一句正文当成 `bad_body` 扣着，所以按「日志多了旧核心拒收的行就升 ABI」升到 7：`nodes.wire_send` 只把带 `passed` 的一句发给 hello 列了 `log7` 的一端（`peerAbi` 小于 7 时回 `tooOld`），不带的照旧，字节不变。各端都钉上、都报出 `log7` 之前，宿主写这一句时不带 `passed`）。ABI 6（2026-11-22 起：卡片的回答多了可选的 `effects`（得失）、`undo`（能不能撤回）、`icon`（图名），卡多了可选的 `idle`（没人回答会怎样）。这几样虽然是可选字段，但卡的每一层都不收没列出的字段，所以 ABI 6 以下的核心（ABI 5 读卡和 4 一样）会把带这几样的整张卡拒收，连同那一批行；按「日志多了旧核心拒收的行就升 ABI」的规矩升到 6。`nodes.wire_send` 只把它们发给 hello 列了 `log6` 的一端（`peerAbi` 小于 6 时回 `tooOld`），不带这几样的卡照旧发给 `log4` 的一端，字节不变。各端都钉上、都报出 `log6` 之前，宿主不写带这几样的卡，或把它写成 `local`）。ABI 5（2026-11-20 起：`lease.move` 去掉了接管 `takeover` 和 `now`、`holderLastSeen`、`holderPlace`、`ownerPlace`、`stopAfter`，日志的行和 ABI 4 一样，所以契约的 `log5` 只是报版本，没有哪一行等它）。ABI 4（2026-11-12 起：日志多了卡片的两种行 `card.version`、`card.answered`，`segment.line` 多了可选的 `card`。ABI 4 以下的核心不认这两种行，并且会把带 `card` 的消息正文当成 `bad_body` 一直扣着，所以这三样只发给 hello 列了 `log4` 的一端（`nodes.wire_send` 遇到它们而 `peerAbi` 小于 4 时，回 `tooOld`）。各端都钉上、都报出 `log4` 之前，宿主把卡片行和带卡的消息都写成 `local`，之后再补发一次。见「卡片」一节）。ABI 3（2026-11-11 起：日志多了作者 `rule` 和种类 `node.standing`，ABI 3 以下的核心整批拒收，所以只发给 hello 列了 `log3` 的一端；`nodes.pick` 的节点多了可选的 `standing`。各端都钉上、都报出 `log3` 之前，宿主把这两种行都写成 `local`，不发出去，旧的行字节不变。2026-11-12 起 `node.standing` 多了可选的 `state`（任务现在在哪一步，`working`、`waiting_owner`、`finished`、`stuck`、`waiting_checks`、`waiting_program`、`waiting_session`、`quiet` 之一，给各端用自己的话说）：钉在这以前的 ABI 3 核心会拒收带它的行，而这时还没有哪一端发出过 shared 的 `node.standing`，所以不升 ABI，只要求先钉核心、再钉原生、最后站点）。ABI 2（2026-10-31 起：`nodes.fold`、`nodes.wire_send` 的 `ledger` 必填，`nodes.wire_send` 的 `peerAbi` 必填；并入、拆出的行必须在信封里带 `to`（拆出还要 `takes`），没有的拒收；撤回带它够到的别的节点的行（`takes`）；`nodes.fold` 的 `forgets` 改叫 `reached`，只给调用方自己清理、不写成行；`log.admit`、`log.answer` 的 `holder` 必填；钉第 1 版的端照 `crates/conformance/v1/nodes`、`v1/log` 对照）。
+现在是 `ABI_VERSION` 8（2026-12-15 起：`memory.write` 多了可选的 `evidence`、`refs`、`happened`，和 2026-12-21 起的 `wordsAt`（正文什么时候改的；这时还没有哪一端发布过 ABI 8，所以不再升，只是钉在 12-15 到这次之间的分支提交会把带它的正文扣下，不能单独发），实体多了一种 `on_mind`（她心里挂着的事，`state.write` 的 `state:on_mind:own` 和 `state:on_mind:owner`），`myriad.her` 升到第 4 版、`state.write` 一律写第 4 版。`memory.write` 的载荷不收没列出的字段，ABI 8 以下的核心会把带这四样的记忆正文当成 `bad_body` 扣着、每次再要也一样（`myriad-nodes/src/later_field_tests.rs`）；`on_mind` 它不认识这一种，连桩也整批拒收（`Row::check` 查 `state_audience`，在看正文之前）；第 4 版的 `state.write` 它当成 `no_shape` 永远扣下。所以按「日志多了旧核心拒收或扣下的行就升 ABI」升到 8：`nodes.wire_send` 只把这些行发给 hello 列了 `log8` 的一端（`peerAbi` 小于 8 时整批回 `tooOld`，什么都不发：一批里只要有一行要 8，整批都等）；不带这四样的 `memory.write` 照旧发给任何一端（经 `memory.ends_compare` 写的每条都带 `wordsAt`，所以都要 8）。本核心写的 `state.write` 都是第 4 版，所以 ABI 8 以下的一端收不到有 `state.write` 的那几批。ABI 8 的核心读写 `myriad.her` 第 4 版（见「同步格式」）。）ABI 7（2026-11-30 起：`segment.line` 多了可选的 `passed`（这句里哪几段是伙伴转来的别人的话，见下「载荷」的表）。`segment.line` 的载荷不收没列出的字段，ABI 7 以下的核心会把带 `passed` 的那一句正文当成 `bad_body` 扣着，所以按「日志多了旧核心拒收的行就升 ABI」升到 7：`nodes.wire_send` 只把带 `passed` 的一句发给 hello 列了 `log7` 的一端（`peerAbi` 小于 7 时回 `tooOld`），不带的照旧，字节不变。各端都钉上、都报出 `log7` 之前，宿主写这一句时不带 `passed`）。ABI 6（2026-11-22 起：卡片的回答多了可选的 `effects`（得失）、`undo`（能不能撤回）、`icon`（图名），卡多了可选的 `idle`（没人回答会怎样）。这几样虽然是可选字段，但卡的每一层都不收没列出的字段，所以 ABI 6 以下的核心（ABI 5 读卡和 4 一样）会把带这几样的整张卡拒收，连同那一批行；按「日志多了旧核心拒收的行就升 ABI」的规矩升到 6。`nodes.wire_send` 只把它们发给 hello 列了 `log6` 的一端（`peerAbi` 小于 6 时回 `tooOld`），不带这几样的卡照旧发给 `log4` 的一端，字节不变。各端都钉上、都报出 `log6` 之前，宿主不写带这几样的卡，或把它写成 `local`）。ABI 5（2026-11-20 起：`lease.move` 去掉了接管 `takeover` 和 `now`、`holderLastSeen`、`holderPlace`、`ownerPlace`、`stopAfter`，日志的行和 ABI 4 一样，所以契约的 `log5` 只是报版本，没有哪一行等它）。ABI 4（2026-11-12 起：日志多了卡片的两种行 `card.version`、`card.answered`，`segment.line` 多了可选的 `card`。ABI 4 以下的核心不认这两种行，并且会把带 `card` 的消息正文当成 `bad_body` 一直扣着，所以这三样只发给 hello 列了 `log4` 的一端（`nodes.wire_send` 遇到它们而 `peerAbi` 小于 4 时，回 `tooOld`）。各端都钉上、都报出 `log4` 之前，宿主把卡片行和带卡的消息都写成 `local`，之后再补发一次。见「卡片」一节）。ABI 3（2026-11-11 起：日志多了作者 `rule` 和种类 `node.standing`，ABI 3 以下的核心整批拒收，所以只发给 hello 列了 `log3` 的一端；`nodes.pick` 的节点多了可选的 `standing`。各端都钉上、都报出 `log3` 之前，宿主把这两种行都写成 `local`，不发出去，旧的行字节不变。2026-11-12 起 `node.standing` 多了可选的 `state`（任务现在在哪一步，`working`、`waiting_owner`、`finished`、`stuck`、`waiting_checks`、`waiting_program`、`waiting_session`、`quiet` 之一，给各端用自己的话说）：钉在这以前的 ABI 3 核心会拒收带它的行，而这时还没有哪一端发出过 shared 的 `node.standing`，所以不升 ABI，只要求先钉核心、再钉原生、最后站点）。ABI 2（2026-10-31 起：`nodes.fold`、`nodes.wire_send` 的 `ledger` 必填，`nodes.wire_send` 的 `peerAbi` 必填；并入、拆出的行必须在信封里带 `to`（拆出还要 `takes`），没有的拒收；撤回带它够到的别的节点的行（`takes`）；`nodes.fold` 的 `forgets` 改叫 `reached`，只给调用方自己清理、不写成行；`log.admit`、`log.answer` 的 `holder` 必填；钉第 1 版的端照 `crates/conformance/v1/nodes`、`v1/log` 对照）。
 
-`shared/her_link_contract.json` 的 `capabilities` 给 2 起的每一级 ABI 列一个 `logN`（现在是 `log2` 到 `log7`）：各端只报契约里有的能力，对端也会丢掉不认识的，契约漏了哪一级，就没有哪两端能谈成它。升 ABI 时同步补上，`every_log_capability_the_contract_lists_is_an_abi_this_core_reads` 会查。
+`shared/her_link_contract.json` 的 `capabilities` 给 2 起的每一级 ABI 列一个 `logN`（现在是 `log2` 到 `log8`）：各端只报契约里有的能力，对端也会丢掉不认识的，契约漏了哪一级，就没有哪两端能谈成它。升 ABI 时同步补上，`every_log_capability_the_contract_lists_is_an_abi_this_core_reads` 会查。
 
 `meta.version` 返回 `abi`（`ABI_VERSION`）、`upstreamCommit`（构建时的 `MYRIAD_CORE_UPSTREAM_COMMIT`，没设为 `unknown`）和全部调用名。调用表在 `src/calls.rs` 的 `CALLS`。
 
@@ -70,14 +70,17 @@ void myriad_core_buf_free(MyriadCoreBuf buf);
 | `sync.hlc_observe` | `{last?, seen, now, node}` → `{last}` |
 | `sync.legacy_rev` | `{updatedAt, origin?}` → `{rev}`（没有修订的旧行现算） |
 | `sync.manifest` | `{envelopes, logs?, holder?}` → `{manifest}`：每类实体、向量、文件的条数和 digest，与读的顺序无关；给了日志页（`logs`）时多一项 `log`：每一行按 id 一条，连同它的载荷，没有日志页时清单和以前逐字节相同。有日志页就必须给 `holder`（这份文件给谁，伙伴的文件是 `{pc, owner}`），它不能存的受众的页拒收 |
+| `sync.on_mind_now` | `{minds:[{id, body}]}`（这一端持有的、`live` 的心里挂着的事，每个 id 最多一件）→ `{id}`：两件都在时是哪一件（`since` 晚的，再 `thoughtAt` 晚的，再关于站长的），给的是空的就是 `null`；id 和正文对不上、同一个 id 两件都拒收，出错不复述收到的值 |
 | `sync.persona_diff` | `{before, after, revs, legacyRev, rev, origin, reason?}` → `{changed, revs, history}`：人设一次写入逐字段比（字段没了算 `null`），变了的字段记成这次的 `{rev, origin}`，被换掉的旧值连同它原来的 rev 进 `history`（原来就没值的不进）；没有 rev 的旧字段按 `legacyRev`、`site` 算；`reason` 默认 `edit` |
 | `sync.rig_package_id` | `{atlas: base64, manifest}` → `{id}` |
 
 格式里几条平台要照做的规矩：
 
-- **第 2 版的几类只在搬家和导出时出现。** `conversation`（站长的一场私聊连同每一句，含「没听完」标记和句子里的站点图片）、`proactive_line`、`intention`、`owner_state`、`pace`、`present`、`wearing`、`field_history` 是第 2 版加的。第 3 版加了 `speech_said`（她对站长说过的话那本账，私聊里的每一句，叫到的和没叫到的；群里说的不出那一端）。后来加的 `undertone`（她的底色：主机每晚只从她自己的日子算一次的那条记录，只有数和日期，见 `myriad_merope::undertone`）没升版本：站点同步的 hello 报的就是这个版本号，只读到第 3 版的 Mac 见到更高的会整个停止同步。不认识它的旧端只拒收带着它的东西（她有了底色以后的搬家和导出、它在日志里的行），所以靠部署顺序：各端先升到认识它的核心，主机再写。写的一律是第 3 版；读的一侧收第 2 版和第 3 版（`READ_FORMAT_VERSIONS`），第 2 版的信封里不该有 `speech_said`，有就拒收，所以以前导出的文件照样能导回来。只读第 2 版的旧端遇到第 3 版，在版本检查就明确拒绝（文件头和信封都写着版本），不会读到一半才因为不认识这一类而失败。首次比对的 pull 只发前 13 类（`Kind::COMPARED`），`sync.compare` 也只读它们。
+- **第 2 版的几类只在搬家和导出时出现。** `conversation`（站长的一场私聊连同每一句，含「没听完」标记和句子里的站点图片）、`proactive_line`、`intention`、`owner_state`、`pace`、`present`、`wearing`、`field_history` 是第 2 版加的。第 3 版加了 `speech_said`（她对站长说过的话那本账，私聊里的每一句，叫到的和没叫到的；群里说的不出那一端）。后来加的 `undertone`（她的底色：主机每晚只从她自己的日子算一次的那条记录，只有数和日期，见 `myriad_merope::undertone`）没升版本：站点同步的 hello 报的就是这个版本号，只读到第 3 版的 Mac 见到更高的会整个停止同步。不认识它的旧端只拒收带着它的东西（她有了底色以后的搬家和导出、它在日志里的行），所以靠部署顺序：各端先升到认识它的核心，主机再写。第 2 版的信封里不该有 `speech_said`，有就拒收，所以以前导出的文件照样能导回来。只读第 2 版的旧端遇到第 3 版，在版本检查就明确拒绝（文件头和信封都写着版本），不会读到一半才因为不认识这一类而失败。
+- **第 4 版（2026-12-15 起）。** 加了：记忆的 `when`（它什么时候该被想起，最多 3 条、每条最多 60 字，和日志 `memory.write` 的 `when` 一样）、`happened`（它说的事什么时候发生，`{from, to?, about?}`，和节点条目的 `happened` 同一个类型 `myriad_merope::happened::Happened`；不是什么时候说的，也不是节点的 `since`）、`refs`（它靠的原话，`<种类>:<id>`，写的那一端自己的 id，比如 `message:<id>`；不收 `memory:`；规范形排序去重，最多 64 条）、`wordsAt`（正文和种类上次改的时刻，微秒，2026-12-21 起；没有就按实体的修订算）；新的一类 `on_mind`（她心里挂着的那一件事，规则在 `myriad_merope::on_mind`；id 由受众定：她自己的事是 `own`（正文没有 `about`，在 `own:`），关于站长的是 `owner`（正文 `about: "owner"`，在 `personal:<伙伴>`），id 和 `about` 对不上拒收，关于别人的不出端；每个受众里只有自己那一个对象，只持有一个受众的一端折叠出来也是对的。状态 `live` 或 `deleted`：心里没事是常态，清空也要能同步。最多一件由写的一侧保证：写新的那件时，同时把另一个 id 那件写成 `deleted`。两个都是 `live` 时（另一端的删除还没到，或两端各写了一件），按 `entity::on_mind_now`（FFI `sync.on_mind_now`）定是哪一件：`since` 晚的，一样就 `thoughtAt` 晚的，再一样就关于站长的那件；各端只凭正文就定得一样。合并（`sync.merge_plan`）只留一件 `live`：有主体时取主体那边的，否则两边一起按同一规则取，宿主那边另一个 id 还 `live` 的写成 `deleted`。时间是 Unix 微秒）。四个字段没有内容就不写。写的只有一个版本：`FORMAT_VERSION` 是 4，导出文件头、信封、`state.write` 的 `format`、站点同步的 hello 一律写 4，新字段有内容就写。读的一侧收 2、3、4（`READ_FORMAT_VERSIONS`）；第 2、3 版的信封里出现 `on_mind` 或带这四个字段的记忆就拒收；第 3 版的东西读进来再写出去就是合法的第 4 版。导出文件里某一页的版本比文件头高，封文件时和打开时都拒收。只读到第 3 版的旧端见到第 4 版，在版本检查就明确拒绝：文件头、信封都写着 4，站点 hello 报 4 时只读到 3 的 Mac 整个停止同步（Mac `SiteSyncClient.swift` 的 hello 检查）。首次比对的 pull 只发前 13 类（`Kind::COMPARED`），`sync.compare` 也只读它们。
 - **导出文件 `myriad.her-archive`。** 第一行是明文头（规范 JSON），之后是分块的 XChaCha20-Poly1305：nonce 为头里的 19 字节前缀 + 块序号（u32 大端）+ 最后一块标记，头这一行是每块的附加数据。截断、换块、改头都打不开，口令错和文件坏说的是同一句话。流里依次是信封页、日志页（只在第 2 版）、它们引用的文件（rig 是 `manifest.json` 加 `atlas.png`）、清单。导出文件总是加密。盐和 nonce 前缀由调用方从系统随机源取来传入，核心不读随机数。黄金文件在 `fixtures/archive/`。
 - **文件头里的伙伴（第 2 版文件）。** 有 id 的一端写的有日志页的文件，头里必须带 `partner`：写文件那一端的伙伴 id（字符串，`sync.archive_seal` 的 `fields.partner`；只有第 2 版能带，第 1 版头里有它就拒绝）；还是 `local-owner` 的一端不带。核心查得到的那部分它自己查（封文件和打开文件都查，`check_page_partner`）：`personal:<伙伴 id>` 的页只能在头里就是那个 id 的文件里，头里写了伙伴的文件里没有 `personal:local-owner` 的页。一个文件里只有她自己受众（`own:`）的页时核心看不出写文件的一端有没有 id，要宿主自己照这条写。导入的一端先读头，用它问 `partner.file`：是这一端的 id 就收；这一端空着、从没连过，就认它；头里没有 `partner` 的旧文件只有这样的一端能照原样收；别的一律拒绝。收的时候 `nodes.wire_take` 的 `holder.owner` 就是回答的 `id`。它是 id，不是凭据，谁看过头都能抄：头里的 id 只防拿错（错的文件、错的 Mac），不认证任何人，所以文件不改变一端已有的 id：只有空的、从没连过的一端才认文件的 id。
+- **两边都有的记忆怎么合**（`sync.merge_plan`，`myriad-persona-sync` 的 `merge/memory.rs`，2026-12-21 起）。不按整条的修订定：一条记忆被想起、被收取都会推修订，不等于话改了。正文、种类和找回的词一组，取改字时刻（`wordsAt`，没有就用修订的时钟）晚的一边，正文相同或时刻相同时宿主的站着；对方的时刻夹到这次合并的时刻，超前 5 分钟以上的不许赢，记进 `dropped`（`ahead`）。依据、引用、发生日只补宿主没有的；线索两边合起来；重要度、谁说的、来源、创建时刻留宿主的。在用还是退役跟正文赢的一边；另一边有原因的退役晚于那次改字时也退役（已知限制：两边的记录里都没有恢复是什么时候，所以赢的一边就算是在那次退役之后才恢复的，合完还是退役；日志里的 `memory.restore` 不受影响）；对方淡出的（`faded`）不传给宿主。只有对方有的照带，只有一种不带：淡出了、而且最早是宿主写的（`dropped`，`faded`）。取了对方正文的一条 `from` 是 `other`（它的向量可以用），只是合在一起的是空。合好的 `wordsAt` 只取某一边写明过的（不拿修订冒充：只被想起过的会被当成那时改了字）：正文跟哪边就是哪边的，正文相同取两边写明的里较早的，都没写就不带；修订和改字时刻都不晚于这次合并；和宿主原来一样的一个字节不动。`supersededBy` 照站着的一边原样留，取代它的那条没有一起来也不清：指向一条不在的记忆读作「收回了但不确定」，清空了反倒成了确定的收回，还断了「忘掉」沿着往回找的链。
 - **日志页（第 2 版文件）。** 她的节点和节点日志进导出文件，用的是端和端之间同样的一批：一个受众的行和它们的载荷 `{audience, rows, payloads?}`（`nodes.wire_send` 的一批，`log.rows` 帧的正文），规范 JSON，段的头是 `{"part": "log", "bytes": n}`。有日志页的文件头写 `version: 2`（`sync.archive_seal` 的 `fields` 给 `logs: true`）；没有的照旧写第 1 版，只读第 1 版的一端照样打开。这一层只查页的外形（规范 JSON、同一个受众、整份文件里每行 id 只出现一次、每个载荷都有本页的行指向它）；写第 1 版头的文件里放日志页，封装时就拒绝（`Sealer::part`），读的一端也照样拒收。写文件时清单按读文件的一端（`holder`）查每页的受众，所以给伙伴的文件里不会有群的日志或别人的私聊；页里的行和 body 应当就是给这一端的 `nodes.wire_send` 的输出。导入的一端把每一页当作从文件来源那一端收到的一批，经 `nodes.wire_take` 做所有检查（受众、桩、载荷），再合并。所以站点导入时不用再拒收节点，Mac 专属附件里的节点和节点日志可以搬进来（见「她的节点」›「在端之间」）。家留着的节点在日志页里只有桩，它的整行另放在家页里（`{"part": "home"}`，只给伙伴的电脑，见「她的日志」›「家自己的备份」）。 家页只在头写了 `home: true` 的文件里（`fields` 给 `home: true`，只能是第 2 版），表示这份文件是给伙伴的电脑的：只有伙伴的电脑打开它，`archive::open`、`check_parts` 的 `for_pc` 不为真就整份拒绝（站点、服务端打不开），`sync.archive_part` 读家页的头要 `holder` 是 `pc`；头没写 `home` 的文件里有家页、或头写了却没有家页，都拒收，写的时候 `Sealer::part` 也拒绝。
 
 - **不透明的人设键。** 人设里本端不认识的键（站点的 `displayName`、`draftSource`，以及以后别的端加的键）是 `opaque` 类：原样存下，原样传回（值和 `rev` 都不动），按单值合并。比对不列它们：不用这个键的一端谈不上和别人不同。
@@ -167,13 +170,13 @@ void myriad_core_buf_free(MyriadCoreBuf buf);
 | `segment.close` | `segment:<id>` | `{at}` |
 | `card.version` | `card:<id>` | 一张卡现在的样子，见「卡片」：`{at, id, kind, scene, subject?, title, state?, facts?, view?, actions?}`；作者是她或 `rule`，不是主人 |
 | `card.answered` | `card:<id>` | `{at, action, version}`：主人点了哪个 action，点的是哪一版（那一版 `card.version` 行的 id）；作者只能是主人 |
-| `memory.write` | `memory:<id>` | `{at, text, kind, replaces?, cues?, speaker?, source?, when?}`：`replaces` 是它取代的 `memory:<id>`；`cues` 是写的那一端当时给它的找回线索（模型生成，别的端不重算）；`speaker` 是它从谁那里来：`her`（她说的、她自己想到的）或 `partner`（伙伴告诉她的），它当不当得了关于伙伴的事实看这个，各端照写的保留；`source` 是写的那一端自己的来路词（小写字母、数字、`_`，最多 32 个），核心不列清单，谁也不用讲别的端的词：认识的端照原样保留，不认识的端当成「别的端记下的」那一种；`when` 是它什么时候该被想起（最多 3 条、每条不空且最多 60 个字，就是写它那一端抽取时 `chat_remember` 给的 `whenFor`；`cues` 是找它用的词，`when` 是该想起它的场合），别的端照收、不再问模型，没带的只靠它的词被想起 |
+| `memory.write` | `memory:<id>` | `{at, text, kind, replaces?, cues?, speaker?, source?, when?, evidence?, refs?, happened?, wordsAt?}`：`replaces` 是它取代的 `memory:<id>`；`cues` 是写的那一端当时给它的找回线索（模型生成，别的端不重算）；`speaker` 是它从谁那里来：`her`（她说的、她自己想到的）或 `partner`（伙伴告诉她的），它当不当得了关于伙伴的事实看这个，各端照写的保留；`source` 是写的那一端自己的来路词（小写字母、数字、`_`，最多 32 个），核心不列清单，谁也不用讲别的端的词：认识的端照原样保留，不认识的端当成「别的端记下的」那一种；`when` 是它什么时候该被想起（最多 3 条、每条不空且最多 60 个字，就是写它那一端抽取时 `chat_remember` 给的 `whenFor`；`cues` 是找它用的词，`when` 是该想起它的场合），别的端照收、不再问模型，没带的只靠它的词被想起；`evidence`（ABI 8 起）是写的那一端记下的证据原样（一段引文，或一小段 JSON：看法的证据里写着它关于什么 `about`、它长自哪几条 `grewFrom`，`myriad_merope::views::view_of` 靠它认出看法），不空、最多 4000 字（`myriad_memory::record::MAX_EVIDENCE_CHARS`）；`refs`（ABI 8 起）是它靠的原话，`<种类>:<id>`（`message:<id>`……，写的那一端自己的 id），不收 `memory:`，排好序、不重复、最多 64 条；`happened`（ABI 8 起）是它说的事什么时候发生，和快照里记忆的 `happened`、节点条目的 `happened` 同一个样子；`wordsAt`（ABI 8 起）是正文和种类上次改的时刻（Unix 毫秒，不是负数），只为补线索、补依据再写一遍旧话时照旧时刻写，没有的按这一行自己的时钟算。这四样没有就不写。上线时 `refs` 按 id 查（只查路径和已知形状的密钥）；`evidence` 按它自己的判定查（`myriad_nodes::evidence::may_leave`，FFI `memory.evidence_may_leave`）：按她的话的全套规则（密钥、随机长串），外加串里任何位置出现本地路径都不过（前一个字符不是 ASCII 字母数字、也不是 `.` `_` `-` `~` `@` `+` `/` 时开头的 `~/…`、`/名字/…`、`C:\…`、`\\共享`，所以紧挨中文字的 `读了/Users/…` 也算；以及任何位置的 `file:/`；单独的 `~`、`/help`、`/tmp` 这样只有一段的、`和/或`、`12/15`、网址里的路径段都不算）；整串再按已知形状的密钥查一遍（`{"password":"…"}` 这样拆开查不出的），和线上扫整条正文一样；证据是 JSON 对象或数组、且没有同一个对象里重复的键时，逐个字符串（键也算）查，顶层的 `grewFrom[].id`（看法）和 `grewFrom` 里直接列的 id（「想要」「疑问」）是各端实际写的记忆 id 就能过：站点的 `mem_`、`own_`、`grp_` 加 32 位小写十六进制，Mac 带短横的 UUID；别的样子一律照她的话查（没有前缀的 32 位十六进制、`token_…` 这类和密钥分不开，不过）；端上新起一种记忆编号时在 `evidence.rs` 的 `KINDS` 里加；写进日志的 id 用日志里的那个（`memory:` 后面的部分），不用写的那一端自己另起的；有重复的键时按原串整段当她的话查。线上对证据用的就是这同一个函数，所以预检过的证据线上不会因为它扣下。不过的整行正文扣下，和她的话里有密钥时一样。**宿主写 `memory.write` 之前必须先用同一个判定预检 `evidence`，不过就不带 `evidence`、记忆照写**（网站和 Mac 各自做），不然这条记忆在别的端永远收不到。**一条记忆在两端之间怎么定**（哪一版的正文算数、依据和线索怎么合、在用还是退役、写不写回去）只在 `myriad_memory::ends` 写一份，各端经 `memory.ends_*` 调它，见「一条记忆在两端和日志之间」；各端不再自己判。`when` 两端都有时合起来：合起来不超过 3 句时一句不丢，超过时按内容定留哪 3 句（`myriad_merope::cues::merge`），和哪一端、谁先谁后无关 |
 | `memory.retire` | `memory:<id>` | `{at, why, by?}`：`by` 是现在说着这件事的那条 |
 | `memory.restore` | `memory:<id>` | `{at}` |
 | `affect.change` | `affect:<subject>` | `{at, valence, arousal, band, cause}`：变化之后的心情，0 到 100；`cause` 是类别，不是原话 |
 | `speech.said` | `speech:<id>` | `{at, text, place, source, called, thing?, exit, extent, heard?, interrupted?, line?, groupName?}`：她说过的一句和送到了多少（「说过的话」账，`speech.*`）；对谁是行的受众和 `subject`。`source` 只收 `SPEECH_SOURCES` 里的（就是 `myriad_merope::speech::Source` 的名字，写入时校验：日志只追加，错的词写进去就永远在），`exit` 是那一端走的出口，`extent` 是 `full`、`gist`、`marker`、`notice`、`none`，`groupName` 是群里的行当时的群名 |
 | `persona.field` | `persona:<字段>` | `{at, field, value}`：人设的一个字段现在的值，照 `myriad-persona-sync` 的写法，清空是 `null`；之前的行就是字段历史 |
-| `state.write` | `state:<实体种类>:<id>` | `{at, format, kind, id, state?, body}`：她的一条记录现在的样子，就是 `myriad-persona-sync` 的实体（`kind`、`id`、`state`、`body`，修订和来源是行自己的时钟和端），一行一个实体（一张表情包、一条意图、一个主体的锚点、一篇日记），不是整张清单。`format` 是写它那一端的实体格式版本（`FORMAT_VERSION`）：和这个核心相同时 `body` 必须是它的规范形（`entity::check_body`）；更早而还读得懂的照写时的样子读；更晚的这个核心查不了，不收也不上线（`no_shape`），升级以后再要。只收 `STATE_KINDS`：衣服、日记、意图、主动说的话、对伙伴的状态和心情锚点、节奏、此刻在做的、体征、连载、海龟汤、表情包、底色（不认识 `undertone` 的旧核心整行拒收，所以主机先等各端都钉到认识它的提交再写）；记忆、心情变化、说过的话、对话有自己的行，字段历史就是 `persona.field` 的历史，各端穿哪套不同步。受众按种类定死（`STATE_AUDIENCES`，`Row::check` 拒收别的）：她自己的（`own:`）是衣服、节奏、此刻在做的、体征、连载、表情包、底色；只在她和伙伴之间的（`personal:<伙伴>`，只一个人）是心情锚点、对伙伴的状态、意图、主动说的话、海龟汤；日记两种都行（她自己一天的、和伙伴那次对话的）。上线前正文按规范形再查一遍密钥（`myriad_nodes::wire`），实体里没有凭据字段（`no_record_names_a_credential`） |
+| `state.write` | `state:<实体种类>:<id>` | `{at, format, kind, id, state?, body}`：她的一条记录现在的样子，就是 `myriad-persona-sync` 的实体（`kind`、`id`、`state`、`body`，修订和来源是行自己的时钟和端），一行一个实体（一张表情包、一条意图、一个主体的锚点、一篇日记），不是整张清单。`format` 是写它那一端的实体格式版本（`FORMAT_VERSION`，现在是 4）：和这个核心相同时 `body` 必须是它的规范形（`entity::check_body`）；更早而还读得懂的（2、3）照写时那一版的样子读；`format` 装不下这一类（第 3 版的 `on_mind`）拒收；更晚的这个核心查不了，不收也不上线（`no_shape`），升级以后再要。只收 `STATE_KINDS`：衣服、日记、意图、主动说的话、对伙伴的状态和心情锚点、节奏、此刻在做的、体征、连载、海龟汤、表情包、底色（不认识 `undertone` 的旧核心整行拒收，所以主机先等各端都钉到认识它的提交再写）、心里挂着的事（`on_mind`，ABI 8 起，见上）；记忆、心情变化、说过的话、对话有自己的行，字段历史就是 `persona.field` 的历史，各端穿哪套不同步。受众按种类定死（`STATE_AUDIENCES`，`Row::check` 拒收别的）：她自己的（`own:`）是衣服、节奏、此刻在做的、体征、连载、表情包、底色；只在她和伙伴之间的（`personal:<伙伴>`，只一个人）是心情锚点、对伙伴的状态、意图、主动说的话、海龟汤；日记两种都行（她自己一天的、和伙伴那次对话的）；心里挂着的事也两种都行，按 id 定：`owner` 只在 `personal:<伙伴>`，`own` 只在 `own:`，清空（`deleted`）也一样，对不上的上线时扣下（`audience_tag`，`payloads::state_fits`）。上线前正文按规范形再查一遍密钥（`myriad_nodes::wire`），实体里没有凭据字段（`no_record_names_a_credential`） |
 | `case.*` | `case:<id>` | 判例的每一行：`disagreed` `{at, about, view, conversation?, message?, theirs?, node?, ask?, said?, act?, doer?}`，`insisted` `{at}`，`reconsidered` `{at, newReason, reason?, quote?, message?}`，`persuaded`、`owned` `{at, message?}`，`work` `{at, files}`（只有路径，所以永远只在写它的那一端），`tested` `{at, result, source}`（`passed`、`failed`），`outcome` `{at, result, basis, source}`（`worked`、`failed`；`rollback`、`tests`、`they_said`），`verdict` `{at, right, basis}`；id 都是写的那一端自己的 |
 
 节点（`node.*`）和判过的事（`case.*`）的载荷随节点的规则一起进来，不在这张表里。
@@ -746,6 +749,7 @@ func step(_ event: JSON) throws {
 | `nodes.carried_id` | `{kind: intent \| open \| standing, node, item}` → `{id}`：并入时这个节点（`node` 是节点 id，不带 `node:`）上的一条意图、没收尾的事、「现在」在对方那里的 id（`m` 加 24 位十六进制），和整理写的是同一份；再并一次，拿这个 id 和它那时所在的节点再算 |
 | `nodes.fact_rows` | `{audience, sync?, start?: {key?, name, aliases?}, key?, facts?: [{memory, text, saidBy, refs?, revision?, audience?, happened?, state?, open?}]}` → `{node, key, rows: [{id, kind, body}]}`（见下面「记下的事挂在哪」） |
 | `nodes.fold` | `{rows, bodies?, ledger}` → `{nodes, relations?, stubbed?, skipped?, reached?}`；节点多 `retracted?`（写过撤回的各端）；`reached` 是这一端的忘掉经过并入、拆出够到的节点，只给调用方自己清理（删 `stubbed` 列的 body），不写成行；家还留着行的节点不列 |
+| `nodes.hang` | `{row: {id, source, speaker, content, evidence?}, audience, person?, before?: {id, source, reason?}, zone}` → `{home: null}` 或 `{home: {key, named: person \| group \| her, text, as, …}}`：`as: entry` 带 `saidBy`，`span` 带 `saidBy`、`day?`、`from?`、`to?`，`view` 带 `view`，`open` 带 `follows?`、`closed`（见下面「她别的记忆挂在哪」） |
 | `nodes.home_send` | `{audience, rows, bodies?, ledger, holder, elsewhere?}` → 家页 `{audience, rows, payloads?, withheld?}`：这一端留着的整行、body 和标记，body 照 `wire_send` 的检查（`local` 标签的也放），不通过的只放行（`withheld`）；`holder` 不是 `pc` 是 `bad_input` |
 | `nodes.home_owed` | `{ledger, origin}` → `{retract: [{audience, node}]}`：这一端欠的撤回，只从账算：账里它是家（`home`）、有撤回而撤回的 `homes` 里没有 `origin` 的节点（`node` 是 `node:<id>`），被忘掉直接点名的不列，各个受众的都在，按受众、节点排好序；每个写一行清单为空的 `retract` 和 `retract.home`。宿主恢复家页时写到一半停了，再问一次；`origin` 是空的是 `bad_input` |
 | `nodes.home_take` | `{page, holder, peer, ledger, held?, origin?}` → `{rows, bodies?, filled?, withheld?, ledger, retract?}`：把家页恢复到这台电脑上，它成了家；`held` 是这一端已经有的这个受众的行，`filled` 是其中原来是桩、现在有了 body 的；body 照 `wire_take` 的检查（`local` 标签的也收），不是规范字节或不通过的进 `withheld`，行照样存、没有 body；`held` 里已经是完整的一行、页里没带它的 body 的，不进 `rows` 也不进 `withheld`，照原样留着（两个家，或家导回自己的文件）；`retract` 是这一端在这一页的受众里欠的撤回（`{audience, node}`，排好序，同 `nodes.home_owed`；每个写一行清单为空的 `retract` 和 `retract.home`）；`holder` 不是 `pc`、页里有不是留着的行都是 `bad_input`；`peer` 是文件头里的伙伴 id（没有就是 `local-owner`），和 `holder.owner` 不一样也是 `bad_input` |
@@ -765,7 +769,11 @@ func step(_ event: JSON) throws {
 | `nodes.repo_key` | `{remote}` → `{key}` |
 | `nodes.resting_on` | `{rows, bodies?, ledger, gone?: [行 id], messages?: [id], memories?: [id], loose?: [id]}` → `{intents: [行 id]}`：忘掉这些时跟着走的 `node.intent` 行，排好序（见下面「忘掉依据带走意图」） |
 | `nodes.row_id` | `{kind, node, source, revision?}` → `{id}`：从别的东西做出来的行的 id（`u` 加 24 位十六进制，和整理的行同一种样子、不同的种子），同样的四样永远是同一个 id，迁移和回填跑两次不多写 |
+| `nodes.row_intent` | `{source: thread \| want, content, evidence?}` → `{text, due?}`：这一行心事或愿望当成意图说什么、什么时候到期；没说什么时 `text` 是 null |
+| `nodes.row_intent_status` | `{source: thread \| want, reason?}` → `{status}`：这一行这样退役，它的意图算 `said`、`done` 还是 `dropped` |
 | `nodes.retract` | `{audience, node, rows, bodies?, ledger, forget?}` → `{takes: [[id]]}`：伙伴撤回 `node` 时，这一端的折叠放在它里面的、别的节点的行（`local` 的不列：它不离开这一端，别的端的折叠够不到它；`forget: true` 时照列这一端留着的 `local` 行，它们在这里也要拿走；所以家里写的忘掉的 `takes` 会带出 `local` 行的 id，只有 id、从不带内容：id 只是一行的标识，不含它写了什么，别的端没有这些行，id 在那里什么都够不到，而少了它们，家自己的忘掉就拿不走伙伴看到的那些行），排好序，每份最多 256 个，一份写一行 `retract`（至少一份，可以是空的）；`forget: true` 是伙伴在家里忘掉 `node` 时：只列其中这一端留着的行，一份写一行 `forget`；`node` 不在给的行里是 `bad_input` |
+| `nodes.sore_closed` | `{item, because}` → `{memories: [id]}`：关掉这一项要放下哪些记忆，排好序；不是心结自己的项（`sore-…`）是空的 |
+| `nodes.sore_item` | `{items: [{id, because?}], follows?, memory}` → `{item}`：这条心结用节点上哪一项 |
 | `nodes.sort_input` | `{topics?: [{id, name, aliases?, holds?}], facts: [{id, text, said?}], today?}` → `{system, schema, input, offered: [id], taken}` |
 | `nodes.sort_read` | `{output, offered?: [id], facts: [id], known?: [{id, name, aliases?}]}` → `{facts: [{fact, to, …, happened?, state?, open?}], unreadable?}` |
 | `nodes.sources` | `{}` → `{thirdParty}`：记忆的来源里不是谁对她说的话的那几个词（`myriad_nodes::tags::THIRD_PARTY_SOURCES`：`import`、`lookup`、`passed`、`screen`），见下「可信三档」 |
@@ -781,7 +789,7 @@ func step(_ event: JSON) throws {
 | `nodes.upkeep_read` | `{input: <upkeep_input 的输入>, run, sync, output}` → `{writes: [{id, node, kind, body, to?, takes?}], placed?, held?, fallback?, failed?, noEvidence?, failedDo?}`；`fallback` 是 `no_evidence` 时，`noEvidence` 说是哪一种（`not_given` 没给或不是列表、`empty` 空的、`not_shown` 点了没给她看的、`rests_on_nothing` 点的都没有依据、`too_many` 超过一行放得下的），`failedDo` 是那个动作的 `do`，给宿主计数；并入、拆出的那一行带 `to`（和拆出的 `takes`），调用方原样写进行的信封；`upkeep_input` 回答 `local` 时 `sync` 必须是 `local`，不然是 `bad_input` |
 | `nodes.usable_in_private` | `{private, items: [{saidBy, audience, provenance?}]}` → `{usable: [bool]}` |
 | `nodes.view_may_change` | `{because, known?: {partner?, her?, typed?, verified?}, heard?}` → `{mayChange, verdict: view \| heard_only \| refused}` |
-| `nodes.wire_send` | `{audience, rows, bodies?, theirs?, ask?, beyond?, page?, holder, here, ledger, peerAbi, elsewhere?}` → `{batches: [{audience, rows, payloads?, withheld?: [{id, why}]}], notHeld?, tooOld?, heldBack?, more?, askLeft?}`；`page`、`beyond`、`more`、`askLeft` 见下「一页一页地发」；`here`（这一端的 id）和对方的 id（`holder.owner`）不一样是 `bad_input`（见「只在同一个 id 之间同步」；对方是子端时不查，照旧 `notHeld`）；`peerAbi` 是对方的 ABI（hello 列的最高 `logN`：列了 `log7` 是 7，`log6` 是 6，`log5` 是 5，`log4` 是 4，`log3` 是 3，`log2` 是 2，否则 1；0 是 `bad_input`），对方读不懂要发的行时（1 读不懂并入、拆出和撤回；3 以下读不懂作者 `rule` 和 `node.standing`，是桩也一样；4 以下读不懂卡片行和带 `card` 的 `segment.line`；6 以下读不懂带 `effects`、`undo`、`icon` 或 `idle` 的卡，5 读卡和 4 一样；7 以下读不懂带 `passed` 的 `segment.line`；按要发出去的样子判：已忘掉或对方存不了、发成桩的卡不带正文，只按卡片行算，4 就收得了） `{batches: [], tooOld: true}`；对方不能完整存的行（`Holder::holds_row`：关于别的 id 下的伙伴）发成桩，对方的计数就没有缺口，列在 `heldBack` 里；`forget`、撤回和家的标记没有桩的写法，不发、也列在 `heldBack` 里，对方的计数在那里留下一个永远补不上的缺口（这一端以后每次同步都会再发那一端后面的行）。只在同一个 id 之间同步，给 `log.ledger` 传 `holder` 的一端不会写出这样的行，`partner.migrate` 把以前的迁走或拒绝，所以只有宿主的毛病才会有，`heldBack` 是报出这个毛病 |
+| `nodes.wire_send` | `{audience, rows, bodies?, theirs?, ask?, beyond?, page?, holder, here, ledger, peerAbi, elsewhere?}` → `{batches: [{audience, rows, payloads?, withheld?: [{id, why}]}], notHeld?, tooOld?, heldBack?, more?, askLeft?}`；`page`、`beyond`、`more`、`askLeft` 见下「一页一页地发」；`here`（这一端的 id）和对方的 id（`holder.owner`）不一样是 `bad_input`（见「只在同一个 id 之间同步」；对方是子端时不查，照旧 `notHeld`）；`peerAbi` 是对方的 ABI（hello 列的最高 `logN`：列了 `log8` 是 8，`log7` 是 7，`log6` 是 6，`log5` 是 5，`log4` 是 4，`log3` 是 3，`log2` 是 2，否则 1；0 是 `bad_input`），对方读不懂要发的行时（1 读不懂并入、拆出和撤回；3 以下读不懂作者 `rule` 和 `node.standing`，是桩也一样；4 以下读不懂卡片行和带 `card` 的 `segment.line`；6 以下读不懂带 `effects`、`undo`、`icon` 或 `idle` 的卡，5 读卡和 4 一样；7 以下读不懂带 `passed` 的 `segment.line`；8 以下读不懂带 `evidence`、`refs` 或 `happened` 的 `memory.write`、`state:on_mind:*` 的任何行（是桩也一样）和第 4 版的 `state.write`；按要发出去的样子判：已忘掉或对方存不了、发成桩的卡不带正文，只按卡片行算，4 就收得了） `{batches: [], tooOld: true}`；对方不能完整存的行（`Holder::holds_row`：关于别的 id 下的伙伴）发成桩，对方的计数就没有缺口，列在 `heldBack` 里；`forget`、撤回和家的标记没有桩的写法，不发、也列在 `heldBack` 里，对方的计数在那里留下一个永远补不上的缺口（这一端以后每次同步都会再发那一端后面的行）。只在同一个 id 之间同步，给 `log.ledger` 传 `holder` 的一端不会写出这样的行，`partner.migrate` 把以前的迁走或拒绝，所以只有宿主的毛病才会有，`heldBack` 是报出这个毛病 |
 | `nodes.wire_take` | `{batch, holder, peer, now, known?, members?, ledger?, epochs?, held?, elsewhere?, people?}` → `{accepted, refused?, clockAhead?, ledger, epochs, bodies?, withheld?, ask?, elsewhere?}`；批里有撤回时必须给 `ledger`；`peer` 同 `log.admit`；一直拒的行收下它的位置同 `log.admit`（`placed`；只给认得的、只说自己的种类，忘掉、撤回、不认得的种类从不），不在这批受众里的、和要回 body 却不是这一端那一行的照旧只拒 |
 
 **在端之间**（`nodes.wire_send`、`nodes.wire_take`，M7「节点同步」）：每个主机核心都存自己的日志，节点从日志折出来；端和端之间换的是行和行的 body，不是折好的节点。
@@ -811,6 +819,29 @@ func step(_ event: JSON) throws {
 - 发生在什么时候、现在怎样（`myriad_merope::happened`）：谈完整理和补挂是同一次调用，每条长期事实多答 `happened`（`{from, to, about}`，不知道时 `from` 空）、`state`（空是没有）和 `open`（没有状态时 `null`），同一条 `HAPPENED_AND_STATE` 规则，不多调用。整理时一条事实里有汉字、这段谈话里对方的话一个汉字都没有，就是回答换了语言（只看摘录不行：中文谈话也可能只摘到「iPhone 15 Pro」）：这条不收，它 `from` 里的短期记录原样留下（`chat_remember::changed_language`，只比字符；条数用 `settle_changed_language` 记日志）。读回答（`happened::read_standing`；整理时 `chat_remember::parse_settle` 放进 `Lasting::standing`，补挂时 `topics::read_sorted_standing`、`nodes.sort_read`，别的端读整理回答用 `nodes.standing_read`）宽松：缺了、读不出、日子不对、状态超过 16 字都当没有，`open` 只跟着状态；事实照样记下。`nodes.fact_rows` 把它们写进条目（不成立的去掉）。补挂时宿主可以给每条事实哪天记下的（`said`）和今天（`today`），这样只写了月日的事实也能放到对的年份；都不给时输入和以前一个字节都不差。
 - 谈完整理的回答分清「变了」和「收回」（`chat_remember::settle_schema`，`parse_settle` 读成 `Settled`）：每条长期事实自带 `replaces`，原样抄它说明已经变了的已知条目；被收回的已知条目（整条或一部分）放在顶层 `tookBack`，每项 `{entry, said}`：`entry` 原样抄那条，`said` 是这一段里对方收回它的那句话的序号（从 0 起，按 conversation 的顺序）。`parse_settle` 多一个参数 `said_by_them`（这一段每句话是不是对方说的），读成 `TookBack { entry, said: Option<usize> }`：序号超出范围、指向自己说的话、不是整数、缺了，`said` 都为空，宿主据此只能退役、不能再确认（再确认要用那句话问第二次）；只给条目字符串的旧写法也照收，`said` 为空。「变了」不是收回，只写在说现状的那条事实的 `replaces` 里。只收回一部分时，另由一条长期事实留下其余部分并在 `replaces` 里写那条。都只认已知条目；一条已知条目只算被第一条说它的事实替换，被替换的不再同时算收回。旧形状（整个回答只有一个顶层 `replaces`）读成没有：照旧读会把收回记成被第一条事实替换，没有长期事实时收回就丢了。宿主把 `tookBack` 当收回（退役、没有替代），`replaces` 挂在各自的事实上。没收下的事实（摘录对不上、换了语言、太长、超过上限）替换不了什么：它点名、又没被收回的条目照旧留着，只给条数 `Settled::unkept_replaces` 记日志；部分收回的那条事实没收下时，整条按收回放下，不会原样留着。每条事实的 `replaces` 缺了或不是列表，当作什么都不替换，事实照收。
 - 收回的第二次判断（`take_back_check`）：模型判成的收回，记忆马上退役、读时藏起来（可以恢复）；节点上靠着它的东西要忘掉（不可逆）之前，先用这道短题再问一次。输入只有对方那一句话和被收回的那一条（`input(line, kept)`，空白合成一个空格，分别截到 1200 字和 600 字），不给别的上下文。系统提示是 `system()`，回答的 schema 是 `schema()`：`{"says": "takes_back" | "takes_back_part" | "changed" | "neither"}`。`takes_back` 是整条收回；只收回一部分是 `takes_back_part`；那一条说了不止一件事、而那句话没说清是全部（只说「当我没说」），也答 `takes_back_part`，往不忘的一边靠。部分收回时，留下其余部分的那条事实要是收下了，这一条只算被它替换，根本不会问到这里；会问到这里的部分收回，是那条事实没收下、整条按收回放下的情况，其余部分哪里都没留着，所以节点上的东西不能忘。`read` 读回答里的 JSON 对象（包在代码块里、或前后有字的也读），读成 `Says`；读不出、`says` 不是这四个值之一，都当作没有回答。宿主只在 `takes_back` 时才忘掉节点上的东西；`takes_back_part`、`changed` 和 `neither` 只退役、节点不动；没有回答时宿主自己决定重问几次，问不出结果就只退役。题和解析放在核心，各端用同一道题，各自确认、各自决定存不存根。
+
+**她别的记忆挂在哪**（`myriad_nodes::hang`，`nodes.hang`、`nodes.sore_item`、`nodes.sore_closed`、`nodes.row_intent`、`nodes.row_intent_status`）。聊天整理出的事实由她判断挂哪（上面）；别的来源写的记忆行，挂哪、挂成什么由来源定，每一端一样，不问模型。
+
+| 来源 | 私聊 | 群 | 她自己的 |
+| --- | --- | --- | --- |
+| `about_me` | 「她自己」上的条目，`partner` 说的 | 「她自己」上的条目，`other_person` 说的 | 不挂 |
+| `us` | 「关于你」上她的看法 `us` | 不挂 | 不挂 |
+| `lands` | 「关于你」上她的看法 `lands` | 群节点上的条目，`other_person` 说的 | 不挂 |
+| `sore` | 「关于你」上没收尾的事 | 那个人在这个群的节点上，没收尾的事 | 不挂 |
+| `bit` | 「关于你」上的条目，`her`、`partner` | 群节点上的条目，`her`、`other_person` | 不挂 |
+| `group_day` | 不挂 | 群节点上的经历，`her`、`other_person`，那一天 | 不挂 |
+| `jargon` | 不挂 | 群节点上的条目；依据里有 `told`（是 null 也算有）是 `other_person`，没有是 `her`、`other_person` | 不挂 |
+| `narrative` | 不挂 | 不挂 | 「她自己」上的经历，`her`，那一天 |
+
+- 别的来源都不挂。只有一个例外：`chat` 的行接替了一条因 `forgiven` 退役的心结，就是把那一项关掉（`closed: true`）。
+- **看法要有算数的依据**：只有她自己的话（`speaker` 是 `agent`），在一个人的私聊里或她自己的受众里，才当得了看法的依据；不算数就改成条目，回答里已经是 `as: entry`，宿主不用再判。所以群里的 `lands` 总是条目。
+- **日子**：`day` 从依据的 `day` 读，依据里没有才从 `day_<日期>` 这样的行 id 读；依据里有、但读不懂就是没有日子，不再看 id。`from`、`to` 是那天在 `zone` 里的零点到第二天零点；零点有两个时取早的，哪一头的零点被跳过就只给 `day`。
+- `evidence` 是这一行存着的原样字符串，不是合法 JSON 就当没有，不拒收。`person` 是这一行说的那个人在这个受众里的键（`person:` 后面那段），没有就不给；要用却没给就不挂。
+- **`text` 没截、没扫密钥**：叫法会拼进去，所以宿主要对回来的整句先扫密钥再截。控制字符是删掉（换行留着），不是换成空格。
+- **宿主管的**：什么时候挂；前一行是谁（被这一行接替的里面，心结优先，再最近更新的，再按 id）；新节点叫什么；行 id 和 `base`；放下心结时写什么。`bad_input` 就是这一行没有去处，不影响别的行：受众读不懂、`zone` 不认识、行没有 id 或来源、算出的键不能在这个受众里（一个群号里有空格）。
+- **心结用哪一项**（`nodes.sore_item`）：`follows` 是 `nodes.hang` 给的。按给的次序取第一个 id 以 `sore-` 开头、依据里有 `memory:<follows>` 的项；`because` 是这一项每一版的依据合起来（改写会换依据）。没有就是 `sore-` 加 `follows`（没有 `follows` 就是 `memory`）里的字母、数字、`-`、`_`，截到 64 字。各端的编号要是同一种写法才对得上。
+- **关掉一项**（`nodes.sore_closed`）：给出它依据里的记忆；其中哪些是心结、还在不在、放下时写什么，是宿主的事。
+- **心事和愿望**（`nodes.row_intent`、`nodes.row_intent_status`）：`thread`、`want` 的行另外也是她的意图。心事说成「关于什么 — 要说什么」，依据里有读得懂的 `due` 就到期，不管有没有写关于什么；愿望没有到期。文字截到 1000 字。退役时：原因是 `intent_<状态>` 就照那个状态（`waiting` 不算）；心事 `reached_out` 是说了，`taken_up` 是完了；愿望只有 `came_true` 是完了；其余都是放下。能不能成为意图仍由 `nodes.intent_admit` 定；意图的 id、依据、同时最多几条由宿主定。
 
 **「现在」**（`myriad_nodes::stands`，`nodes.stands_*`）：他的生活现在怎样，是她写的 `node.standing` 行（作者 `her`），一项一个 item，和规则写的会话 `now` 分开。判断在核心，各端只调模型、读写自己的行；两步都是「先 `_input` 拿到要问的，问完把同一份输入加上回答交给 `_read`」，中间不留状态。
 - **一条事实一次**：她记下一条事实（这一端的记忆 id、文字、发生日 `happened`、记下那天 `learned`、是否替换了以前的、挂在哪些节点 `on`），再给她安静想起的、不是这一段记下的已知事（最多 `KNOWN` 8 条，各带挂在哪些节点）和这些节点折好的样子。能改的节点是事实自己挂的，再加想起的事挂的（`nodes_it_may_change`）；上面她写的、没结束的项编号给她看。回答 `whose`（这条事实讲的是谁的生活）和 `set`、`end`、`add`。改和结束写在那一项所在的节点上，结束用事实自己的话；新起的写在她要的节点上（是能改的节点时），不然写在事实自己的节点上；替换了以前的、又没在自己节点上写什么时，事实自己的话就是它节点上的一项。都没节点可改时 `skip`。
@@ -984,6 +1015,93 @@ func step(_ event: JSON) throws {
 | 调用 | 输入 → 输出 |
 | --- | --- |
 | `memory.rank_marked` | `{rows: [{id, content, concepts?, source, createdAt, accessCount, lastAccessedAt?}], query?, limit, priming?, breadth?, byMeaning?, now}` → `{chosen: [{index, broughtToMind}], nextPriming, filler}`：与站点共用的记忆回想排序（`myriad_agent_rules::memory::rank::rank_marked`）。`rows` 按最新在前传入；返回的 `index` 与 `filler` 均指向传入 `rows` 的原始下标（空白与重复正文已去重），`nextPriming` 为下一轮留在心上的记忆激活度映射 |
+| `memory.as_read` | `{rows: [{content, cues}]}` → `{texts}`：`myriad_merope::cues::as_read`：回想按字面和意思读一条记忆时读的那段文字（也是给它算向量的那段）：先是它说的，再一行一句什么时候会想起它（`cues::clean`：每句压成一行、最多 `CHARS` 60 个字、去重、最多 `KEPT` 3 句）；给回去的仍只是它说的。原在站点 `memory/unified/cues.rs` |
+| `memory.merge_when` | `{here, there}` → `{when}`：`myriad_merope::cues::merge`：同一条记忆两端各有的线索合成一份，不超过 3 句时谁也不丢。两边先各自 `cues::clean`，合起来去重；不超过 `KEPT`（3 句）就全留，超过时按每句的 sha256 从小到大取前 3 句。和谁问、谁后写、合几次都没有关系：两端怎么换着合，最后都是同样几句。`memory.ends_take_in` 里已经合好；两端都换过去以后这个调用没有人用，下一轮删。一边为空或两边一样时原样、不改顺序。出错不复述收到的值 |
+| `memory.standing_out` | `{closeness: {id: f64}}` → `{standing: {id: f64}}`：`myriad_agent_rules::memory::rank::standing_out`：每条记忆按意思比其余的突出多少（`(closeness - 平均) / 标准差`），只留至少 `STANDS_OUT` 的；不到 `AT_LEAST` 条时一条也不算突出 |
+| `memory.cosine` | `{left, right: [..]}` → `{cosine: [f64]}`：`myriad_agent_rules::memory::rank::cosine`：`left` 和 `right` 里每个向量夹角的余弦，和 `right` 一一对应；长度不同、有一边是空的或全零时是 0，里面有非数（NaN、无穷）时也是 0（JSON 写不出非数）。向量不是 JSON 数字数组：每个 `f32` 四个字节、低位在前（两端存库的就是这种字节），整段 base64；不是 base64 或字节数不是 4 的倍数算输入错。一轮要拿问的话和她记得的每一条比，一次问完（2026-12-14 起给出口） |
+| `memory.meaning_limits` | `{}` → `{askWithinSeconds, fillPerAsk, fillBehindWithinSeconds, fillPieceByKind, fillEveryPieces, failedAloneInARow, atLeast, standsOut}`：`myriad_agent_rules::memory::meaning` 的 `ASK_WITHIN`（问题的向量等多久，过了就只按字面）、`FILL_PER_ASK`（一次补多少条缺向量的记忆）、`FILL_BEHIND_WITHIN`（回复之后补的那一批等多久）、`FILL_PIECE_BY_KIND`（按问题／记忆分开问的模型一个请求几条）、`FILL_EVERY_PIECES`（每小时给全部记忆补向量时一轮最多几个请求）、`FAILED_ALONE_IN_A_ROW`（那一轮里一条一条试、连着几条都没补上就当模型没在答）。各端补向量都在回复之后，回想不等记忆的向量；以及 `rank::AT_LEAST`（至少几条记忆才比较谁按意思突出）和 `STANDS_OUT`（突出多少才算）|
+| `memory.meaning_for` | `{model, missing}` → `{byKind, askedAs, keptAs, piece}`：`meaning::by_kind`（`mneme-` 开头的模型，即 Mneme Embedding，按问题／记忆分开问）、`asked_as`（问题用 `<model>#q`、记忆用 `<model>#d`，别的模型都用原名；向量都记在原名下）、`piece_for`（`missing` 条缺向量的记忆一个请求送几条：按种类问的是 `FILL_PIECE_BY_KIND`，别的一次全送） |
+
+### 心上还在的（`memory.priming`）
+
+一轮回想剩下的活跃（`memory.rank_marked` 的 `nextPriming`）交给同一段对话的下一轮。这是注意力，不是记忆：各端只按对话存在进程内存里，存在哪、怎么存是各端的；核心只给存多久、同时存几段的规则（站点 `merope/priming.rs` 的规则原样搬来，2026-12-14）。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `memory.priming` | `{held: [{scope, keptAt}], now, keep?: {scope, empty}}` → `{warm, drop, keep}`：`held` 是端上现在存着的每段对话（`scope` 是端自己的键）和存下的时刻，`keptAt`、`now` 都是 Unix 微秒。`warm` 是 `held` 里到 `now` 还在心上的那些 `scope`：存下不到 30 分钟（`priming::warm`，`IDLE`；`keptAt` 晚于 `now` 的算刚存）。给了 `keep`（`scope` 这一轮回想完，`empty` 是什么都没剩下）时按 `priming::keeping` 算：`empty` 为真，`drop` 是这段对话自己的、`keep` 为假；否则 `drop` 是所有已经过了 30 分钟的，还在心上的满 `MAX_HELD`（10000）段而这段不在其中时再加上最旧的一段（一样旧取先给的），`keep` 为真，即这一轮的从 `now` 起存下。不给 `keep` 时 `drop` 为空、`keep` 为假 |
+
+### 一条记忆在两端和日志之间（`memory.ends_*`）
+
+同一条记忆，网站和每台电脑各存一份，她的日志里是它的每一行。收取（日志里别端写了什么，这边该变成什么样）和比对（这边有什么日志里没有，该写哪几行）的规则只在 `myriad_memory::ends`（2026-12-21 起；之前两端各写一份，情形对不上）。宿主只做四件事：读行和正文、读本地那一条、照回答写库、存状态。**这一组的时间一律是 Unix 毫秒**，和日志载荷一样，不是别的调用的微秒。
+
+规则（只看日志里的行、本地这一条和上次存的状态，不看谁先到）：
+
+- **没正文的 `memory.write` 当它不存在**，正文到了再看。没正文的 `memory.retire`、`memory.restore` 算数（种类就说明了），原因先按 `faded`，正文到了换。
+- **正文和种类**：所有版本里改字时刻最晚的；时刻相同的取日志里靠后的（每一行按它自己的位置；这一端还没写出去的改动算最后），再按节点名。字一样时，一端自己更晚的改动时刻留在本地；别的字要盖过它时，这一端留住自己的，并在下一次比对时写出去。不再比对的一端不会写；整份合并对同样的字取较早的时刻。已知限制：钟差大到改字时刻要截到行的时钟、又正好同一毫秒时，没看到新字的一端只为补依据或线索把旧话再写一遍，这一行在日志里靠后，会盖过那次新字；各端读日志得到的结果仍然一样。日志里一行的时刻是 `wordsAt`（没有就是行的时钟），不晚于行的时钟；本地的字和日志里某一行一样时就是那一行，不一样是这边自己改的（`wordsAt`，没有就用 `changedAt`，不晚于 `now` 和这条在日志里各行最晚的钟里大的那个：接着写的行也不会比它们早）。所以只为补线索重写的旧话盖不掉新话。写出去了却还是日志里那版更晚的（这边的钟慢、又没照下面的宿主规则盖时刻），比对回的 `state.mark` 是空的，下次收取换成日志里那版。找回的词（`cues`）跟着正文：说同样话的各行里最新一条有词的。
+- **线索**（`when`）：本地的和每一端最新一行的合起来。
+- **依据、引用、发生日**：三栏各自算，收取和比对用同一个判断，谁先谁后都对。本地是空的，或者和某一行 `memory.write` 说过的一样（不管哪一端、哪一版），就用最新一行有它的，比对时不再写，旧的盖不掉新的；哪一行都没说过，就是这边改了还没说出去的：收取时留着，比对时写出去。这条有 `memory.write` 被忘掉过时，没说过的不留（可能就是被忘掉的内容）。出不了端的依据（带本机路径、密钥）留在本地，不写，也不为它重写行。超过 4000 字的先照 `memory.bounded_evidence` 截短再比、再写，这一端留着原来那份。要写出去的依据整段先查能不能出端，截短后再查一次，两次都过才带：密钥正好跨在截断处时，截下的半截认不出来，整段才认得出。改回以前说过的某一版不算改：不写出去，比对回 `rows` 为空、`mark` 为空的 `write`（要照存状态），下次收取换成最新的。
+- **在用还是退役**：最后一条 retire / restore 说的，没有就在用；`memory.write` 不改它。退役着又改了字，只写 `memory.write`：在用还是退役只看 retire / restore，再写一条 retire 会盖掉别端刚说的 restore（日志里根本没有这样的行、状态却说退役过的，才补一条）。这依赖一个前提：旧端把 write 读成恢复在用，但比对写出的 `memory.write` 一定带 `wordsAt`，要核心 ABI 8，到不了它们；所以两端要和这组调用同一版上线，上线后不能退回自己写规则的版本。这边改了还没说出去的（和 `state.digest` 的前缀不一致）留着，下次比对写出去；说过退役之后只换了原因的不算没说出去，以日志的原因为准；原因相同而日志那条没写 `by`（写的那端当时没有那条）的，这一端的 `by` 留着，日志写了别的名字才跟日志；只限还是同一次退役：日志最后那条 retire 的 `at` 和这一端的不同，而且这一端那次退役之后有过 restore 的（按 restore 行的钟不早于这一端的 `at`，或者按日志次序，这一端的 `at` 是最后一次 restore 之前某条 retire 写的——各端盖 `at` 的钟可能比日志的钟快），整条跟日志（留着旧名字，以后忘掉那个名字时会把这条误删）。没有 `state`（或者是 `skipped:…`）的：日志里有过 retire / restore 就跟日志；一条都没有过、本地是退役的，退役留着，下次比对写出去。先比对也一样：日志里有过 retire / restore 的，比对不写 retire 也不写 restore，状态照本地记（`in_use(本地是否退役, 字)`）、`mark` 置空、回 `lookAgain`，由收取按日志定；直接存成日志的样子，下次会被当成这边改了没说。这一端从没有过的，日志里退役了也带来，按退役落（原因、`by` 照日志，正文没到的原因先按 `faded`），状态前缀 `retired:`：取代它的那条指着它，两端的「忘掉」顺着 `supersededBy` 往回找，断在哪里，前面的就留在库里和日志里。这一端有过、清掉以后状态是 `retired:` 的不带回来。
+- **谁说的、从哪学来的**：已有的一条留自己的。最早那一行是别端写的又没说是谁说的，这边存的只是猜的：永远不写出去，日志里后来说明了就换成说明的。
+- **忘掉**：每一行都被忘掉，记忆跟着走（这一端自己忘掉后又用同一个编号新做的一条除外，比如网站的 `day_<日期>`）；收取之前就比对的，有状态、或者本地的字没说改字时刻、或者改字不晚于被忘的那一行，也不把它写回去。只有某几行被忘掉而本地的字不在剩下的行里、又不是那之后改的时，本地那版不算（它可能就是被忘掉的字），也不再写回日志。忘掉后用同一个编号重写的一条到不了别端（忘掉一个对象管它以后的每一行），在这一端也可能再被忘掉：还没有解决。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `memory.ends_seen` | `{here, rows: [{id, origin, kind, forgotten?, bodied}]}` → `{seen}`：预筛，不用正文。`rows` 是这条记忆在日志里的全部行，`bodied` 是正文在不在这一端（不必解开），要和传给 `ends_take_in` 的 `body` 有没有是同一个意思；做不到时（正文在但解不开）这一条每批都会重看一次，结果不会错。本地有这条、并且 `seen` 和存着的 `mark` 第二段一样，就没有要收的，不必取正文。只算别端的行（和正文在不在）和被忘掉的 `memory.write`，本端自己写了行不会变 |
+| `memory.ends_take_in` | `{here, rows, local?, state?, follows, forgottenHere?, sources, now}` → 收取，见下 |
+| `memory.ends_compare` | `{here, local?, state?, rows?, replaces?, createdAt, now, legacyDigest?}` → 比对，见下；只有拿着执笔权的一端调它 |
+
+- `rows` 的每一行：`{id, hlc, origin, dseq?, kind, forgotten?, body?}`，任何次序，重复的按 `id` 算一次；`body` 是载荷，没到就不给。
+- `local`：`{text, kind, cues?, when?, evidence?, refs?, happened?, retired?, wordsAt?, changedAt, speaker?, source?, wordsStay?}`。这端没有这条就不给。`evidence` 是随日志走的那一份；`retired` 是 `{at, why, by?}`，`by` 是 `memory:<id>`；`changedAt` 是这端上次动它的时刻；`speaker` 是 `her`、`partner` 或不给；`source` 是出得去的那个词，这端自己给别端来的记忆用的词（站点 `sync`）不给；`wordsStay` 是「请她别记」的那一类，什么都不写出去。
+- `local.evidence` 给之前，先把里面这一端自己的编号换成日志里的编号；**不要**先问 `memory.evidence_may_leave` 滤掉：滤成空的会被当成本地没有，收取时那份就被清掉了。能不能出去由核心判。
+- `state`：`{digest, mark?}`，照回答原样存、原样给。`digest` 是 `memory:…`、`retired:…`、`skipped:…`；`mark` 是 `3|<seen>|<back>`，别的样子是以前存的，当作没看过。不是照 `keep` 写、也不是在这一端编辑出来的整份写入（整份合并、导入、从别处整条拷来覆盖），写完把它的 `mark` 清空、`digest` 留着：带来的那份可能缺这一端自己的行里说过的依据，下次收取要重看一遍。
+- **宿主盖改字时刻**：在这一端改了正文或种类，`wordsAt` 写 `max(校正过的现在, 这条原来的 wordsAt + 1 毫秒)`，原来没有就写校正过的现在。这样改的是看见过的那版字，不管这一端的钟慢多少，都排在它后面：截到日志最晚的钟以后时刻相同，还没写出去的改动排在日志里每一行后面，写出去的行在日志里也在后面。
+- `follows`：在这一端清掉一条，是不是只清了自己的那份副本（子机）。真：那条还在用，下次收取会带回来一次。假：这里没有了就是真没有了，不带回来，由比对写 `deleted` 的退役。网站恒为假。`forgottenHere`：这一端已经忘掉过它：自己忘的，或者照 `forget` 的回答忘的（回答是 `forget` 时要记下来）；只是日志里听说了、还没收取的不算。`sources`：这些行的 `source` 里，这一端认识、会照原样存的词；不在里面的不会给回来（端自己记成「别的端记下的」）。
+- `ends_take_in` 的回答按 `do` 分：`nothing`（什么都不写）；`mark` `{state, wordsAt}`（存状态；`wordsAt` 不空时把它存进本地没有改字时刻的那一条，只存这一栏，不推「上次动它」的时刻，摘要不变）；`forget`（照这一端「忘掉」的做法连带清）；`keep` `{memory, new, wordsFrom, wordsChanged, dropDerived, speaker, source, origin, at, state}`。`memory` 是 `{text, kind, cues, when, evidence, refs, happened, retired, wordsAt}`，每一栏都是该写成的样子，空就是清掉，端不再合并。`wordsFrom` 是 `here` 时正文、种类和找回的词是这端自己的，不用动（端存的词带别名，写一遍会丢）；`there` 时照 `memory` 写。`wordsChanged` 只管推「上次动它」的时刻；向量是正文**或线索**（`when`）变了都要重做。`dropDerived` 时把由旧字做出来的都清掉。`speaker`：新的一条是日志说的（空就由端按自己的缺省存；`origin` 是这一端自己时不许猜，存成没写，不然猜的会写出去）；已有的一条只在要改正猜的时候给，给了就写。`source`、`origin`（最早写它的端）、`at`（创建时刻）只在 `new` 时有。**宿主要做的一步**：`new` 且 `memory.retired.by` 不空时，落库前沿 `by` 往下走，两端一样，每一步按这个次序：① 那条在这一端 → 停，照写；② 那条在这一端忘过，或者它在日志里有行而且全都忘掉了 → 算忘过；③ 看它在日志里最后一条没忘掉的 retire / restore：是 restore、没有、或者 retire 没写 `by` → 停，照写；是写了 `by` 的 retire → 取那个 `by` 接着走。最多 64 步，绕回走过的就停，照写。走到忘过的，这一条按 `forgottenHere: true` 重问（回 `nothing`，不落库），并在本地给它留一个静默的「忘过」记号（不写 `forget` 行，不告诉别端），以后再来直接按忘过问，不再走这一趟。不然取代它的那条已经忘了，它却作为退役的旧版回到库里。
+- `ends_compare` 的回答按 `do` 分：`nothing`；`needRows`（带上 `rows` 再问一次；只变在用和退役时不会要）；`write` `{rows: [{kind, payload}], state, wordsAt}`，照次序写行、存状态，`wordsAt` 不空就只存这一栏，不推「上次动它」的时刻，`rows` 可以是空的（只换状态）；带着 `lookAgain: true` 的（不需要时不出这一栏），照写以后马上对这条收取一次，不等下一批：写出去的字敌不过日志里那版、本地某一栏是日志旧的那版、没有状态而日志说过在用与否，这三种都是日志里的盖过这边的。收取把日志的那版换进来，再比对就不会再要，所以不会来回；`skip` `{state}`（这条 `memory.write` 日志不收，整组不写，本地再变才重看）。会不收的要宿主先规整好：正文空的、`cues` 里有空词、`source` 不是 32 字以内的小写字母数字下划线、`refs` 里有不是原话那类编号的或超过 64 个（一个不合格，整组都不写）、`happened` 不合格式、`replaces` 里有不是 `memory:<id>` 的。退役的原因和 `by` 不合格不会这样：原因截到 16 字、空的写 `faded`，`by` 去掉。端里没有了、状态却是 `memory:…` 的对象也要问一次（不给 `local`），回的是 `deleted` 的退役。
+- `legacyDigest`：以前自己算摘要的端（Mac）给它自己旧算法现在算出来的那一个，和存着的一样就只换成新的样子，不重写行。站点不给：核心的算法就是它原来那一个。
+
+不拿执笔权的一端改了什么，等它拿到时才写出去；这期间它改的都不会被别端的回写盖掉。两边都改过正文时留晚的那一版，早的没有说出去过就没有了；两边都改过依据、引用或发生日时，留后说出去的那一个。
+
+### 一条记忆是什么、来源总表、超限淡出（`memory.record_*`、`memory.clean_concepts`、`memory.bounded_evidence`、`memory.evidence_may_leave`、`memory.sources`、`memory.fade_excess`）
+
+一条记忆的种类、各部分留多少、要存下的东西怎么清理，哪些来源单独存放、哪些只管拦住、哪些事后补概念，每人超过上限时先淡出哪些：只在 `myriad_memory` 写一份（`record`、`sources`、`fade`，站点 `memory/unified.rs`、`unified/evidence.rs` 原样搬来，2026-12-14）。调用在 `calls/record.rs`。行存在哪、同样的话是不是已经有了、读哪些行、把点到的行停用，都留在各端。键名 camelCase；时间是 Unix 微秒；字数按 Unicode 标量（Rust 的 `char`）数。进来的是人说的话，输入不合时的报错不带任何值。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `memory.record_limits` | `{}` → `{maxActive, contentChars, concepts, aliases, conceptChars, evidenceChars, reasonChars, importanceUnsaid, kinds, aboutPerson, forWork, shortNote}`：`record` 的 `MAX_ACTIVE`（每人活跃 1000 条）、`MAX_CONTENT_CHARS`（正文 400 字）、`MAX_CONCEPTS`（5 个概念）、`MAX_ALIASES`（每个 5 个别名）、`MAX_CONCEPT_CHARS`（每个名字 24 字）、`MAX_EVIDENCE_CHARS`（证据 4000 字）、`MAX_REASON_CHARS`（停用原因 16 字）、`IMPORTANCE_UNSAID`（没给重要程度时 0.5）；`kinds` 是 `Kind::ALL` 七种的词（`fact`、`preference`、`lesson`、`pattern`、`narrative`、`knowledge`、`done`），`aboutPerson` 是 `ABOUT_PERSON`（对方说的关于自己的），`forWork` 是 `FOR_WORK`（办事怎么做）；`shortNote` 是短期记录的来源词 `chat_note` |
+| `memory.record_check` | `{kind, content, concepts?: [{name, aliases?}], importance?, evidence?}` → `{record: {kind, content, concepts, importance, evidence} \| null, refused: "empty" \| "unknown_kind" \| null}`：`record::check`，一条要存下的记忆存成什么样。`content` 空白压成一个空格、截到 `contentChars`（`normalize_content`，和回想去重用的是同一个）；`concepts` 照 `memory.clean_concepts`；`importance` 夹到 0–1，不给（端上不是数的也不给）是 `importanceUnsaid`；`evidence` 照 `memory.bounded_evidence`，不给是 `null`。正文什么都不剩是 `refused: "empty"`（没东西可存，不是错），先于种类判断；`kind` 不是七种之一是 `"unknown_kind"` |
+| `memory.clean_concepts` | `{concepts: [{name, aliases?}]}` → `{concepts}`：`record::clean_concepts`。名字和别名各压空白、截 `conceptChars`；少于两个字母数字且没有非 ASCII 字母数字的丢掉；名字按小写去重，别名去掉和名字相同的、彼此相同的，最多 `aliases` 个；最多留 `concepts` 个，顺序不变 |
+| `memory.evidence_may_leave` | `{evidence}` → `{ok}`：这段证据能不能随记忆出端（`myriad_nodes::evidence::may_leave`，规则见日志载荷表 `memory.write` 一行）。宿主写记忆前先问，`ok: false` 就不带证据写；出错不复述收到的值 |
+| `memory.bounded_evidence` | `{evidence}` → `{evidence}`：`record::bounded_evidence`。不超过 `evidenceChars` 的原样；超过时，是 JSON 对象的依次去掉最大的字段（`key`、`thing` 不去，一样大去键名靠后的）直到放得下，给回的是重新写出的对象（键按字母序）；别的直接截断 |
+| `memory.sources` | `{}` → `{sources: [{source, kept, concepts}], keptApart, ownSaid, holdsBack}`：`sources::TABLE`，来源总表里不是普通来源的那些，不在表里的都是普通来源（和别的一起回想、补概念）。`kept` 是这种行怎么读：`apart`（单独存放，各有各的读法，不进普通回想：`keptApart` 那 12 种）、`ownSaid`（她在私聊里说的关于自己的，`self_said`：挂在听的人名下，但只当她自己说过的话读）、`holdsBack`（只管拦住，不是事实：`asked`、`left_alone`，就是 `not_to_keep.sources` 的两个）。`concepts` 是这种行写下时没有概念的话事后补不补：只有 `ownSaid` 补。`keptApart`、`ownSaid`、`holdsBack` 是按 `kept` 分好的三列，顺序固定。表现在只有这两栏；能不能同步、多久淡出、算谁说的、挂到节点哪里还在各端 |
+| `memory.fade_excess` | `{rows: [{id, source, origin?, importance?, createdAt, accessCount, lastAccessedAt?}], now, onlyOrigin?, shortNotes}` → `{fade: [id]}`：`fade::excess`，一个人的活跃记忆超过 `maxActive` 时淡出哪些，先淡的在前。算数的行：来源不是 `holdsBack` 的；给了 `onlyOrigin` 时只算 `origin` 等于它的（站点给 `site`：别的端写的由那一端自己放掉；不给就不看 `origin`）。算数的行不超过上限时是 `[]`；超过时按重要程度从低到高、一样的按现在想起它有多容易（`strength::of_row`；`shortNotes` 为真时来源是 `shortNote` 的行用 `short_of_row`，几天就淡，站点为真）从低到高排，取超出的那几条；两样都一样的保持传入的顺序。`importance` 不给的行按没说过重要程度的算（`IMPORTANCE_UNSAID`，0.5；端上不是数的就不给），这样任何一批行都只有一种先后（2026-12-20 前是和谁比都算一样重要，先后可能自相矛盾）。端只传自己本来就会读的那批行（站点在查询里已经筛过 `origin` 和来源），核心再筛一次结果不变 |
+
+- **两端今天不一样的两处做成了入参**：`onlyOrigin`（站点只淡自己写的，Mac 不看是谁写的）和 `shortNotes`（站点的短期记录淡得快，Mac 没有短期记录这种读法）。补概念带不带 `ownSaid`：表里是带（站点现在的行为，`sources::given_concepts(source, true)`），Mac 现在不带（`given_concepts(source, false)`），由端自己按表筛。
+
+## 这一轮带什么（`recall.*`）
+
+回话之前，她的节点里哪些东西到她眼前：挑哪几个节点、每个带哪几条、节点上「现在」的和已经结束的各一行、「关于你」、每次都带的「他现在的生活」、听说的、要全部翻一遍时由代码列的清单，以及和这一轮条目回想去重。规则在 `myriad_memory::recall`（2026-12-14 由站点 `merope/memory_nodes/recall.rs`、`since.rs`、`shown.rs` 的纯逻辑和 `merope/remembering.rs` 合并几条线索之后那一段原样搬来），站点直接链接，别的端经 `calls/recall.rs`。挑节点本身仍是 `myriad_nodes::recall::pick`（`nodes.pick`），清单仍是 `myriad_nodes::listing`。
+
+端自己做、核心看不到的：按受众读哪些节点和记忆行、哪些来源单独存放（`held[].apart`）、哪些行还被记着、条目回想怎么排（`memory.rank_marked` 之前的取候选）。这些两端取得不一样，`compose` 的结果就不一样，对照测试看不到，要另做宿主对照。一条记忆行写成一行字（`rows[].line`、`recalled.named` 的每一行）2026-12-15 起在核心：`myriad_memory::recall::known::as_known`，站点 `store::as_known_in` 直接调它，别的端经 `memory.as_known`；写出来是空串的那一行端不说：不进回想的结果、不进提示；但 `rows` 里要照样放（`line` 是空串），`compose` 见到空串就不说这条。不放进 `rows`，`compose` 当这条记忆端没给，会退回去用节点条目上的原文，那是没清理过的。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `recall.budget` | `{}` → `{picked, entries, aboutThem, together, resident, residentChars, residentSuffixChars, standing, heard, ended, listed}`：`myriad_nodes::recall::Budget::default()`（挑 3 个节点、每个 3 条、「关于你」5 条、全部翻一遍时一共再加 24 条、「他现在的生活」最多 24 项共 600 个字符、每个挑中的节点「现在」最多 8 项），`heard` 是听说的最多几条（`recall::HEARD`，2），`ended` 是一个节点上说几件已经结束的（`since::MOST_ENDED`，2），`listed` 是清单最多几条（`listing::LIMIT`，80）。字数都按 Unicode 标量数。`compose` 不给 `budget`、`heardMost` 时就用这些 |
+| `recall.gather` | `{first: {named, broughtToMind?, recent?, ids?, said?}, cues: [{named, recent?, ids?, said?}], thorough, limit}` → `{named, broughtToMind, recent, ids, said}`：`recall::gather`。`first` 是按对方原话回想到的，`cues` 是每条线索各回想到的（端各跑一遍自己的回想）；`named` 是行，`recent` 是其中只是凑数的，`ids` 是 `[行, 记忆 id]` 对，`said` 是按行给的对方原话。先照 `remembering.share` 分（`limit` 已按要不要全部翻一遍定好，`first.broughtToMind` 的条数从名额里扣），再只留选中行背后的 `ids`；不是全部翻一遍时 `said` 只留选中的行，全部翻一遍时全留（节点补上的行可能用得到） |
+| `recall.compose` | `{shown, rows?, own?, private, recalled, asked?, now, zone, budget?, heardMost?, query?}` → `{named, heard, listed, picked, resident, notAllHere, went}`：`recall::compose`，见下 |
+| `memory.as_known` | `{content, source, speaker, evidence?, at, now, zone}` → `{text}`：一条记忆行写成给她看的一行（`recall::known::as_known`，原在站点 `merope/store/memory.rs` 的 `as_known_in`）。`at` 是她知道这件事的时刻（微秒），`now` 是这一轮的现在（微秒），`zone` 是她的时区（IANA 名或 `±HH:MM`）：日子按 `zone` 换算，和 `now` 在那里同一年时写 `[MM-dd]`，否则 `[yyyy-MM-dd]`。内容先过 `diary.compact_summary`（压空白；以 `{`、`[` 开头的整条清空；去掉带 `api_key=`、`access_token=`、`refresh_token=`、`secret=`、`password=` 的词和 `bearer` 及其后一个词；网址截掉查询串；截到 240 字），压完为空时 `text` 是空串，端不说这一条（交给 `recall.compose` 的 `rows` 里照样放空串，见上）。来路：`chat` 或 `chat_note`（`memory.record_limits` 的 `shortNote`）且 `speaker` 为 `user` 不加括注；`chat` 且 `agent`：证据含 `"letGo"` 是 `(it happened between you)`，含 `"who"` 是 `(you noted this in a group, before you knew them here)`；`said` 是 `(what you told them)`；`event`、`work`、`presence`、`game` 各有一句；其余都是 `(older)`。群里「这是关于别人的」那一句不在这里（`recall.compose` 用 `rows[].about` 加，原生另加自己的）。输入是人说的话，拒收时不引用任何值 |
+
+`recall.compose` 的输入：
+
+- `shown`：这个受众能给她看的（`myriad_memory::shown::Shown`）。`nodes` 每个是 `{id, kind?, name?, aliases?, status?, gone?, head, facts, heard?, latest?}`：`head` 是 `nodes.fold` 折出来的头（读它的 `entries[].refs`、`standing`）；`facts` 是算数的条目、`heard` 是听说的（按可信三档分好，`myriad_memory::shown::sort_entries` 是站点用的那份，没有 FFI 出口，别的端用 `nodes.trust_tier` 自己分）；条目是 `{id, row, memory?, text, saidBy?, at, happened?, state?, open?}`，`id` 是它对应的记忆行 id、没有就是自己的行 id。`held` 按记忆 id 给还被记着的行 `{learned, apart?}`（`learned` 是她知道这件事的那天，微秒；`apart` 是不是单独存放的来源，是的话不算普通条目）。`learned` 按 id 给头里提到的每条记忆是哪天知道的（被取代的也给，微秒）；`takenBack`、`replaced` 是被收回的、被后来的事实取代的 id。`stood`（`[{node, item, text}]`）是已结束的「现在」原来的那句话；`grounds`、`kept`（`[{node, item, memories}]`）是每一项历来依据过的记忆、和后来看到它仍然成立的记忆。`stood`、`grounds` 由 `node.standing` 行算（`myriad_memory::shown::versions`，站点用，没有 FFI 出口）。
+- `rows`：按记忆 id，没被排到的条目要显示时用的那一行 `{line, quote?, about?}`。`line` 是端自己把这行记忆写成的一行字（带日期和来路），`quote` 是对方原话（只在它比事实多说了点什么时给），`about` 只在群里、这条是别人的事时给那个人在群里的名字（核心在后面加一句「这是关于某某的」）。
+- `own`：`{about?, her?}`，「关于你」和她自己那个节点的 id，这两个不参加挑选。`private`：是不是私聊；群里不带「他现在的生活」。
+- `recalled`：这一轮条目回想的结果，形状同 `recall.gather` 的输出。`asked`：回想判断里的 `{thorough?, range?, open?}`（`remembering.read` 读出来的那三项）。
+- `now`（微秒）、`zone`（IANA 名或 `±HH:MM`）：她的今天和年份从这里算，核心不读钟。`query`：对方原话，节点的名字或别名被说到时即使没排到条目也会挑中。
+
+输出：`named` 是她知道的事实，一行一条（节点下的带 `节点名: ` 前缀；先是「现在」，再是已结束的，再是条目；然后是不在任何节点上的，最后是「关于你」的）；`broughtToMind` 里已经有的行和重复的行不再出现。`heard` 是听说的。`listed` 是全部翻一遍时代码列的清单（没有是 `null`）。`picked` 是挑中的节点 id（给端查别的东西用，不进提示）。`resident` 是「他现在的生活」，每项 `节点名, since 哪天：内容`，只在私聊。`notAllHere` 是 `[{name, given, of}]`：全部翻一遍时哪些节点没列全。`went` 只在私聊有，是「他现在的生活」带了几项、几项没带上的计数 `{shown, unread, leftOut, hostLeftOut, cut}`（端自己记日志用）；核心不接受挑节点的输入时（id 不合规矩）回 `named` 等于 `recalled.named`、别的都空、`went` 是 `null`。
+
+- 这些行怎么放进提示（哪一节、和条目回想那一节怎么并）还在各端；站点是 `speaking_context/sections.rs` 的 `from_her_nodes`。
 
 ## 屏幕上的一眼成为她的什么（`screen.*`）
 
@@ -1016,6 +1134,19 @@ func step(_ event: JSON) throws {
 | `stickers.section` | `{meanings, leftThisMonth}` → `{text}`：这一轮能发的贴纸（编号从 1）和这个月还能做几张；都没有是 `null` |
 
 - **一轮怎么发**（站点 `channel_work/chat.rs`；`sending.goes_out` 一次做完这几步，另加长度上限和复读截断）：`channel.as_messages` 拆行 → `talk_shape.messages_this_turn` 掷这轮发几条 → `talk_shape.goes_out_as` 照对方的打法（`room_of`，不够时 `usual`）→ 每条先显示正在输入 `timing.typing` 秒再发。
+
+### 像不像本人在打字（`style.as_typed`、`style.likeness`、`style.noticed` 的 `likenessLines`）
+
+熟人打几行就看得出不是本人在打：取哪些行、看多近的一段、到多远才算不像、她读到的那一节，只在 `myriad_merope::style` 写一份（站点 `merope/likeness.rs` 原样搬来，2026-12-14）。调用在 `calls/style.rs`。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `style.as_typed` | `{line}` → `{text}`：一行他们打的字本身说了什么（`style::as_typed`）：去掉首尾空白，开头是「（回复…）」引用的去掉引用；剩下为空、或整行是 `[…]`（只发了图或贴纸）是 `null` |
+| `style.likeness` | `{lines: [{at, content}], now}` → `{unlike, text}`：`lines` 是他们在一处的话，新的在前，至多 `likenessLines`（1500）行，由端读好截好（核心不再截）；`at`、`now` 是 Unix 微秒。从最前面起 `now` 之前 15 分钟内的行（`LIKENESS_NOW`）各取 `as_typed`，至多 6 行（`LIKENESS_RECENT`），对比 1 小时以前（`LIKENESS_USUAL`）的全部行（`style::likeness`）。`unlike` 是这几行偏离他们平常打法的程度，按他们自己平常的偏离算（`style::unlike`）；平常的不到 `knownAfter`（100）行、新的不到 `tellsAfter`（30）个字时是 `null`。`text` 是 `unlike` 不低于 `noticedAt`（3.0）时她读的「## Not quite like them」一节（`style::likeness_section`，就是 `style.noticed` 的 `text`），否则 `null` |
+| `style.noticed` | `{}` → `{knownAfter, tellsAfter, noticedAt, text, likenessLines}`：`style::KNOWN_AFTER`、`TELLS_AFTER`、`NOTICED_AT`、`NOTICED`，新加的 `likenessLines` 是 `LIKENESS_LINES`（1500）：`style.likeness` 一次最多看几行 |
+
+- 读哪一处、读哪些行是端的：按 `likenessLines` 取他们在这一处最新的行交进来。`unlike` 只要算得出就给，没到 `noticedAt` 时只是 `text` 为 `null`；她读到这一节以后怎么想、说不说，是她自己的判断。
+
 ## 她怎么说（`speaking.soul`、`persona.flatten`、`sending.*`、`draft.*`、写法提示）
 
 她在哪一端说话都是同一个人：soul 只在核心拼一处，她的性格文字只在核心扁平化一处，一条回复发出去成几条、每条打多久的字也只在核心算一处。随机数都由调用方传进来；问模型、发消息、显示正在输入、等多久都留在各端。2026-11-03 从站点后端（`merope/mod.rs` 的 `resolve_speaking_soul`、`merope/timing.rs`、`merope/draft.rs`、`merope/onboarding_prompts.rs`、`channel_work/chat.rs` 的拆条）、站点前端（`onboardingTypes.ts` 的 `flattenPersona`）和原生（`ChatReplyLimit.swift`、`SpeakingRules.flattened`）搬来。
@@ -1045,6 +1176,27 @@ func step(_ event: JSON) throws {
 
 - **一致性对照** `crates/conformance/v1/voice/`：每个调用一份。`persona.flatten` 的输出和站点前端的 `personaFromApi` 加 `flattenPersona` 实跑的结果对过，`speaking.soul` 住在站点时和站点拼的对过；其余照规则写、经 C 入口录下。`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi voice` 重写输出，只随一次写明理由的改动用。
 - **先加后删**：`speaking.persona`、`speaking.contract`（契约写死「this site」）留到各端都换成 `speaking.soul` 再删。
+
+### 她回看自己时读哪些记录（`self_story.records`、`self_story.limits`）
+
+每周写自述（`self_story.ask`、`self_story.checked`）用的 `records` 和 `tally` 怎么从她存下的行里取出、分类、计数，只在 `myriad_merope::self_story` 写一份（站点 `self_story.rs` 原样搬来，文字逐字节相同，2026-12-14）。调用在 `calls/voice.rs`。各种行由端自己读（每种新的在前，读多少照 `self_story.limits`），交进来。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `self_story.records` | `{since, experiences: [{at, row, line?, missed?}], corrected, views, ended, days, made, others: [{at, row, line, missed}], othersTally}` → `{records: [{id, row, line, missed}], tally}`：`self_story::records`。`corrected`（被指出错的）、`views`（她的看法）、`ended`（结束了的想要）、`days`（她的日记）、`made`（她出的题，按出题先后新的在前，`at` 是最后改动的时刻；`evidence` 读不成一道题的不算）都是 `[{at, id, content, evidence?}]`；`experiences` 里没有 `line` 的不算一件经历，`missed` 不给是 `false`；`others` 是别人怎么接她的话，端上已经写好的记录，原样并进来（不按 `since` 筛），`othersTally` 是它们的计数（任意 JSON，原样放进 `tally.howOthersTookYou`）。时间都是 Unix 微秒；除 `others` 外只取 `since` 以后的。`records` 按时间旧的在前、编号 `r1`、`r2`……，`row` 是它所在的那一行；`tally` 是 `{songs, notes, findingOut, shownWrong, howOthersTookYou}`：听歌、笔记、查东西三类经历各按她喜欢的程度计数，被指出错几次。两者原样交给 `self_story.ask`、`self_story.checked` |
+| `self_story.limits` | `{}` → `{windowRows, experiencesRead, correctedRead, viewsRead, endedRead, daysRead, madeRead, everySeconds, longestSeconds, fewest, callWithinSeconds, tries}`：`self_story` 的 `WINDOW_ROWS`（经历最多读 3000 行）、`EXPERIENCES_READ`（铺开取 120 条）、`CORRECTED_READ`（50）、`VIEWS_READ`（40）、`ENDED_READ`（20）、`DAYS_READ`（14）、`MADE_READ`（20）、`EVERY`（上次回看过了 7 天再看）、`LONGEST`（第一次、也是每次最远看 14 天）、`FEWEST`（不到 5 条记录说不出什么）、`CALL_WITHIN`（一次写最多等 60 秒）、`TRIES`（一晚试 2 次：头一次没守约定再试一次） |
+
+### 她自己的精力和这一天的事实（`self_state.derive`、`self_state.readings`）
+
+她自己的状态，不对着任何人：精力和她这一天的事实，现算、不存，只在 `myriad_merope::self_state` 写一份（站点 `merope/self_state.rs` 原样搬来，站点和客户端都调这里，2026-12-14）。调用在 `calls/self_state.rs`。谁什么时候和她说过话、她上次学到新东西是什么时候、今天让她怎样，各端从自己的库里读。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `self_state.derive` | `{at?: {asleep, sinceUp, untilBed}, hour, minute?, contacts, lastLearned?, feeling?}` → `{energy, facts: {localHour, localMinute, peopleRecently, hoursSinceAnyone, hoursSinceLearned, feeling}}`：`self_state::derive_at` 加 `with_last_learned`、`with_feeling`。`at` 是她在自己这一天的哪儿（就是 `timing.her_day_at` 给的，分钟），不给就按她平常的作息（01:30 睡、08:30 起）在 `hour` 点算（`usual_day_at`）；`hour`、`minute`（不给是 0）是她时区的钟点。`contacts` 是每个人上次和她说话是几小时前（只给最近一天的）；`lastLearned` 是上次学到新东西是几小时前，不给就是从没有；`feeling` 是 `elsewhere.own_feeling` 给的，不给是 0。`energy` 0–100（至少 5）：她这一天这时的精力减去每人 12 × e^(−小时/1.5)；`peopleRecently` 是 6 小时内说过话的人数，`hoursSinceAnyone` 取最近的一个，一天里没人是 `null`，`hoursSinceLearned` 从没有是 `null` |
+| `self_state.readings` | `{energy, facts: {localHour, localMinute, peopleRecently, hoursSinceAnyone?, hoursSinceLearned?, feeling}}` → `{tired, proactiveCooldownSecs, recallBreadth, view}`：`energy`、`facts` 就是 `self_state.derive` 给的（`facts` 之后可以改过）。`tired` 是 `energy` 低于 40；`proactiveCooldownSecs` 是主动开口之间至少隔几秒，180 ×（1 + 3 ×（1 − energy/100）²）取整；`recallBreadth` 是回想按联想放多宽，累了或 `feeling` 不高于 -10（`elsewhere.own_feeling_is_low`）是 0.5，否则 1.0；`view` 是给决策模型看的事实（`SelfState::facts_view`），键是下划线写法：`local_time`（`HH:MM`）、`people_recently`、`hours_since_anyone`、`hours_since_learned`（小时取一位小数，可以是 `null`），今天让她有点怎样时才有 `today_left_you`（`elsewhere.own_feeling_words` 的那句话） |
+
+- **分数不进提示。** 给模型看的只有 `view` 里的事实；累不累、好不好奇、怎么做怎么说是模型自己判断。`tired`、`proactiveCooldownSecs`、`recallBreadth` 是系统自己转的旋钮，管花费和打扰。
+- `view` 是 `FactsView` 序列化的原样，和本文档别处的 camelCase 不同，端上原样交给模型，不要改键名。
 
 ## 她写东西时读的提示（`chat.reply_instruction`、`speaking.proactive_*`、`views.*`、`wants.*`、`inner.*`、`doing.*`、`explore.*`、`curiosity.*`、`sharing.*`、`chat_remember.*`、`remembering.*`、`chat_days.*`、`heard.*`、`life.*`、`pace.*`）
 
@@ -1078,7 +1230,15 @@ func step(_ event: JSON) throws {
 | `not_to_keep.system`、`not_to_keep.schema`、`not_to_keep.read` | `{}` → `{text}`；`{}` → `{schemaName, schema}`；`{raw, items: 条数}` → `{drop}` | `not_to_keep_system`、`not_to_keep_schema`、`parse_not_to_keep`：`drop` 是要留在外面的下标，读不出是 `null`（不是空数组），当失败重试，不放行 |
 | `not_asked.system`、`not_asked.input`、`not_asked.schema`、`not_asked.read` | `{}` → `{text}`；`{line, asked}` → `{input}`；`{}` → `{schemaName, schema}`；`{raw, asked: 条数}` → `{notAsked}` | 群里抽出的要求再看一遍是不是真的要她别记：`notAsked` 是不算的下标，读不出是 `null`，当失败重试 |
 | `chat_remember.already_system`、`remembering.system`、`chat_days.pick_system`、`heard.system`、`explore.compare_system`、`life.concepts_system` | `{}` | 同名函数（`life::CONCEPTS_SYSTEM`） |
+| `wants.schema`、`inner.schema_for_group`、`chat_remember.already_schema`、`chat_days.day_schema`、`chat_days.pick_schema` | `{}` → `{name, schema}` | 回答格式（2026-12-14 起给出口，就是站点一直用的那几份）：`wants.system` 答 `wants::schema`（`name` 是 `wants::SCHEMA_NAME`，`merope_wants`），`inner.system_for_group` 答 `inner::schema_for_group`（`inner::SCHEMA_NAME`，`merope_inner`），`chat_remember.already_system` 答 `chat_remember::already_schema`（`ALREADY_SCHEMA_NAME`，`merope_chat_already`），`chat_days.day_system` 答 `chat_days::day_schema`（`DAY_SCHEMA_NAME`，`merope_chat_day`），`chat_days.pick_system` 答 `chat_days::pick_schema`（`PICK_SCHEMA_NAME`，`merope_chat_days_picked`） |
 | `remembering.schema`、`remembering.read` | `{}`、`{output}` | `remembering::schema`（`{schema}`）、`remembering::parse`（`{cues, thorough, lookBack, aboutYou, range?, open?}`，读不出是 `null`） |
+| `remembering.limits` | `{}` → `{remembered, thorough, eachTry, several, lookBack, lookBackThorough, thinkWithinSeconds, opensAfterSeconds, dayPickWithinSeconds, dayWriteWithinSeconds}` | `remembering::REMEMBERED`（一个回合记起几行）、`THOROUGH`（要全部翻一遍时）、`EACH_TRY`（几条线索各自先分到几行）、`SEVERAL`（多线索的回合最多几行）、`LOOK_BACK` / `LOOK_BACK_THOROUGH`（往回翻聊天时读几条，要全部翻时几条）、`THINK_WITHIN`（等回想判断多久，过了就只用字面想起的）、`OPENS_AFTER`（隔多久再来算重新开始聊）；`chat_days::PICK_WITHIN` / `WRITE_WITHIN`（挑往回翻哪几天等多久、写那天是什么样等多久） |
+| `remembering.share` | `{tries: [{named, recent}], thorough, limit, brought}` → `{named, recent}` | `remembering::share`：第一遍是他们的话，后面每遍是一条线索；`recent` 是那一遍里只是凑数的行；`limit` 已按要不要全部翻一遍定好，`brought` 是他们的话勾起的行数。全部翻一遍时只要被找到的行合起来排；不然每遍先各分 `EACH_TRY` 行，再按合起来的名次补满 `room`。返回的 `recent` 是最后选中、哪一遍都没按内容找到的行 |
+| `remembering.pieces` | `{text}` → `{pieces}` | `remembering::pieces`：一段话里搜索用的碎片，每个只出现一次，按字节序排好。三个字母以上的 ASCII 词（先转小写），加上中日文这类非 ASCII 字母数字的相邻两字。2026-12-14 起给出口，端不再照抄 |
+| `remembering.overlap` | `{query, texts}` → `{overlap}` | `remembering::overlap`：`query` 的碎片在 `texts` 每一段里出现了几个，和 `texts` 一一对应。往回翻聊天时一次问完所有行，不要一行一调 |
+| `remembering.excerpt` | `{message, query, maxChars}` → `{text}` | `remembering::excerpt`：长消息里值得给她看的部分：最贴 `query` 的那一行加前后各两行，用 ` / ` 连起来，截到 `maxChars` 个字符（Unicode 标量，不能是负数），前后有省略的各加 `…`。没有一行有内容时是空串 |
+| `remembering.looked_back_section` | `{found: [{date, who, text}], group}` → `{text}` | 「翻到的」那一节：私聊是 `remembering::looked_back_section`，`group` 为真是 `looked_back_in_group_section`（别人的话写成 someone said）。`who` 是 `you`（她自己说的）、`they`、`day`（那天聊的是什么）；`found` 为空时 `text` 是 `null` |
+| `remembering.reaches_back`、`remembering.about_her` | `{message}` → `{reachesBack}`、`{aboutHer}` | `remembering::reaches_back`（这句话是不是在往回问：上次、记得、last time……，是的话她先停下来回想）、`about_her`（是不是在问她自己：你最近、how are you……）。两份词表只在核心 |
 | `wants.section` | `{wants: [{id, want, why, reach, longing, since, notes: [[时间, 话]]}], now}` | `wants::section`：`reach` 是 `on_your_own`、`with_others`、`beyond_you`，时间按 Unix 微秒；没有是 `null` |
 | `pace.section` | `{pace: {day, usualMinutes, daysPastUsual, tone}, spentMinutes, lazedMinutes}` | `pace::section`：`tone` 是 `flat`、`even`、`keen`；没什么可说是 `null` |
 | `pace.lazing` | `{}` → `{lazing: [[种类, 是什么]]}` | `pace::LAZING` |
@@ -1088,6 +1248,40 @@ func step(_ event: JSON) throws {
 - 一批的 `drop` 点了全部条目时，同一批再问一次，只丢两次都点名的。
 - 一批读不出（或被拒答）时，逐条各问一次；还是读不出的那条算没判，不写、以后重试，别的照判出的来。
 - 空条目（去掉空白什么都不剩的）先滤掉再分批，`drop` 的下标对的是滤过的。
+
+### 一段私聊怎么切（`settle.*`）
+
+私聊不逐句记短期，聊完一段从原话整理（`myriad_merope::settle_raw`）。这一段从哪读起、到哪为止、一轮给她看哪些行、停在长消息中间时下一轮从哪接，规则在 `settle_raw::stretch`，只写一份：站点直接用 crate（`merope/chat_remember/settle_raw.rs`），经 FFI 的端用下面五个调用。它们不问模型、不读库、不读钟；读行、记住读到哪由端自己做。
+
+- 时刻是 Unix 微秒；消息 `message` 是端自己的 id，一律是字符串，核心只比相等。
+- `gone` 是已经整理过的行（或不该由这一端记的），只当上文。`passed` 是这句里转来的别人的话在哪几段：`[{start, end}]`，UTF-8 字节位置，和 `segment.line` 的 `passed` 同一种记法。
+- 端按这个次序做：`settle.looks_from` → 读行（`at` 之前最近 `before` 行，都算 `gone`；从 `at` 起最多 `atMost` 行，已读过的标 `gone`）→ `settle.up_to` 截断 → `settle.by_part` 切块 → `settle.pass` 定这一轮 → 整理的结果落库时，用 `settle.read_with` 把这一轮读过的行并进去，和 `rest`、`partway` 一起存。`partway` 那条消息还没读完，不算读过。
+- 截完以后一行没整理过的对方的话都没有，就没有这一轮。`more` 没有值，就是这一段完了；有值，就从那里接着读，这时也要用 `settle.read_with` 把 `end` 之前读过的行并进去、清掉 `partway`，和新的起点一起存。漏了这一步，下一次会往前 120 秒又读到同一批行，原地打转。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `settle.looks_from` | `{read?: [{at, message}], from}` → `{at, before, atMost}`：`stretch::looks_from`。`read` 是最近整理过的行，`from` 是没整理过的从哪开始。从最近整理过的最后一行往前 120 秒找起（晚写进来的行不漏），不晚于 `from`；没有整理过的就从 `from` 往前 120 秒。`before` 是 `BEFORE_SHOWN`；`atMost` 是 `stretch::reads`：80 加上 `read` 的条数，读过的不占没读过的名额 |
+| `settle.up_to` | `{lines: [{at, theirs, gone?, enough}], last, full?}` → `{end, more?}`：`stretch::up_to`。这一段到 `last` 那句和她接着说的为止，`end` 起的行是下一段的。`enough` 是这一行有没有够整理的话，由端用和排队时同一条判断算好（「对」不起一段）。`full` 是从 `at` 起读满了 `atMost` 行；读满了、这一段又没在其中结束时，`more` 是没读到的从哪开始（最后一行之后一微秒） |
+| `settle.by_part` | `{lines: [{message, theirs, text, at, gone?, passed?}], partway?: {message, parts}}` → `{parts: [{line, text, gone, passed?}]}`：`stretch::by_part`。长行按 `settle_raw::line_parts` 每 1200 字切成几块（尽量断在句子、词的末尾），一行都不少；`line` 是它原来是第几行，`passed` 换算成块里的位置。`partway` 是上一轮停在哪条消息、它的头几块已经整理过：那几块标 `gone` |
+| `settle.pass` | `{lines: [同上], more?}` → `{from, to, rest?, partway?: {message, parts}}`：`stretch::this_pass`、`left_after`。`lines` 是 `settle.by_part` 切好的块（各带原来那行的 `message`、`theirs`、`at`）。这一轮给她看 `from` 到 `to`（不含）：第一块没整理过的往前最多两块，到 `settle_raw::pass_end` 为止（对方 12 句，或双方合计 12000 字；整句都是转来的不算对方的话）。`rest` 是下一轮从哪开始（后面还有块就是那块的时刻，没有就是 `more`），没有就是这一段完了。`partway` 是停在哪条消息中间、它从头数有几块整理过了 |
+| `settle.read_with` | `{had?: [{at, message}], read: [{at, message}]}` → `{read: [{at, message}]}`：`stretch::read_with`。原来记着的加上这一轮读过的：同一条只留一次，只留最后一行往前 120 秒以内的，按说的先后排（同一时刻的按给的次序） |
+
+块的切法（1200 字、断在哪）是存着的 `partway` 的一部分：改它，正整理到一半的那条消息就接错地方，要当成不兼容的改动。
+
+### 每晚长出看法（`views.schema`、`views.limits`、`views.material`、`views.plan`）
+
+她每晚回看自己的时间、长出看法：读多少、值不值得问、给模型的输入、回答怎么变成要写的行，只在 `myriad_merope::views` 写一份（站点 `merope/views.rs` 的 go_over 原样搬来，2026-12-14）。调用在 `calls/views.rs`；提示是上表的 `views.system`。端读行、写行，不留规则的副本。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `views.schema` | `{}` → `{name, schema}`：回答格式（`views::SCHEMA_NAME`，`merope_views`；`views::schema`）：`{views: [{about, view, changed, from}], borneOut: [{i, from}]}`，`from` 是输入里经历的编号，`i` 是输入里看法的编号 |
+| `views.limits` | `{}` → `{windowRows, experiences, held, heldInPrompt, maxChanges, grewFrom, triesANight, callWithinSeconds, lookBackSeconds, viewFadesAfterSeconds, fadeAfterSeconds, purgeAfterSeconds}`：`views` 的 `WINDOW_ROWS`（经历最多读 600 行）、`EXPERIENCES`（铺开取 60 件）、`HELD`（看法读 300 条比对）、`HELD_IN_PROMPT`（最新的 60 条给她看）、`MAX_CHANGES`（一次最多 6 条）、`GREW_FROM`（一条看法记下它长自哪 3 件经历）、`TRIES_A_NIGHT`（一晚试 3 次）、`CALL_WITHIN`（等 60 秒）、`LOOK_BACK`（回看 14 天）、`VIEW_FADES_AFTER`（看法 60 天没再被印证就淡出）、`FADE_AFTER`（她的时间 30 天后淡出，长出的看法留着）、`PURGE_AFTER`（淡出的 90 天后清掉）；时长都是整秒 |
+| `views.material` | `{now, experiences: [{id, at, stayed, evidence?, concepts?, line?}], held: [{id, at, content, evidence?}]}` → `{experiences, shown, goOver, input}`：`views::material`。`experiences` 是她的经历，新的在前：`id` 是行，`stayed` 是留在她心上的，`evidence`、`concepts`（`[{name, aliases?}]`）照存下的原样，`line` 是这件经历说成的那一行，读不成经历的不给；`held` 是她的看法，新的在前。`now`、`at` 是 Unix 微秒。输出的 `experiences` 是这次回看的经历在交进来的里面的下标（前 `windowRows` 行里 `now` 之前 14 天内的，均匀铺开到至多 60 件，旧的在前，输入里按这个顺序编号）；`shown` 是给她看的看法的下标（最新 60 条里说得出是关于什么的，按这个顺序编号）；`goOver` 是值不值得问：至少两件经历、且有一件比她最新的看法新，否则这一晚就算做完；`input` 是发给模型的那段文字（一段 JSON：每件经历的 `what`、`stayed`，说得出来处的带 `site`，`apart` 是一共来自几部作品、几位作者、几个站点，同 `views.where_from`，不用另调） |
+| `views.plan` | `views.material` 的输入加 `answer`（模型原样的回答）→ `{refresh: [row], views: [{about, view, evidence, concepts, replaces}]}`，回答不合形状时是 `null`：`views::parse` 读回答（里面的 JSON 对象，有没有代码块都认），再照同一份 `views::material` 算 `views::plan`。`refresh` 是这些经历又印证了的看法的行，它们的最后改动时刻记成现在，其余的慢慢走向淡出；`views` 是要存下的看法（她自己的，source `view`），按顺序：`about` 至多 40 字，没有来源经历的不要，`evidence` 是一段 JSON 文字 `{about, changed, grewFrom: [{id, what}], was}`（`was` 是改主意前她怎么想），`replaces` 是它取代的看法：`{held: 行}`（她原来的一条，退休成 `changed_mind`、指向新的这条）、`{kept: n}`（这次 `views` 里的第 n 条）或 `null` |
+
+- `views.plan` 要传和这一晚 `views.material` 同一份 `now`、`experiences` 和 `held`：回答里的编号指的是那一次的输入，核心照它重算一遍 `material` 再对。
+- 读哪些行、写新看法、刷新、退休旧的，和按 `views.limits` 的天数淡出、清掉，都是端的事；一晚至多试 `triesANight` 次，每次等 `callWithinSeconds`。
+- 和站点旧 go_over 唯一不同的地方只在写库出错时：旧代码只把写成了的新看法当作「她现在持有的」，`plan` 不管写没写成都算（`replaces: {kept}`）。这一晚后面同主题的一条，`was` 会记成那条没写成的文字；旧看法不会因此退休（端按 `kept` 找不到写成的行就不退休）。正常路径完全一致。
 
 ## 她的样子（`visual.*`、`sticker.*`、`persona.fallback`、`persona.draft`）
 
@@ -1120,6 +1314,15 @@ func step(_ event: JSON) throws {
 
 血统对照：站点按已存契约比对现在的身份时，`rendering` 一节要么是本构建认得的（`is_recognised_portrait_rendering`，见 `MEROPE_RECOGNISED_PORTRAIT_RENDERINGS`），要么是形状完整的配方服务出处（`is_recipe_portrait_rendering`），两者合起来是 `portrait_rendering_keeps_lineage`。配方服务换版本不让它以前的立绘失去血统；身份变了照样失去。
 
+### 生成的人设够不够满、列表怎么切（`persona.list`、`persona.meets_quality`）
+
+模型写的（或从一段文字导入的）人设留不留、是不是界面的语言，和导入时一段文字怎么切成条目，从站点 `onboarding_ai.rs` 原样搬进 `persona.rs`（2026-12-14），站点和客户端都调这一份。调用在 `calls/visual.rs`。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `persona.list` | `{value}` → `{items}`：`persona_list`，草稿存列表的那种取法（`persona.draft` 规整时用的同一份）：`value` 是数组（只取其中的字符串）或一行文字（按 `、` `,` `，` `;` `/` `\|` 切），每条去首尾空白和控制字符、截到 120 字，去掉空的和重复的，至多 12 条；别的类型是空数组 |
+| `persona.meets_quality` | `{value, language?}` → `{full, inLanguage}`：`value` 是模型写的原样（人设本身，或外面包一层 `{persona: …}`），在 `persona.draft` 拿 fallback 补齐之前查。`full`（`persona_draft_meets_generation_quality`）：`summary` 至少 80 字，`temperament`（或 `traits`）至少 5 条，`likes`、`drives`（或 `motivations`）各至少 4 条，`socialStyle`（或 `social_style`）和 `speechStyle`（或 `speech_style`、`voice`）各至少 36 字；这里的列表写成一行时只按 `、` `;` `/` `\|` 切（逗号算在一条里），每条截到 180 字。`inLanguage`（`persona_matches_ui_language`）：不给 `language` 是 `null`；`en-US` 要拉丁字母至少占（拉丁字母 + 汉字 + 假名）的一半，别的语言要汉字和假名至少占一半，这些字一共不到 8 个时算是 |
+
 ## 她是不是同一个人（`consistency.*`）
 
 两端算不算同一个她，两样都过才算（统一说话设计的决定 12）：同一场景交给两端，拼出的整份提示一样；同一批真实对话在两端各回放一遍，她回复的风格指标在容差内。「像不像人」这类短时判断不当证据。规则在 `myriad_merope::consistency`，只出计数和短语，不出她的原话。
@@ -1143,6 +1346,9 @@ func step(_ event: JSON) throws {
 - 每个文件是 `{version, call, cases: [{name, input, output}]}`。`input` 和 `output` 就是那个调用经 C 入口进出的 JSON；输入被拒时 `output` 是 `{"error": "bad_input"}`（不比对消息）。比对按规范字节。
 - `log/`：信封、版本向量、收、合并、折叠、时钟；`lease/`：移动、自己停下、epoch 先后；`link/`：帧的检查（`myriad-her-link` 的测试跑它）；`grants/`：三层授予、自治上限、执行前的检查和个人自治授权，每个 `grants.*` 调用一份；`audience/`：一条记忆能在谁面前说；`nodes/`：节点的键和 id、body、折叠、上限、放置、整理队列和整理、在端之间发和收，每个 `nodes.*` 调用一份。`handoff/`：她的交办标记、各件怎么读、话送到哪件，每个 `handoff.*` 调用一份；`motion/`：她的演出，每个 `motion.*` 调用一份；`voice/`：她怎么说（soul、性格文字、回复怎么发出去、看到和打字的时间、发前再看、写法提示），每个调用一份；`consistency/`：她是不是同一个人，每个 `consistency.*` 调用一份；`wander/`：走神；`notify/`：事件键是哪一种；`not_to_keep/`：对方要她以后别记什么（抽取怎么问、怎么读，判断小步），每个调用一份，经 C 入口跑，`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi not_to_keep` 重写 `output`，只随一次写明理由的改动用；其中 `chat_remember.extract_*` 不带 `asked` 的用例是加 `asked` 之前（57fd42be4）录的。
 - `v2/nodes/` 由 `myriad-nodes` 的测试经 crate 跑，`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-nodes` 重写它的 `output`。
+- `v1/memory/`：一回合想起什么的五个调用（`memory.rank_marked`、`memory.as_read`、`memory.standing_out`、`memory.meaning_for`、`remembering.share`）和一条记忆在两端之间的三个（`memory.ends_seen`、`memory.ends_take_in`、`memory.ends_compare`），每个一份，文件按整个调用名起。输入手写（编的记忆，没有真实的），输出由核心写下，`myriad-core-ffi` 的 `src/tests/memory_cases.rs` 经 C 入口跑；每个调用至少一个被拒的用例。`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi memory_cases` 重写 `output`，只随一次写明理由的改动用。**这一组不按规范字节比**：选了哪几条、先后、每段文字、名字和整数都要一样，不是整数的数（`nextPriming`、`standing` 的值）只要求相差不超过它大小的 1e-12（小于 1 的按 1 算）。原因有两处，都在规则里：`memory.rank_marked` 经过平台自己的 `exp`、`ln`、`powf`（`memory::strength`、`association`），不同平台的数学库最后一位可能不一样；`memory.standing_out` 按 `HashMap` 的遍历顺序求和，同一台机器两次调用最后一位也可能不一样。别的端照同样的宽容比。
+- `v1/recall/`：一条记忆行写成一行字和这一轮带什么，每个调用一份，文件按整个调用名起（`memory.as_known`、`recall.budget`、`recall.compose`）。`memory.as_known` 覆盖每种来源（含 `said`、`chat_note`）、`letGo`、`who`、跨年、按时区换日和换年、空内容、只有空白、以 `{`/`[` 开头、带 `password=`、`bearer`、带查询串的网址、超过 240 字；`recall.compose` 覆盖私聊和群、一条线索和几条线索合并后、列全一类（含时间段、只要还开着的、群里）、关于你、每次都带的「他现在的生活」、已结束的、对方原话点到别名、联想到的不再说、预算截断、挑选不收的 id 时照旧给排到的。输入手写（编的记忆，没有真实的），输出由核心写下，`myriad-core-ffi` 的 `src/tests/recall_cases.rs` 经 C 入口跑，按 JSON 值逐个比（没有非整数）；每个调用至少一个被拒的用例。`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi recall_cases` 重写 `output`，只随一次写明理由的改动用。
+- `v1/settle/`：一段私聊怎么切，每个 `settle.*` 调用一份，文件按调用名去掉 `settle.` 起（`by_part`、`looks_from`、`pass`、`read_with`、`up_to`）。覆盖晚写进来的行、太短不起一段的、一次读满 80 行、转来的话跨块和整句都是转来的、12 句和 12000 字两种分轮、一轮停在长消息中间和下一轮接着读。输入手写（编的聊天，没有真实的），输出由核心写下，`myriad-core-ffi` 的 `src/tests/settle.rs` 经 C 入口跑，按 JSON 值逐个比（没有非整数）；每个调用至少一个被拒的用例。`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi settle` 重写 `output`，只随一次写明理由的改动用。
 - `log/`、`lease/` 由 `myriad-persona-log` 的测试经 crate 跑，`grants/`、`audience/` 由 `myriad-agent-rules` 的 `tests/conformance.rs` 经 crate 跑；`myriad-core-ffi` 的测试都经 C 入口再跑一遍。别的平台照样把每个用例交给 `myriad_core_call`。
 - `v1/figure/package.json` 不是调用的输入输出，是形象包（播放文档）的接受和拒收用例：两个版本（7、8）的一个包，每个用例按 JSON 指针改几处（版本 9 的用例拿版本 8 的包改 `version`；版本 9 的件不在这里查），再说该不该收。服务端的 `myriad-merope`（`anime25d_contract.rs` 的测试）和渲染层 myriad-figure-player（`contracts/` 里逐字节的副本，`isAnime25DPlayback` 的测试）都跑它，只放两边都查的规则：版本、种类、署名、姿势修正的轴。改它等于改两边，先在这里改，再把副本拷过去。
 - 只随本仓库一次写明理由的改动改：`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-persona-log` 重写 `v2/log/`、`v2/lease/` 的 `output`；`grants/`、`audience/` 的 `output` 照后端的规则手写（`own` 和批准超出声明照原生，主人 2026-10-27 定），没有重写的开关。不兼容的改动另开 `v2/`，`v1/` 留到没有平台再钉它。
@@ -1209,6 +1415,63 @@ func step(_ event: JSON) throws {
 - **拒绝不带原文。** 这些调用读的文字里可能有密钥，所以 `bad_input` 的消息只说缺了或多了哪个字段，或者输入不合形状，从不引用输入里的值（`filter.secret_values` 也一样）。输出也不带被抹掉、被命中的原文和它的位置；唯一的例外是 `filter.secret_values`，它的用处就是把这些值交给客户端在别处遮掉。
 - **还没定的两件事各是一个常量。** 敏感分类问几次（`CLASSIFY_ASKS`，现在问两次（通用、内容标注），两次都明确不敏感才 `carry`）、`present_only` 离开设备的标记带不带类别（`PRESENT_ONLY_LEAVES_KIND`，现在不带）。现在取的都是更严的那一边；客户端按 `filter.lists` 的 `classifyAsks` 决定问几次。第三个 `OTHERS_WORDS_LEAVE`（`Policy::others_words_leave`）是默认值（`false`），各端可以在 `filter.decide` 里自己打开（见上「别人的话」）。
 - **回归样本**在 `crates/myriad-perception-filter/fixtures/host-filter/`：原生仓库合成样本的副本（密钥和号码是占位符，测试在运行时用固定种子展开），加上本机模型在这批样本上录下的回答（`model-replay.json`）。`cargo test -p myriad-perception-filter --test corpus -- --nocapture` 打印真规则＋录下的模型回答按 `decide` 合成后，每类放过和收紧了多少。
+
+## 她听了以后心里怎样（`appraisal.*`）
+
+刚听到的一句话（或和对方一起听了一阵歌）让她自己的心情怎么动，交给模型判断：提示、回答的形状和读回、给它的输入，只在 `myriad_merope::appraisal` 写一份（站点 `merope/appraisal.rs` 原样搬来，2026-12-14；一起听歌的判断照客户端的做法收进来）。调用在 `calls/appraisal.rs`，端不留副本。回复不等它：它挪的是之后几轮的心情，晚到的结果照样落下。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `appraisal.system` | `{}` → `{text}`：判断一句话的提示（`appraisal::SYSTEM`） |
+| `appraisal.schema` | `{}` → `{name, musicName, schema}`：回答的形状（`appraisal::schema`）：`{valence, arousal}`，都是 -2 到 2 的整数，不许别的键。说的话和一起听歌用同一份，`name` 是 `SCHEMA_NAME`（`merope_appraisal`），`musicName` 是 `MUSIC_SCHEMA_NAME`（`merope_music_appraisal`） |
+| `appraisal.limits` | `{}` → `{callWithinSeconds, totalWithinSeconds, historyChars, saidChars, rememberedKept, rememberedChars}`：`CALL_WITHIN`（一次调用至多 20 秒）、`TOTAL_WITHIN`（连读行一共至多 25 秒）、`HISTORY_CHARS`（之前每句截到 400 字）、`SAID_CHARS`（这句截到 1800 字）、`REMEMBERED_KEPT`、`REMEMBERED_CHARS`（记得的取 4 条、各截到 160 字）；秒数是浮点 |
+| `appraisal.input` | `{userText, history: [{role, text}], mood, arousal, name?, personality?, remembered, sentImages}` → `{input}`：给判断的输入，已经截好、按发出的顺序（`appraisal::Input::new` 加 `with_persona`、`with_remembered`）。`history` 旧的在前，只留 `user` 和 `assistant` 的最后 6 句；`mood`、`arousal` 是她现在的心情，换成心情带（`affect::mood_band`）；`name` 截到 80 字，不给叫 `Arael`，`personality` 截到 1800 字；`remembered` 是她记得的关于对方的；`sentImages` 是随这句发来的图有几张。`input` 是一个对象 `{userText, history, moodBand, persona: {name, personality}, remembered, sentImages?}`（`sentImages` 为 0 时不带），整个交给模型 |
+| `appraisal.read` | `{output}` → `{valence, arousal}` 或 `null`：`Hint::parse` 读模型原样的回答，整段必须正好是这两个键、各是 -2 到 2 的整数，否则是 `null`（不从别的文字里挖 JSON）。读出的形状就是 `affect.lite_appraisal` 的输入 |
+| `appraisal.music_system` | `{}` → `{text}`：判断和对方一起听了一阵歌之后她怎样的提示（`appraisal::MUSIC_SYSTEM`） |
+| `appraisal.music_input` | `{heard, seconds, mood, arousal, name?, personality?}` → `{input}`：`appraisal::music_input`。`heard` 是听过的歌（取前 12 首，各截到 160 字），`seconds` 是一起听了几秒（取整分钟，向下）；人设同 `appraisal.input`。`input` 是 `{listenedMinutes, tracks, moodBand, persona}`；回答也用 `appraisal.read` 读 |
+
+- 端自己读的：和对方之前的话、她记得的关于对方的行（至多 `rememberedKept` 条就够）、她现在的心情；问模型和限时（`callWithinSeconds`、`totalWithinSeconds`）也在端上。读回以后怎么变心情走 `affect.*`。
+
+## 一次调用要多久
+
+经 C 入口的一次调用，在核心这一侧花的时间：按名字找到调用、读输入的 JSON、规则本身、写输出的 JSON、交回缓冲区。**不含平台那一侧的编解码**（Mac 上是 Swift 的 `JSONEncoder` 把输入编成字节、`JSONDecoder` 把输出读回类型），那一半要在各端自己量。
+
+量法：`crates/myriad-core-ffi/src/tests/cost.rs`（平时不跑，`#[ignore]`），输入事先编成字节，每个用例先热身再连跑约 0.3 秒取中位数。
+
+```
+cargo test --release -p myriad-core-ffi what_a_call_costs -- --ignored --nocapture --test-threads 1
+```
+
+2026-12-14，Apple Silicon（aarch64-apple-darwin），发布构建（`lto = true`、`codegen-units = 1`），单线程，机器上同时有别的任务在排队，数字只看量级：
+
+| 调用 | 输入 | 输入字节 | 输出字节 | 中位数（微秒） | 第 95 百分位（微秒） |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `memory.readiness` | 一个数 | 13 | 32 | 0.5 | 0.5 |
+| `filter.decide` | 一次屏幕判断 | 220 | 119 | 1.9 | 2.5 |
+| `filter.scan_secrets` | 约 3 KB 的屏幕文字 | 2931 | 2952 | 115.5 | 118.6 |
+| `memory.as_read` | 16 条 | 2065 | 1714 | 7.7 | 8.0 |
+| `memory.as_read` | 160 条 | 20701 | 17182 | 74.2 | 74.8 |
+| `memory.as_read` | 1600 条 | 208501 | 173302 | 718.0 | 732.6 |
+| `memory.as_read` | 16000 条 | 2100901 | 1748902 | 7692.4 | 7735.7 |
+| `memory.rank_marked` | 16 条记忆 | 4197 | 750 | 82.9 | 86.1 |
+| `memory.rank_marked` | 200 条记忆 | 51162 | 1082 | 945.0 | 979.8 |
+| `memory.rank_marked` | 1000 条记忆 | 256263 | 1066 | 4705.4 | 4820.2 |
+
+同一条规则直接调 crate 和经 C 入口的差，就是 JSON 过一次入口的开销：
+
+| 规则 | 直接调 crate（微秒） | 经 C 入口（微秒） | 差（微秒） |
+| --- | ---: | ---: | ---: |
+| `filter.decide` | 不到 0.1 | 1.9 | 1.9 |
+| `memory.rank_marked`，16 条记忆 | 72.6 | 82.9 | 10.3 |
+| `memory.rank_marked`，200 条记忆 | 858.0 | 945.0 | 87.0 |
+| `memory.rank_marked`，1000 条记忆 | 4330.5 | 4705.4 | 375.0 |
+
+读法：
+
+- 一次调用的底价约 0.5 微秒；一个两百来字节的典型判断（`filter.decide`）约 2 微秒，几乎全是 JSON。
+- JSON 进出大致按字节算：`memory.as_read` 几乎只有 JSON 来回，每 1 KB 输入（连同差不多大的输出）约 3.5 微秒，1 MB 约 3.7 毫秒。
+- 规则本身重的调用，入口的开销占小头：`memory.rank_marked` 一千条记忆约 4.7 毫秒，其中入口约 0.4 毫秒（8%）。
+- 所以在核心这一侧，每回合、每条消息调几次到几十次的规则走 JSON 没有问题；每帧都调（60 次每秒）的，输入在几 KB 以内时每次几微秒到几十微秒，也付得起；每帧送几百 KB 的不要走 JSON。加上平台那一侧的编解码以后这条线在哪，等那一半量出来再定。
 
 ## 别的平台怎么链接
 

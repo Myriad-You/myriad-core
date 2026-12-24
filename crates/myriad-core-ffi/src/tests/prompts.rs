@@ -12,8 +12,11 @@ use super::{micros, ok, text};
 
 pub(super) const TESTED: &[&str] = &[
     "chat.reply_instruction",
+    "chat_days.day_schema",
     "chat_days.day_system",
+    "chat_days.pick_schema",
     "chat_days.pick_system",
+    "chat_remember.already_schema",
     "chat_remember.already_system",
     "chat_remember.extract_schema",
     "chat_remember.extract_system",
@@ -29,6 +32,7 @@ pub(super) const TESTED: &[&str] = &[
     "heard.system",
     "inner.due",
     "inner.schema_for",
+    "inner.schema_for_group",
     "inner.system",
     "inner.system_for",
     "inner.system_for_group",
@@ -36,8 +40,10 @@ pub(super) const TESTED: &[&str] = &[
     "life.own_day_system",
     "pace.lazing",
     "pace.section",
+    "remembering.limits",
     "remembering.read",
     "remembering.schema",
+    "remembering.share",
     "remembering.system",
     "sharing.come_back_reason",
     "sharing.come_back_system",
@@ -50,6 +56,7 @@ pub(super) const TESTED: &[&str] = &[
     "speaking.share_links_section",
     "speaking.share_section",
     "views.system",
+    "wants.schema",
     "wants.section",
     "wants.system",
 ];
@@ -81,6 +88,39 @@ fn the_texts_without_input_are_the_crates() {
         ("remembering.system", remembering::system()),
     ] {
         assert_eq!(text(name, json!({})), some(expected), "{name}");
+    }
+}
+
+/// The shapes the answers come in, with their names: the crate's own.
+#[test]
+fn the_answer_shapes_are_the_crates() {
+    for (name, want) in [
+        (
+            "wants.schema",
+            json!({ "name": wants::SCHEMA_NAME, "schema": wants::schema() }),
+        ),
+        (
+            "inner.schema_for_group",
+            json!({ "name": inner::SCHEMA_NAME, "schema": inner::schema_for_group() }),
+        ),
+        (
+            "chat_remember.already_schema",
+            json!({ "name": chat_remember::ALREADY_SCHEMA_NAME, "schema": chat_remember::already_schema() }),
+        ),
+        (
+            "chat_days.day_schema",
+            json!({ "name": chat_days::DAY_SCHEMA_NAME, "schema": chat_days::day_schema() }),
+        ),
+        (
+            "chat_days.pick_schema",
+            json!({ "name": chat_days::PICK_SCHEMA_NAME, "schema": chat_days::pick_schema() }),
+        ),
+    ] {
+        let got = ok(name, json!({}));
+        if std::env::var_os("PRINT_SHAPES").is_some() {
+            println!("SHAPE {name} {got}");
+        }
+        assert_eq!(got, want, "{name}");
     }
 }
 
@@ -442,4 +482,59 @@ fn the_sections_are_the_crates() {
         super::ok("pace.lazing", json!({}))["lazing"],
         json!(pace::LAZING)
     );
+}
+
+/// How many lines a turn remembers, and a turn of several cues shared out,
+/// as the crate does it.
+#[test]
+fn recall_of_several_cues_is_shared_out_as_the_crate_does_it() {
+    assert_eq!(
+        ok("remembering.limits", json!({})),
+        json!({
+            "remembered": remembering::REMEMBERED,
+            "thorough": remembering::THOROUGH,
+            "eachTry": remembering::EACH_TRY,
+            "several": remembering::SEVERAL,
+            "lookBack": 3,
+            "lookBackThorough": 8,
+            "thinkWithinSeconds": 6.0,
+            "opensAfterSeconds": 10800.0,
+            "dayPickWithinSeconds": 6.0,
+            "dayWriteWithinSeconds": 40.0,
+        })
+    );
+    let lines = |prefix: &str, n: usize| (0..n).map(|i| format!("{prefix}{i}")).collect::<Vec<_>>();
+    let tries: Vec<remembering::Try> = ["m", "a", "b", "c", "d"]
+        .iter()
+        .enumerate()
+        .map(|(i, prefix)| remembering::Try {
+            named: lines(prefix, 16),
+            recent: if i == 4 {
+                lines(prefix, 16)[8..].to_vec()
+            } else {
+                vec![]
+            },
+        })
+        .collect();
+    for (thorough, limit, brought) in [
+        (false, remembering::REMEMBERED, 0),
+        (false, remembering::REMEMBERED, 3),
+        (true, remembering::THOROUGH, 2),
+    ] {
+        let want = remembering::share(&tries, thorough, limit, brought);
+        let got = ok(
+            "remembering.share",
+            json!({
+                "tries": tries.iter().map(|tried| json!({ "named": tried.named, "recent": tried.recent })).collect::<Vec<_>>(),
+                "thorough": thorough,
+                "limit": limit,
+                "brought": brought,
+            }),
+        );
+        assert_eq!(
+            got,
+            json!({ "named": want.named, "recent": want.recent }),
+            "{thorough} {limit} {brought}"
+        );
+    }
 }

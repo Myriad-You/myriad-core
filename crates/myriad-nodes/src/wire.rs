@@ -62,8 +62,12 @@
 //! `card.answered`) and holds a `segment.line` that carries a card as a bad
 //! body; one below ABI 6 refuses a card that says what comes of its
 //! answers (`cards::says_more`); one below ABI 7 holds a `segment.line`
-//! that says what in it was passed on (`passed`) as a bad body. Nothing
-//! goes to it while one of those would ([`Sent::too_old`]).
+//! that says what in it was passed on (`passed`) as a bad body; one below
+//! ABI 8 holds a `memory.write` with `evidence`, `refs` or `happened` as a
+//! bad body, refuses every row of what is on her mind (`state:on_mind:*`,
+//! a kind it does not know, stub or not) and keeps back for good a
+//! `state.write` in format 4 (every record this core writes: it writes 4). Nothing goes to it while one of
+//! those would ([`Sent::too_old`]).
 //! Until every side of hers reads the ABI a row needs, hosts write it as a
 //! local row, which never goes.
 //!
@@ -207,7 +211,8 @@ pub enum Why {
     PersonElsewhere,
     /// More than [`MAX_BODY_BYTES`] canonical bytes.
     TooLarge,
-    /// A span or an entry tagged with an audience its row's may not hold.
+    /// A span or an entry tagged with an audience its row's may not hold,
+    /// or what is on her mind under the id of another audience.
     AudienceTag,
 }
 
@@ -262,14 +267,16 @@ pub struct SendInput {
     pub here: String,
     /// The other side's core ABI (`meta.version` `abi`): the highest N for
     /// which its link's `hello` or `welcome` lists the `logN` capability
-    /// (`log7`, `log6`, `log5`, `log4`, `log3`, `log2`), 1 when none. A side below 2 gets
+    /// (`log8`, `log7`, `log6`, `log5`, `log4`, `log3`, `log2`), 1 when none. A side below 2 gets
     /// nothing that carries a merge's or a split's names or a retract, one
     /// below 3 nothing with a rule's row or a `node.standing`, one below 4
     /// no card row and no `segment.line` that carries a card, one below
-    /// 6 no card that says what comes of its answers, and one below 7 no
-    /// `segment.line` that says what in it was passed on (`tooOld`): its
-    /// core would refuse the whole batch, or withhold the line's body. (5
-    /// reads her log as 4 does.)
+    /// 6 no card that says what comes of its answers, one below 7 no
+    /// `segment.line` that says what in it was passed on, and one below 8
+    /// no `memory.write` with `evidence`, `refs` or `happened`, no row of
+    /// what is on her mind and no `state.write` in format 4
+    /// (`tooOld`): its core would refuse the whole batch, or withhold a
+    /// body. (5 reads her log as 4 does.)
     pub peer_abi: u32,
     /// This side's ledger, required: a node it forgot or took back from
     /// sync goes as stubs under every name it has, whatever rows are given.
@@ -315,7 +322,12 @@ pub struct Sent {
     pub ask_left: Vec<String>,
 }
 
-/// The core ABI a row needs on the side that takes it: 7 for a
+/// The core ABI a row needs on the side that takes it: 8 for a
+/// `memory.write` with `evidence`, `refs`, `happened` or `wordsAt` (by its body), any
+/// row of what is on her mind (`state:on_mind:*`, by its object: a core
+/// below 8 refuses the kind with the whole batch, stub or not) and a
+/// `state.write` in format 4 (a core below 8 reads records up to 3 and
+/// keeps its body back for good, `no_shape`); 7 for a
 /// `segment.line` that says what in it was passed on (by its body, as a
 /// card's 6); 6 for a card that
 /// says what comes of its answers (by its body: a stub of one, which goes
@@ -338,7 +350,28 @@ fn needs_abi(row: &Row, body: Option<&Value>) -> u32 {
     // `passed` field in a line (it would withhold the line's body).
     let passes_on =
         row.kind == "segment.line" && body.is_some_and(|body| body.get("passed").is_some());
-    if passes_on {
+    // A memory that says what it rests on, why it is kept, when it happened
+    // or when its words changed: a core below 8 takes none of those fields (it would
+    // withhold the body). Her mind's rows: a core below 8 knows no such
+    // entity kind, and refuses the row. A record in format 4: a core below
+    // 8 reads only 3 and keeps it back for good.
+    let memory_says_more = row.kind == "memory.write"
+        && body.is_some_and(|body| {
+            ["evidence", "refs", "happened", "wordsAt"]
+                .iter()
+                .any(|field| body.get(field).is_some())
+        });
+    let on_mind = row.object.starts_with("state:on_mind:");
+    let later_record = row.kind == "state.write"
+        && body.is_some_and(|body| {
+            body["format"]
+                .as_u64()
+                // A core below 8 reads records up to format 3.
+                .is_some_and(|format| format >= 4)
+        });
+    if memory_says_more || on_mind || later_record {
+        8
+    } else if passes_on {
         7
     } else if row.kind == "card.version" && body.is_some_and(crate::cards::says_more) {
         6
@@ -422,7 +455,7 @@ pub struct Taken {
 }
 
 /// Whether an id is a local file or path, after its `<type>:`.
-fn local_path(id: &str) -> bool {
+pub(crate) fn local_path(id: &str) -> bool {
     let (kind, rest) = id.split_once(':').unwrap_or(("", id));
     let drive = rest.as_bytes().get(1..3) == Some(b":\\".as_slice())
         || rest.as_bytes().get(1..3) == Some(b":/".as_slice());
@@ -434,14 +467,14 @@ fn local_path(id: &str) -> bool {
 }
 
 /// Whether one of her texts holds anything the secret scan wipes.
-fn secret(text: &str) -> bool {
+pub(crate) fn secret(text: &str) -> bool {
     !secrets::scan(text).wiped.is_empty()
 }
 
 /// Whether a string that is not her words (an id, a token, a map's key)
 /// holds a key of a known shape. Random-looking runs pass: ids and digests
 /// read as random.
-fn keyed_text(text: &str) -> bool {
+pub(crate) fn keyed_text(text: &str) -> bool {
     secrets::scan(text)
         .wiped
         .iter()
@@ -589,7 +622,8 @@ const PAYLOAD_FIELDS: [(&str, &[&str]); 21] = [
     (
         "memory.write",
         &[
-            "at", "text", "kind", "replaces", "cues", "speaker", "source", "when",
+            "at", "text", "kind", "replaces", "cues", "speaker", "source", "when", "evidence",
+            "refs", "happened", "wordsAt",
         ],
     ),
     ("memory.retire", &["at", "why", "by"]),
@@ -651,7 +685,8 @@ const PAYLOAD_FIELDS: [(&str, &[&str]); 21] = [
 
 /// The payload fields that are ids, not words: held to the path rule and
 /// the known-key rule, not the random-run one.
-const PAYLOAD_IDS: [&str; 16] = [
+const PAYLOAD_IDS: [&str; 17] = [
+    "refs",
     "card",
     "action",
     "version",
@@ -698,6 +733,12 @@ fn payload(kind: &str, body: &Value) -> Result<(), Why> {
     let mut texts: Vec<&str> = Vec::new();
     let mut ids: Vec<&str> = Vec::new();
     for (key, value) in fields {
+        // A memory's evidence, words or a record of what it rests on: by
+        // its own rule (`crate::evidence`), a path anywhere in it too.
+        if (kind, key.as_str()) == ("memory.write", "evidence") {
+            crate::evidence::check(value.as_str().ok_or(Why::BadBody)?)?;
+            continue;
+        }
         // Every string in it, however deep: a record's body (`state.write`)
         // and a field's value hold their words further in.
         let mut strings: Vec<&str> = Vec::new();
@@ -794,6 +835,11 @@ fn carry_as(row: &Row, body: &Value, shared_only: bool) -> Result<(Vec<u8>, Valu
         };
         if about.is_some_and(|about| about != row.object) {
             return Err(Why::BadBody);
+        }
+        // What is on her mind about the owner (id `owner`) is between her and
+        // them; her own (id `own`) is hers, gone or not.
+        if row.kind == "state.write" && !payloads::state_fits(&row.audience, body) {
+            return Err(Why::AudienceTag);
         }
         let bytes = canonical_bytes(body);
         if bytes.len() > MAX_BODY_BYTES {
@@ -1359,6 +1405,14 @@ mod tests {
                     speaker: Some(MemorySpeaker::Partner),
                     source: Some("chat".into()),
                     when: vec!["有人问喝什么时".into()],
+                    evidence: Some("他说冬天最想喝热可可".into()),
+                    refs: vec!["message:m-9".into()],
+                    happened: Some(payloads::Happened {
+                        from: "2026-10".into(),
+                        to: None,
+                        about: false,
+                    }),
+                    words_at: Some(1),
                 }),
             ),
             (
@@ -1588,6 +1642,15 @@ mod tests {
         assert_eq!(
             payload("state.write", &record("sticker", now + 1, &extra)),
             Err(Why::NoShape)
+        );
+        // A kind 4 added is not in 3; a record written in 3 still reads.
+        assert_eq!(
+            payload("state.write", &record("on_mind", 3, &sample("on_mind"))),
+            Err(Why::BadBody)
+        );
+        assert_eq!(
+            payload("state.write", &record("sticker", 3, &sample("sticker"))),
+            Ok(())
         );
         assert_eq!(
             payload("state.write", &record("sticker", 1, &sample("sticker"))),

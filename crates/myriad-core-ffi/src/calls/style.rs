@@ -5,7 +5,7 @@ use myriad_merope::{contrast, style};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::{Nothing, input, text};
+use super::{Nothing, at, input, text};
 use crate::Failure;
 
 pub(super) fn pieces(raw: &[u8]) -> Result<Value, Failure> {
@@ -134,5 +134,44 @@ pub(super) fn noticed(raw: &[u8]) -> Result<Value, Failure> {
         "tellsAfter": style::TELLS_AFTER,
         "noticedAt": style::NOTICED_AT,
         "text": style::NOTICED,
+        "likenessLines": style::LIKENESS_LINES,
     }))
+}
+
+/// `{line}` → `{text}`: what a line says as typed, or none.
+pub(super) fn as_typed(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        line: String,
+    }
+    let req: In = input(raw)?;
+    Ok(text(style::as_typed(&req.line)))
+}
+
+/// `{lines: [{at, content}], now}` (their lines in one place newest first,
+/// at most `likenessLines` of them; times in microseconds since the epoch) →
+/// `{unlike, text}`: how unlike them their last few lines are, and the
+/// section she reads when that is far enough, each none when not.
+pub(super) fn likeness(raw: &[u8]) -> Result<Value, Failure> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Line {
+        at: i64,
+        content: String,
+    }
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct In {
+        lines: Vec<Line>,
+        now: i64,
+    }
+    let req: In = input(raw)?;
+    let lines = req
+        .lines
+        .into_iter()
+        .map(|line| Ok((at(line.at)?, line.content)))
+        .collect::<Result<Vec<_>, Failure>>()?;
+    let far = style::likeness(&lines, at(req.now)?);
+    Ok(json!({ "unlike": far, "text": style::likeness_section(far) }))
 }

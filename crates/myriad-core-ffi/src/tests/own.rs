@@ -2,14 +2,16 @@
 //! the crate: byte for byte.
 
 use chrono::{DateTime, Duration, Utc};
-use myriad_merope::{own_said, sore, speaking, threads, timing, views};
-use serde_json::json;
+use myriad_merope::{own_said, self_story, sore, speaking, threads, timing, views};
+use serde_json::{Value, json};
 
 use super::{micros, ok, text};
 
 pub(super) const TESTED: &[&str] = &[
     "audience.own_said",
     "prompt.untrusted_block",
+    "self_story.limits",
+    "self_story.records",
     "sore.carried_section",
     "sore.input",
     "sore.mood_weighs",
@@ -28,6 +30,10 @@ pub(super) const TESTED: &[&str] = &[
     "threads.section",
     "timing.day_at",
     "timing.sleep",
+    "views.limits",
+    "views.material",
+    "views.plan",
+    "views.schema",
     "views.where_from",
 ];
 
@@ -405,4 +411,166 @@ fn where_experiences_came_from_matches_the_crate() {
             "apart": { "works": 2, "makers": 2, "sites": 2 },
         })
     );
+}
+
+/// Her going-over, decided: what it is given, when it is worth asking, and
+/// what she does with its answer are the crate's own.
+#[test]
+fn the_going_over_is_the_crates_own() {
+    assert_eq!(
+        ok("views.schema", json!({})),
+        json!({ "name": views::SCHEMA_NAME, "schema": views::schema() })
+    );
+    assert_eq!(
+        ok("views.limits", json!({})),
+        json!({
+            "windowRows": 600, "experiences": 60, "held": 300, "heldInPrompt": 60,
+            "maxChanges": 6, "grewFrom": 3, "triesANight": 3, "callWithinSeconds": 60,
+            "lookBackSeconds": 14 * 86400, "viewFadesAfterSeconds": 60 * 86400,
+            "fadeAfterSeconds": 30 * 86400, "purgeAfterSeconds": 90 * 86400,
+        })
+    );
+    let song = |id: &str| {
+        json!({
+            "key": id,
+            "thing": {"kind": "song", "id": id, "source": "netease", "name": id, "artist": "周杰伦", "album": "", "cover": "", "durationMs": 1},
+        })
+        .to_string()
+    };
+    let ago = |minutes: i64| now() - Duration::minutes(minutes);
+    let experiences: Vec<views::Experience> = (0..3)
+        .map(|index| views::Experience {
+            id: format!("e{index}"),
+            at: ago(10 + index),
+            stayed: format!("stayed {index}"),
+            evidence: Some(song(&format!("s{index}"))),
+            concepts: vec![myriad_agent_rules::Concept {
+                name: format!("c{index}"),
+                aliases: vec!["a".into()],
+            }],
+            line: (index != 1).then(|| format!("listening to s{index}")),
+        })
+        .collect();
+    let held = vec![
+        views::HeldView {
+            id: "v1".into(),
+            at: ago(60),
+            content: "他的歌很暖".into(),
+            evidence: Some(json!({ "about": "周杰伦" }).to_string()),
+        },
+        views::HeldView {
+            id: "v2".into(),
+            at: ago(70),
+            content: "no about".into(),
+            evidence: None,
+        },
+    ];
+    let rows = json!({
+        "now": micros(now()),
+        "experiences": experiences.iter().map(|row| json!({
+            "id": row.id, "at": micros(row.at), "stayed": row.stayed,
+            "evidence": row.evidence, "concepts": row.concepts, "line": row.line,
+        })).collect::<Vec<_>>(),
+        "held": held.iter().map(|row| json!({
+            "id": row.id, "at": micros(row.at), "content": row.content, "evidence": row.evidence,
+        })).collect::<Vec<_>>(),
+    });
+    let material = views::material(now(), &experiences, &held);
+    assert!(material.go_over);
+    assert_eq!(ok("views.material", rows.clone()), json!(material));
+    let answer = json!({
+        "views": [{ "about": "周杰伦", "view": "他的歌其实很冷", "changed": true, "from": [0, 2] }],
+        "borneOut": [{ "i": 0, "from": [1] }],
+    })
+    .to_string();
+    let mut asked = rows.clone();
+    asked["answer"] = json!(answer);
+    let plan = views::plan(
+        &material,
+        &experiences,
+        &held,
+        &views::parse(&answer).unwrap(),
+    );
+    assert_eq!(plan.refresh, vec!["v1".to_string()]);
+    assert_eq!(
+        plan.views[0].replaces,
+        Some(views::Replaces::Held("v1".into()))
+    );
+    assert_eq!(ok("views.plan", asked.clone()), json!(plan));
+    asked["answer"] = json!("{\"views\": [{\"about\": \"x\"}]}");
+    assert_eq!(ok("views.plan", asked), json!(null));
+}
+
+/// How her story's records are gathered and counted is the crate's own.
+#[test]
+fn her_storys_records_are_the_crates_own() {
+    assert_eq!(
+        ok("self_story.limits", json!({})),
+        json!({
+            "windowRows": 3000, "experiencesRead": 120, "correctedRead": 50, "viewsRead": 40,
+            "endedRead": 20, "daysRead": 14, "madeRead": 20, "everySeconds": 7 * 86400,
+            "longestSeconds": 14 * 86400, "fewest": 5, "callWithinSeconds": 60, "tries": 2,
+        })
+    );
+    let base = chrono::DateTime::from_timestamp(1_800_000_000, 0).unwrap();
+    let at = |hours: i64| base - chrono::Duration::hours(hours);
+    let micros = |hours: i64| at(hours).timestamp_micros();
+    let row = |id: &str, hours: i64, content: &str, evidence: Option<&str>| self_story::Row {
+        at: at(hours).fixed_offset(),
+        id: id.into(),
+        content: content.into(),
+        evidence: evidence.map(str::to_string),
+    };
+    let row_json = |row: &self_story::Row| json!({ "at": row.at.timestamp_micros(), "id": row.id, "content": row.content, "evidence": row.evidence });
+    let gathered = self_story::Gathered {
+        experiences: vec![
+            self_story::Experience {
+                at: at(1).fixed_offset(),
+                row: "d1".into(),
+                looked_back: Some(("listening to 「魚」 (it moved you): x".into(), false)),
+            },
+            self_story::Experience {
+                at: at(2).fixed_offset(),
+                row: "d2".into(),
+                looked_back: None,
+            },
+        ],
+        corrected: vec![row("c1", 3, "错了", Some(r#"{"took":"stood_by"}"#))],
+        views: vec![row("v1", 4, "暖", None)],
+        ended: vec![row("w1", 5, "弹琴", None)],
+        days: vec![row("day", 6, "雨", None)],
+        made: vec![row("m1", 7, "", Some("{}"))],
+        others: vec![(
+            at(8).fixed_offset(),
+            "first_words".into(),
+            "how others took you".into(),
+            true,
+        )],
+        others_tally: json!({ "hurt": { "small": 1 } }),
+    };
+    let input = json!({
+        "since": micros(100),
+        "experiences": [
+            { "at": micros(1), "row": "d1", "line": "listening to 「魚」 (it moved you): x", "missed": false },
+            { "at": micros(2), "row": "d2" },
+        ],
+        "corrected": gathered.corrected.iter().map(row_json).collect::<Vec<_>>(),
+        "views": gathered.views.iter().map(row_json).collect::<Vec<_>>(),
+        "ended": gathered.ended.iter().map(row_json).collect::<Vec<_>>(),
+        "days": gathered.days.iter().map(row_json).collect::<Vec<_>>(),
+        "made": gathered.made.iter().map(row_json).collect::<Vec<_>>(),
+        "others": [{ "at": micros(8), "row": "first_words", "line": "how others took you", "missed": true }],
+        "othersTally": { "hurt": { "small": 1 } },
+    });
+    let (records, tally) = self_story::records(at(100).fixed_offset(), gathered);
+    let want: Vec<Value> = records
+        .iter()
+        .map(|record| json!({ "id": record.id, "row": record.row, "line": record.line, "missed": record.missed }))
+        .collect();
+    assert_eq!(records.len(), 6);
+    assert_eq!(
+        ok("self_story.records", input),
+        json!({ "records": want, "tally": tally })
+    );
+    assert_eq!(tally["songs"], json!({ "moved you": 1 }));
 }

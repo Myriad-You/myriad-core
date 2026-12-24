@@ -1,0 +1,136 @@
+{
+  "call": "memory.ends_seen",
+  "cases": [
+    {
+      "input": {
+        "here": "site",
+        "rows": []
+      },
+      "name": "no rows",
+      "output": {
+        "seen": "643d5437104296e21d906ecb15b2c96a"
+      }
+    },
+    {
+      "input": {
+        "here": "site",
+        "rows": [
+          {
+            "bodied": true,
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ]
+      },
+      "name": "one of another end's, its body here",
+      "output": {
+        "seen": "1f364e16ac34aeff23516de50f0837b0"
+      }
+    },
+    {
+      "input": {
+        "here": "site",
+        "rows": [
+          {
+            "bodied": false,
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ]
+      },
+      "name": "the same, its body to come",
+      "output": {
+        "seen": "58b1c73cce8941efd1b5300e1b8fc1ee"
+      }
+    },
+    {
+      "input": {
+        "here": "site",
+        "rows": [
+          {
+            "bodied": true,
+            "id": "o1",
+            "kind": "memory.write",
+            "origin": "site"
+          },
+          {
+            "bodied": true,
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ]
+      },
+      "name": "a row of its own counts for nothing",
+      "output": {
+        "seen": "1f364e16ac34aeff23516de50f0837b0"
+      }
+    },
+    {
+      "input": {
+        "here": "site",
+        "rows": [
+          {
+            "bodied": false,
+            "forgotten": true,
+            "id": "o1",
+            "kind": "memory.write",
+            "origin": "site"
+          },
+          {
+            "bodied": true,
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ]
+      },
+      "name": "a write of its own forgotten counts",
+      "output": {
+        "seen": "3525b939da3258bd20ee29639a5defcd"
+      }
+    },
+    {
+      "input": {
+        "here": "site",
+        "rows": [
+          {
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ]
+      },
+      "name": "whether the body is here is to be given",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "here": "site",
+        "rows": [
+          {
+            "bodied": true,
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "bodied": true,
+            "id": "r1",
+            "kind": "memory.retire",
+            "origin": "dev_mac"
+          }
+        ]
+      },
+      "name": "a write and a retire of another end's, both bodies here",
+      "output": {
+        "seen": "d29dd0a4ab30d9e5ed9ab1d3b29dd3c1"
+      }
+    }
+  ],
+  "version": 1
+}

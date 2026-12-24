@@ -5,6 +5,8 @@
 
 use std::collections::BTreeSet;
 
+use chrono::{DateTime, Utc};
+use myriad_agent_rules::Concept;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -14,6 +16,28 @@ pub const MAX_CHANGES: usize = 6;
 
 /// Experiences a view keeps as what it grew out of.
 pub const GREW_FROM: usize = 3;
+
+/// How far back a going-over looks.
+pub const LOOK_BACK: chrono::Duration = chrono::Duration::days(14);
+/// Read from the whole window (she does up to a few dozen things a day),
+/// then spread down to what one going-over can hold.
+pub const WINDOW_ROWS: usize = 600;
+pub const EXPERIENCES: usize = 60;
+/// Views matched against; the most recent of them go into the prompt.
+pub const HELD: usize = 300;
+pub const HELD_IN_PROMPT: usize = 60;
+/// What a view is about, at most, in characters.
+pub const ABOUT_CHARS: usize = 40;
+/// Tries in a night before she leaves it for the next.
+pub const TRIES_A_NIGHT: u32 = 3;
+/// How long the going-over may take.
+pub const CALL_WITHIN: std::time::Duration = std::time::Duration::from_secs(60);
+/// A view not borne out again for this long fades.
+pub const VIEW_FADES_AFTER: chrono::Duration = chrono::Duration::days(60);
+/// Her own time older than this fades; the views it grew into stay.
+pub const FADE_AFTER: chrono::Duration = chrono::Duration::days(30);
+/// Her own time that faded goes for good after this long.
+pub const PURGE_AFTER: chrono::Duration = chrono::Duration::days(90);
 
 pub const SCHEMA_NAME: &str = "merope_views";
 
@@ -272,6 +296,253 @@ pub fn spread<T: Clone>(rows: Vec<T>, keep: usize) -> Vec<T> {
 
 pub fn parse(raw: &str) -> Option<Changes> {
     crate::answer::parse(raw)
+}
+
+/// One of her experiences as a going-over reads it: the row, when it was,
+/// what stayed with her, its evidence and concepts as kept, and the line it
+/// is told as ("listening to … (you liked it)"), none when the row does not
+/// read as an experience.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Experience {
+    pub id: String,
+    pub at: DateTime<Utc>,
+    pub stayed: String,
+    pub evidence: Option<String>,
+    pub concepts: Vec<Concept>,
+    pub line: Option<String>,
+}
+
+/// A kept view of hers as a going-over reads it: the row, when it was
+/// written, its text and evidence.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeldView {
+    pub id: String,
+    pub at: DateTime<Utc>,
+    pub content: String,
+    pub evidence: Option<String>,
+}
+
+/// What one going-over is about, before she is asked.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Material {
+    /// The experiences gone over, by their place among those given (newest
+    /// first, at most [`WINDOW_ROWS`]): those of the last [`LOOK_BACK`],
+    /// spread evenly over it, oldest first, numbered so in the input.
+    pub experiences: Vec<usize>,
+    /// The views shown, by their place among those held (newest first, at
+    /// most [`HELD`]): the newest [`HELD_IN_PROMPT`] that say what they are
+    /// about, numbered so in the input.
+    pub shown: Vec<usize>,
+    /// Whether there is anything to go over: two experiences at least, and
+    /// one newer than her newest view. When not, the night is done.
+    pub go_over: bool,
+    /// What the going-over is given.
+    pub input: String,
+}
+
+/// What one going-over is about: `experiences` newest first as read, `held`
+/// her views newest first.
+pub fn material(now: DateTime<Utc>, experiences: &[Experience], held: &[HeldView]) -> Material {
+    let window: Vec<usize> = experiences
+        .iter()
+        .take(WINDOW_ROWS)
+        .enumerate()
+        .filter(|(_, row)| now.signed_duration_since(row.at) < LOOK_BACK)
+        .map(|(index, _)| index)
+        .collect();
+    let chosen = spread(window, EXPERIENCES);
+    let held = &held[..held.len().min(HELD)];
+    let newest_view = held.iter().map(|row| row.at).max();
+    let anything_new = chosen
+        .iter()
+        .any(|index| newest_view.is_none_or(|at| experiences[*index].at > at));
+    let shown: Vec<usize> = held
+        .iter()
+        .take(HELD_IN_PROMPT)
+        .enumerate()
+        .filter(|(_, row)| view_of(&row.content, row.evidence.as_deref()).is_some())
+        .map(|(index, _)| index)
+        .collect();
+    let gone_over: Vec<&Experience> = chosen.iter().map(|index| &experiences[*index]).collect();
+    let views: Vec<(String, String)> = shown
+        .iter()
+        .filter_map(|index| view_of(&held[*index].content, held[*index].evidence.as_deref()))
+        .collect();
+    Material {
+        go_over: chosen.len() >= 2 && anything_new,
+        input: going_over_input(&gone_over, &views),
+        experiences: chosen,
+        shown,
+    }
+}
+
+/// What a going-over is given: her experiences, each with its site where it
+/// names one, how many different works, artists or authors, and sites they
+/// come from in all, and the views shown, numbered.
+fn going_over_input(experiences: &[&Experience], shown: &[(String, String)]) -> String {
+    // Where they came from, as a fact for her to weigh: each one's site, and
+    // how many different works, artists or authors, and sites in all.
+    let evidence: Vec<Option<&str>> = experiences
+        .iter()
+        .map(|row| row.evidence.as_deref())
+        .collect();
+    let came_from = where_from(&evidence);
+    json!({
+        "experiences": experiences
+            .iter()
+            .enumerate()
+            .filter_map(|(index, row)| {
+                let mut experience = json!({
+                    "index": index,
+                    "what": row.line.as_deref()?,
+                    "stayed": row.stayed,
+                });
+                if let Some(Some(site)) = came_from.sites.get(index) {
+                    experience["site"] = json!(site);
+                }
+                Some(experience)
+            })
+            .collect::<Vec<_>>(),
+        "apart": came_from.apart,
+        "views": shown
+            .iter()
+            .enumerate()
+            .map(|(i, (about, view))| json!({ "i": i, "about": about, "view": view }))
+            .collect::<Vec<_>>(),
+    })
+    .to_string()
+}
+
+/// What she does with what a going-over said.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Plan {
+    /// Views the experiences bear out again, by row: they stay fresh (their
+    /// time of last change is now); the rest age toward [`VIEW_FADES_AFTER`].
+    pub refresh: Vec<String>,
+    /// Views to keep, in order.
+    pub views: Vec<NewView>,
+}
+
+/// A view to keep, as it is kept (her own, source `view`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewView {
+    pub about: String,
+    pub view: String,
+    /// `{about, changed, grewFrom: [{id, what}], was}`.
+    pub evidence: String,
+    pub concepts: Vec<Concept>,
+    /// The view she held that this one takes the place of: she changed her
+    /// mind. It is retired as `changed_mind`, pointing at this one.
+    pub replaces: Option<Replaces>,
+}
+
+/// Which view a new one takes the place of.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Replaces {
+    /// One she held, by its row.
+    Held(String),
+    /// One kept earlier in this same plan, by its place in `views`.
+    Kept(usize),
+}
+
+/// What she does with `changes`, read from the going-over [`material`] was
+/// built for (the same `experiences` and `held`).
+pub fn plan(
+    material: &Material,
+    experiences: &[Experience],
+    held: &[HeldView],
+    changes: &Changes,
+) -> Plan {
+    let gone_over: Vec<&Experience> = material
+        .experiences
+        .iter()
+        .map(|index| &experiences[*index])
+        .collect();
+    let held = &held[..held.len().min(HELD)];
+    // Views the experiences bear out again stay fresh; the rest age.
+    let mut refresh: Vec<String> = Vec::new();
+    for borne in &changes.borne_out {
+        if !borne.from.iter().any(|index| *index < gone_over.len()) {
+            continue;
+        }
+        let Some(row) = material.shown.get(borne.i).map(|index| &held[*index]) else {
+            continue;
+        };
+        if !refresh.contains(&row.id) {
+            refresh.push(row.id.clone());
+        }
+    }
+    // What she holds, kept current as this pass changes it.
+    let mut holding: Vec<(Replaces, String, String)> = held
+        .iter()
+        .filter_map(|row| {
+            view_of(&row.content, row.evidence.as_deref())
+                .map(|(about, view)| (Replaces::Held(row.id.clone()), about, view))
+        })
+        .collect();
+    let mut views = Vec::new();
+    for change in changes.views.iter().take(MAX_CHANGES) {
+        let about: String = change.about.trim().chars().take(ABOUT_CHARS).collect();
+        let view = crate::diary::compact_summary(&change.view);
+        let sources: Vec<&Experience> = change
+            .from
+            .iter()
+            .filter_map(|index| gone_over.get(*index).copied())
+            .collect();
+        // A view comes out of something she did, or it is not hers.
+        if about.is_empty() || view.is_empty() || sources.is_empty() {
+            continue;
+        }
+        // What she thought before she changed her mind stays with the new
+        // view: she knows she used to think otherwise.
+        let mut was = None;
+        let mut replaces = None;
+        if let Some(at) = holding
+            .iter()
+            .position(|(_, subject, _)| same_subject(subject, &about))
+        {
+            if holding[at].2 == view {
+                continue;
+            }
+            let (old, _, thought) = holding.remove(at);
+            replaces = Some(old);
+            was = Some(thought);
+        }
+        let mut concepts = vec![Concept {
+            name: about.clone(),
+            aliases: Vec::new(),
+        }];
+        for source in &sources {
+            concepts.extend(source.concepts.iter().cloned());
+        }
+        concepts.truncate(5);
+        // What it grew out of, so she knows where it came from.
+        let grew_from: Vec<Value> = sources
+            .iter()
+            .take(GREW_FROM)
+            .filter_map(|row| Some(json!({ "id": row.id, "what": row.line.as_deref()? })))
+            .collect();
+        let evidence = json!({
+            "about": about,
+            "changed": change.changed,
+            "grewFrom": grew_from,
+            "was": was,
+        })
+        .to_string();
+        holding.push((Replaces::Kept(views.len()), about.clone(), view.clone()));
+        views.push(NewView {
+            about,
+            view,
+            evidence,
+            concepts,
+            replaces,
+        });
+    }
+    Plan { refresh, views }
 }
 
 /// A kept view of hers as (what it is about, the view), from its text and
@@ -561,6 +832,165 @@ mod tests {
             })
             .unwrap(),
             json!({ "works": 2, "makers": 1, "sites": 1 })
+        );
+    }
+    fn at(minutes_ago: i64) -> DateTime<Utc> {
+        DateTime::from_timestamp(1_800_000_000, 0).unwrap() - chrono::Duration::minutes(minutes_ago)
+    }
+
+    fn now() -> DateTime<Utc> {
+        at(0)
+    }
+
+    fn experience(id: &str, minutes_ago: i64, thing: Value) -> Experience {
+        Experience {
+            id: id.into(),
+            at: at(minutes_ago),
+            stayed: format!("stayed {id}"),
+            evidence: Some(json!({ "key": id, "thing": thing }).to_string()),
+            concepts: vec![Concept {
+                name: format!("c{id}"),
+                aliases: Vec::new(),
+            }],
+            line: Some(format!("did {id}")),
+        }
+    }
+
+    fn song_thing(name: &str, artist: &str) -> Value {
+        json!({
+            "kind": "song", "id": name, "source": "netease", "name": name,
+            "artist": artist, "album": "", "cover": "", "durationMs": 200000,
+        })
+    }
+
+    fn held_view(id: &str, minutes_ago: i64, about: Option<&str>, content: &str) -> HeldView {
+        HeldView {
+            id: id.into(),
+            at: at(minutes_ago),
+            content: content.into(),
+            evidence: about.map(|about| json!({ "about": about, "changed": false }).to_string()),
+        }
+    }
+
+    #[test]
+    fn a_going_over_reads_its_window_and_what_it_shows() {
+        let experiences = vec![
+            experience("a", 10, song_thing("晴天", "周杰伦")),
+            Experience {
+                line: None,
+                ..experience("b", 20, song_thing("晴天", "周杰伦"))
+            },
+            experience("c", 30, song_thing("夜に駆ける", "YOASOBI")),
+            experience("old", 15 * 24 * 60, song_thing("x", "y")),
+        ];
+        let held = vec![
+            held_view("v1", 25, Some("周杰伦"), "他的歌很暖"),
+            held_view("v2", 40, None, "no about"),
+            held_view("v3", 50, Some("YOASOBI"), "节奏快"),
+        ];
+        let material = material(now(), &experiences, &held);
+        // Oldest first, and only the last fourteen days.
+        assert_eq!(material.experiences, vec![2, 1, 0]);
+        assert_eq!(material.shown, vec![0, 2]);
+        assert!(material.go_over);
+        let input: Value = serde_json::from_str(&material.input).unwrap();
+        // One that does not read as a line is left out, its number kept.
+        assert_eq!(
+            input["experiences"],
+            json!([
+                { "index": 0, "what": "did c", "stayed": "stayed c", "site": "netease" },
+                { "index": 2, "what": "did a", "stayed": "stayed a", "site": "netease" },
+            ])
+        );
+        assert_eq!(
+            input["apart"],
+            json!({ "works": 2, "makers": 2, "sites": 1 })
+        );
+        assert_eq!(
+            input["views"],
+            json!([
+                { "i": 0, "about": "周杰伦", "view": "他的歌很暖" },
+                { "i": 1, "about": "YOASOBI", "view": "节奏快" },
+            ])
+        );
+        // Nothing newer than her newest view, or fewer than two: nothing to do.
+        let newer = vec![held_view("v0", 5, Some("x"), "y")];
+        assert!(!super::material(now(), &experiences, &newer).go_over);
+        assert!(!super::material(now(), &experiences[..1], &[]).go_over);
+        assert!(super::material(now(), &experiences[..2], &[]).go_over);
+    }
+
+    #[test]
+    fn a_going_over_keeps_grows_and_changes_views() {
+        let experiences: Vec<Experience> = (0..4)
+            .map(|index| {
+                experience(
+                    &format!("e{index}"),
+                    10 + index,
+                    song_thing("晴天", "周杰伦"),
+                )
+            })
+            .collect();
+        let held = vec![
+            held_view("v1", 100, Some("周杰伦"), "他的歌很暖"),
+            held_view("v2", 200, Some("Mili"), "很怪"),
+        ];
+        let material = material(now(), &experiences, &held);
+        assert_eq!(material.experiences, vec![3, 2, 1, 0]);
+        let changes = parse(
+            &json!({
+                "views": [
+                    { "about": "  周杰伦的歌 ", "view": "他的歌其实很冷", "changed": true, "from": [0, 1, 2, 3] },
+                    { "about": "Mili", "view": "很怪", "changed": false, "from": [0] },
+                    { "about": "无源", "view": "x", "changed": false, "from": [9] },
+                    { "about": "周杰伦", "view": "还是暖的", "changed": true, "from": [1] },
+                ],
+                "borneOut": [
+                    { "i": 1, "from": [0] },
+                    { "i": 1, "from": [2] },
+                    { "i": 0, "from": [7] },
+                    { "i": 5, "from": [0] },
+                ],
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let plan = plan(&material, &experiences, &held, &changes);
+        assert_eq!(plan.refresh, vec!["v2".to_string()]);
+        assert_eq!(plan.views.len(), 2);
+        let first = &plan.views[0];
+        assert_eq!(first.about, "周杰伦的歌");
+        assert_eq!(first.replaces, Some(Replaces::Held("v1".into())));
+        assert_eq!(first.concepts.len(), 5);
+        assert_eq!(first.concepts[0].name, "周杰伦的歌");
+        assert_eq!(first.concepts[1].name, "ce3");
+        assert_eq!(
+            serde_json::from_str::<Value>(&first.evidence).unwrap(),
+            json!({
+                "about": "周杰伦的歌",
+                "changed": true,
+                "grewFrom": [
+                    { "id": "e3", "what": "did e3" },
+                    { "id": "e2", "what": "did e2" },
+                    { "id": "e1", "what": "did e1" },
+                ],
+                "was": "他的歌很暖",
+            })
+        );
+        // Changing her mind again in the same pass replaces what this pass kept.
+        let second = &plan.views[1];
+        assert_eq!(second.replaces, Some(Replaces::Kept(0)));
+        assert_eq!(
+            serde_json::from_str::<Value>(&second.evidence).unwrap()["was"],
+            json!("他的歌其实很冷")
+        );
+        assert_eq!(
+            serde_json::to_value(&plan).unwrap()["views"][1]["replaces"],
+            json!({ "kept": 0 })
+        );
+        assert_eq!(
+            serde_json::to_value(&plan).unwrap()["views"][0]["replaces"],
+            json!({ "held": "v1" })
         );
     }
 }

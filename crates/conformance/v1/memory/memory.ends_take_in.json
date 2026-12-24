@@ -1,0 +1,1340 @@
+{
+  "call": "memory.ends_take_in",
+  "cases": [
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "cues": [
+                "猫"
+              ],
+              "evidence": "她说的",
+              "happened": {
+                "from": "2026-10"
+              },
+              "kind": "fact",
+              "refs": [
+                "message:m1"
+              ],
+              "source": "screen_time",
+              "speaker": "partner",
+              "text": " 养了一只猫 ",
+              "when": [
+                "说起宠物时"
+              ],
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000007-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": []
+      },
+      "name": "new here: as her log has it, and a word for where this end does not keep is left out",
+      "output": {
+        "at": 1797000000000,
+        "do": "keep",
+        "dropDerived": false,
+        "memory": {
+          "cues": [
+            "猫"
+          ],
+          "evidence": "她说的",
+          "happened": {
+            "from": "2026-10"
+          },
+          "kind": "fact",
+          "refs": [
+            "message:m1"
+          ],
+          "retired": null,
+          "text": "养了一只猫",
+          "when": [
+            "说起宠物时"
+          ],
+          "wordsAt": 1797000000000
+        },
+        "new": true,
+        "origin": "dev_mac",
+        "source": null,
+        "speaker": "partner",
+        "state": {
+          "digest": "memory:28ceba39fcc7463cfe146ea66efa5baa",
+          "mark": "3|1f364e16ac34aeff23516de50f0837b0|"
+        },
+        "wordsChanged": true,
+        "wordsFrom": "there"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "source": "chat",
+              "text": "会弹琴"
+            },
+            "dseq": 1,
+            "hlc": "001797000000007-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [
+          "chat"
+        ]
+      },
+      "name": "new here, the word for where kept, and no word of when: as of its row",
+      "output": {
+        "at": 1797000000000,
+        "do": "keep",
+        "dropDerived": false,
+        "memory": {
+          "cues": [],
+          "evidence": null,
+          "happened": null,
+          "kind": "fact",
+          "refs": [],
+          "retired": null,
+          "text": "会弹琴",
+          "when": [],
+          "wordsAt": 1797000000007
+        },
+        "new": true,
+        "origin": "dev_mac",
+        "source": "chat",
+        "speaker": null,
+        "state": {
+          "digest": "memory:9ed9bc130c7c0735467c0fa325ed5515",
+          "mark": "3|1f364e16ac34aeff23516de50f0837b0|"
+        },
+        "wordsChanged": true,
+        "wordsFrom": "there"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "text": "养了两只猫",
+          "wordsAt": 1797000060000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000000,
+              "evidence": "她说的",
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000120000-000000-dev_mac",
+            "id": "w2",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "a change made here stands over old words written back later, with the evidence those came with",
+      "output": {
+        "at": null,
+        "do": "keep",
+        "dropDerived": false,
+        "memory": {
+          "cues": [],
+          "evidence": "她说的",
+          "happened": null,
+          "kind": "fact",
+          "refs": [],
+          "retired": null,
+          "text": "养了两只猫",
+          "when": [],
+          "wordsAt": 1797000060000
+        },
+        "new": false,
+        "origin": null,
+        "source": null,
+        "speaker": null,
+        "state": {
+          "digest": "memory:2324ca2fa40ca8398775b459a3983aaf",
+          "mark": "3|9cf695d121b25f6a39ff6052b4957709|"
+        },
+        "wordsChanged": false,
+        "wordsFrom": "here"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "cues": [
+            "猫"
+          ],
+          "kind": "fact",
+          "text": "养了一只猫",
+          "when": [
+            "周末"
+          ],
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000000,
+              "cues": [
+                "猫"
+              ],
+              "kind": "fact",
+              "text": "养了三只猫",
+              "wordsAt": 1797000060000
+            },
+            "dseq": 1,
+            "hlc": "001797000060000-000000-dev_mac",
+            "id": "w2",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "newer words take the place of what is here",
+      "output": {
+        "at": null,
+        "do": "keep",
+        "dropDerived": false,
+        "memory": {
+          "cues": [
+            "猫"
+          ],
+          "evidence": null,
+          "happened": null,
+          "kind": "fact",
+          "refs": [],
+          "retired": null,
+          "text": "养了三只猫",
+          "when": [
+            "周末"
+          ],
+          "wordsAt": 1797000060000
+        },
+        "new": false,
+        "origin": null,
+        "source": null,
+        "speaker": null,
+        "state": {
+          "digest": "memory:df6319284a4adbdad9e4c69f638c7a35",
+          "mark": "3|9cf695d121b25f6a39ff6052b4957709|"
+        },
+        "wordsChanged": true,
+        "wordsFrom": "there"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "text": "养了一只猫"
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "w1"
+        }
+      },
+      "name": "the same, first read with a mark from before: only the mark",
+      "output": {
+        "do": "mark",
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|1f364e16ac34aeff23516de50f0837b0|"
+        },
+        "wordsAt": 1797000000000
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000010,
+              "why": "deleted"
+            },
+            "dseq": 1,
+            "hlc": "001797000000010-000000-dev_mac",
+            "id": "r1",
+            "kind": "memory.retire",
+            "origin": "dev_mac"
+          },
+          {
+            "dseq": 1,
+            "hlc": "001797000000020-000000-dev_mac",
+            "id": "w2",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "words that have not come change nothing, and do not put it back in use",
+      "output": {
+        "at": null,
+        "do": "keep",
+        "dropDerived": false,
+        "memory": {
+          "cues": [],
+          "evidence": null,
+          "happened": null,
+          "kind": "fact",
+          "refs": [],
+          "retired": {
+            "at": 1797000000010,
+            "by": null,
+            "why": "deleted"
+          },
+          "text": "养了一只猫",
+          "when": [],
+          "wordsAt": 1797000000000
+        },
+        "new": false,
+        "origin": null,
+        "source": null,
+        "speaker": null,
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|73966e9522102ae6ab0c86bc5a46d25a|"
+        },
+        "wordsChanged": false,
+        "wordsFrom": "here"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "dseq": 1,
+            "hlc": "001797000000010-000000-dev_mac",
+            "id": "r1",
+            "kind": "memory.retire",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "a retire whose body has not come counts, without its reason",
+      "output": {
+        "at": null,
+        "do": "keep",
+        "dropDerived": false,
+        "memory": {
+          "cues": [],
+          "evidence": null,
+          "happened": null,
+          "kind": "fact",
+          "refs": [],
+          "retired": {
+            "at": 1797000000010,
+            "by": null,
+            "why": "faded"
+          },
+          "text": "养了一只猫",
+          "when": [],
+          "wordsAt": 1797000000000
+        },
+        "new": false,
+        "origin": null,
+        "source": null,
+        "speaker": null,
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|04182385f85862e4422cd42df7aa57ad|"
+        },
+        "wordsChanged": false,
+        "wordsFrom": "here"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000010,
+              "by": "memory:m2",
+              "why": "superseded"
+            },
+            "dseq": 1,
+            "hlc": "001797000000010-000000-dev_mac",
+            "id": "r1",
+            "kind": "memory.retire",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了两只猫",
+              "wordsAt": 1797000000015
+            },
+            "dseq": 1,
+            "hlc": "001797000000020-000000-dev_mac",
+            "id": "w2",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "retired there and written again: retired, with the newer words",
+      "output": {
+        "at": null,
+        "do": "keep",
+        "dropDerived": false,
+        "memory": {
+          "cues": [],
+          "evidence": null,
+          "happened": null,
+          "kind": "fact",
+          "refs": [],
+          "retired": {
+            "at": 1797000000010,
+            "by": "memory:m2",
+            "why": "superseded"
+          },
+          "text": "养了两只猫",
+          "when": [],
+          "wordsAt": 1797000000015
+        },
+        "new": false,
+        "origin": null,
+        "source": null,
+        "speaker": null,
+        "state": {
+          "digest": "retired:7d1016cefc50bbde569d3553a261c403",
+          "mark": "3|82eccbb7f1d4146f887abbf52210aba9|"
+        },
+        "wordsChanged": true,
+        "wordsFrom": "there"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "retired": {
+            "at": 1797000000005,
+            "why": "faded"
+          },
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000020
+            },
+            "dseq": 1,
+            "hlc": "001797000000020-000000-dev_mac",
+            "id": "s1",
+            "kind": "memory.restore",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "retired here and not said yet: that stands",
+      "output": {
+        "do": "mark",
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|42731f9f00b1a43a3a922c49db68ae07|"
+        },
+        "wordsAt": null
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000010,
+              "why": "faded"
+            },
+            "dseq": 1,
+            "hlc": "001797000000010-000000-dev_mac",
+            "id": "r1",
+            "kind": "memory.retire",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": []
+      },
+      "name": "retired there and never here: it comes, retired",
+      "output": {
+        "at": 1797000000000,
+        "do": "keep",
+        "dropDerived": false,
+        "memory": {
+          "cues": [],
+          "evidence": null,
+          "happened": null,
+          "kind": "fact",
+          "refs": [],
+          "retired": {
+            "at": 1797000000010,
+            "by": null,
+            "why": "faded"
+          },
+          "text": "养了一只猫",
+          "when": [],
+          "wordsAt": 1797000000000
+        },
+        "new": true,
+        "origin": "dev_mac",
+        "source": null,
+        "speaker": null,
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|d29dd0a4ab30d9e5ed9ab1d3b29dd3c1|"
+        },
+        "wordsChanged": true,
+        "wordsFrom": "there"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000010,
+              "why": "faded"
+            },
+            "dseq": 1,
+            "hlc": "001797000000010-000000-dev_mac",
+            "id": "r1",
+            "kind": "memory.retire",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "retired there and let go of here after that was said: not back",
+      "output": {
+        "do": "mark",
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|d29dd0a4ab30d9e5ed9ab1d3b29dd3c1|"
+        },
+        "wordsAt": null
+      }
+    },
+    {
+      "input": {
+        "follows": false,
+        "here": "site",
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "gone from here where she lives: said by the next comparison",
+      "output": {
+        "do": "mark",
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|1f364e16ac34aeff23516de50f0837b0|"
+        },
+        "wordsAt": null
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "gone from a child: back once with that row",
+      "output": {
+        "at": 1797000000000,
+        "do": "keep",
+        "dropDerived": false,
+        "memory": {
+          "cues": [],
+          "evidence": null,
+          "happened": null,
+          "kind": "fact",
+          "refs": [],
+          "retired": null,
+          "text": "养了一只猫",
+          "when": [],
+          "wordsAt": 1797000000000
+        },
+        "new": true,
+        "origin": "dev_mac",
+        "source": null,
+        "speaker": null,
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|1f364e16ac34aeff23516de50f0837b0|9ce0d6b231df824b6575b44c5d879ddf"
+        },
+        "wordsChanged": true,
+        "wordsFrom": "there"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "forgottenHere": true,
+        "here": "site",
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": []
+      },
+      "name": "forgotten here: not back",
+      "output": {
+        "do": "nothing"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "dseq": 1,
+            "forgotten": true,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "every row forgotten: it goes",
+      "output": {
+        "do": "forget"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "evidence": "忘掉的那句",
+          "kind": "fact",
+          "text": "忘掉的话",
+          "wordsAt": 1797000000009
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "dseq": 1,
+            "forgotten": true,
+            "hlc": "001797000000009-000000-site",
+            "id": "w2",
+            "kind": "memory.write",
+            "origin": "site"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "memory:1406f1b756671235400b90b216af092b"
+        }
+      },
+      "name": "the words here were forgotten: those left, and what was made of them goes",
+      "output": {
+        "at": null,
+        "do": "keep",
+        "dropDerived": true,
+        "memory": {
+          "cues": [],
+          "evidence": null,
+          "happened": null,
+          "kind": "fact",
+          "refs": [],
+          "retired": null,
+          "text": "养了一只猫",
+          "when": [],
+          "wordsAt": 1797000000000
+        },
+        "new": false,
+        "origin": null,
+        "source": null,
+        "speaker": null,
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|8845c931ee8279964bfaeb140e1c2ccc|"
+        },
+        "wordsChanged": true,
+        "wordsFrom": "there"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "speaker": "partner",
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "speaker": "her",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000009-000000-dev_mac",
+            "id": "w2",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "who it came from was a guess here, and a later write says",
+      "output": {
+        "at": null,
+        "do": "keep",
+        "dropDerived": false,
+        "memory": {
+          "cues": [],
+          "evidence": null,
+          "happened": null,
+          "kind": "fact",
+          "refs": [],
+          "retired": null,
+          "text": "养了一只猫",
+          "when": [],
+          "wordsAt": 1797000000000
+        },
+        "new": false,
+        "origin": null,
+        "source": null,
+        "speaker": "her",
+        "state": {
+          "digest": "memory:71685bdad59d7d3f083d321389ab136f",
+          "mark": "3|9cf695d121b25f6a39ff6052b4957709|"
+        },
+        "wordsChanged": false,
+        "wordsFrom": "here"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "yesterday",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": []
+      },
+      "name": "a clock that does not read is refused",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ]
+      },
+      "name": "the words this end keeps for where are to be given",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "follows": false,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000003,
+          "evidence": "这边的新依据",
+          "kind": "fact",
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "evidence": "旧依据",
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-site",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "site"
+          },
+          {
+            "body": {
+              "at": 1797000000000,
+              "evidence": "那边的依据",
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000005-000000-dev_mac",
+            "id": "w2",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": []
+      },
+      "name": "evidence changed here and not said yet stands over what another end wrote since",
+      "output": {
+        "do": "mark",
+        "state": {
+          "digest": "memory:ec114013453cea91e8c995a2b5165b25",
+          "mark": "3|30c8522807b612e252e84a406f3eb9dd|"
+        },
+        "wordsAt": null
+      }
+    },
+    {
+      "input": {
+        "follows": false,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000003,
+          "evidence": "旧依据",
+          "kind": "fact",
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "evidence": "旧依据",
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-site",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "site"
+          },
+          {
+            "body": {
+              "at": 1797000000000,
+              "evidence": "那边的依据",
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000005-000000-dev_mac",
+            "id": "w2",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": []
+      },
+      "name": "evidence said before gives way to the newest",
+      "output": {
+        "at": null,
+        "do": "keep",
+        "dropDerived": false,
+        "memory": {
+          "cues": [],
+          "evidence": "那边的依据",
+          "happened": null,
+          "kind": "fact",
+          "refs": [],
+          "retired": null,
+          "text": "养了一只猫",
+          "when": [],
+          "wordsAt": 1797000000000
+        },
+        "new": false,
+        "origin": null,
+        "source": null,
+        "speaker": null,
+        "state": {
+          "digest": "memory:ec114013453cea91e8c995a2b5165b25",
+          "mark": "3|30c8522807b612e252e84a406f3eb9dd|"
+        },
+        "wordsChanged": false,
+        "wordsFrom": "here"
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "retired": {
+            "at": 1797000000009,
+            "why": "faded"
+          },
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": []
+      },
+      "name": "retired here with no state kept, and no row ever said: that stands, to be said",
+      "output": {
+        "do": "mark",
+        "state": {
+          "digest": "memory:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|1f364e16ac34aeff23516de50f0837b0|"
+        },
+        "wordsAt": null
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000420000,
+          "kind": "fact",
+          "text": "养了三只猫",
+          "wordsAt": 1797000599001
+        },
+        "now": 1797000430000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了两只猫",
+              "wordsAt": 1797000599000
+            },
+            "dseq": 2,
+            "hlc": "001797000600000-000000-dev_mac",
+            "id": "w2",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": []
+      },
+      "name": "changed here one moment after the log's words, by a clock behind them: that stands",
+      "output": {
+        "do": "mark",
+        "state": {
+          "digest": "memory:7d1016cefc50bbde569d3553a261c403",
+          "mark": "3|30c8522807b612e252e84a406f3eb9dd|"
+        },
+        "wordsAt": null
+      }
+    },
+    {
+      "input": {
+        "follows": true,
+        "here": "site",
+        "local": {
+          "changedAt": 1797000000000,
+          "kind": "fact",
+          "retired": {
+            "at": 1797000000005,
+            "by": "memory:m2",
+            "why": "superseded"
+          },
+          "text": "养了一只猫",
+          "wordsAt": 1797000000000
+        },
+        "now": 1797003600000,
+        "rows": [
+          {
+            "body": {
+              "at": 1797000000000,
+              "kind": "fact",
+              "text": "养了一只猫",
+              "wordsAt": 1797000000000
+            },
+            "dseq": 1,
+            "hlc": "001797000000000-000000-dev_mac",
+            "id": "w1",
+            "kind": "memory.write",
+            "origin": "dev_mac"
+          },
+          {
+            "body": {
+              "at": 1797000000005,
+              "why": "superseded"
+            },
+            "dseq": 1,
+            "hlc": "001797000000005-000000-dev_mac",
+            "id": "r1",
+            "kind": "memory.retire",
+            "origin": "dev_mac"
+          }
+        ],
+        "sources": [],
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e"
+        }
+      },
+      "name": "the log's retire names none of what holds it now: the name here stays",
+      "output": {
+        "do": "mark",
+        "state": {
+          "digest": "retired:20d0fb96206b407bfd8c8376dc1dd83e",
+          "mark": "3|d29dd0a4ab30d9e5ed9ab1d3b29dd3c1|"
+        },
+        "wordsAt": null
+      }
+    }
+  ],
+  "version": 1
+}

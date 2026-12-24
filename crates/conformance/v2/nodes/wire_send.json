@@ -9034,6 +9034,690 @@
           }
         ]
       }
+    },
+    {
+      "input": {
+        "audience": "personal:partner_0199d5c0b00044444444444444444444",
+        "bodies": {
+          "m1": {
+            "at": 1760000000000,
+            "kind": "fact",
+            "text": "周末常去河边骑车",
+            "when": [
+              "有人问周末去哪玩时"
+            ]
+          },
+          "m2": {
+            "at": 1760000000001,
+            "evidence": "{\"about\":\"海边\",\"grewFrom\":[{\"id\":\"own_0c2573a2514b3b8ec39ddb60f133e266\",\"what\":\"去海边\"}]}",
+            "happened": {
+              "from": "2026-10"
+            },
+            "kind": "fact",
+            "refs": [
+              "message:81",
+              "message:82"
+            ],
+            "text": "十月去过一次海边"
+          }
+        },
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 7,
+        "rows": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "her",
+            "dseq": 1,
+            "epoch": 1,
+            "hlc": "001760000000000-000000-site",
+            "id": "m1",
+            "kind": "memory.write",
+            "object": "memory:m1",
+            "origin": "site",
+            "payload": {
+              "ref": "doc:m1"
+            },
+            "replicate": "shared",
+            "version": 1
+          },
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "her",
+            "dseq": 2,
+            "epoch": 1,
+            "hlc": "001760000000001-000000-site",
+            "id": "m2",
+            "kind": "memory.write",
+            "object": "memory:m2",
+            "origin": "site",
+            "payload": {
+              "ref": "doc:m2"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "a side whose core is ABI 7 gets nothing while a memory that says why it is kept, what it rests on and when it happened would go to it",
+      "output": {
+        "batches": [],
+        "tooOld": true
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:partner_0199d5c0b00044444444444444444444",
+        "bodies": {
+          "m1": {
+            "at": 1760000000000,
+            "kind": "fact",
+            "text": "周末常去河边骑车",
+            "when": [
+              "有人问周末去哪玩时"
+            ]
+          },
+          "m2": {
+            "at": 1760000000001,
+            "evidence": "{\"about\":\"海边\",\"grewFrom\":[{\"id\":\"own_0c2573a2514b3b8ec39ddb60f133e266\",\"what\":\"去海边\"}]}",
+            "happened": {
+              "from": "2026-10"
+            },
+            "kind": "fact",
+            "refs": [
+              "message:81",
+              "message:82"
+            ],
+            "text": "十月去过一次海边"
+          }
+        },
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 8,
+        "rows": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "her",
+            "dseq": 1,
+            "epoch": 1,
+            "hlc": "001760000000000-000000-site",
+            "id": "m1",
+            "kind": "memory.write",
+            "object": "memory:m1",
+            "origin": "site",
+            "payload": {
+              "ref": "doc:m1"
+            },
+            "replicate": "shared",
+            "version": 1
+          },
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "her",
+            "dseq": 2,
+            "epoch": 1,
+            "hlc": "001760000000001-000000-site",
+            "id": "m2",
+            "kind": "memory.write",
+            "object": "memory:m2",
+            "origin": "site",
+            "payload": {
+              "ref": "doc:m2"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "once that side reads ABI 8 the memory with evidence, refs and happened goes whole, and one without them as ever",
+      "output": {
+        "batches": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "payloads": [
+              {
+                "data": "eyJhdCI6MTc2MDAwMDAwMDAwMCwia2luZCI6ImZhY3QiLCJ0ZXh0Ijoi5ZGo5pyr5bi45Y675rKz6L656aqR6L2mIiwid2hlbiI6WyLmnInkurrpl67lkajmnKvljrvlk6rnjqnml7YiXX0=",
+                "ref": "doc:m1"
+              },
+              {
+                "data": "eyJhdCI6MTc2MDAwMDAwMDAwMSwiZXZpZGVuY2UiOiJ7XCJhYm91dFwiOlwi5rW36L65XCIsXCJncmV3RnJvbVwiOlt7XCJpZFwiOlwib3duXzBjMjU3M2EyNTE0YjNiOGVjMzlkZGI2MGYxMzNlMjY2XCIsXCJ3aGF0XCI6XCLljrvmtbfovrlcIn1dfSIsImhhcHBlbmVkIjp7ImZyb20iOiIyMDI2LTEwIn0sImtpbmQiOiJmYWN0IiwicmVmcyI6WyJtZXNzYWdlOjgxIiwibWVzc2FnZTo4MiJdLCJ0ZXh0Ijoi5Y2B5pyI5Y676L+H5LiA5qyh5rW36L65In0=",
+                "ref": "doc:m2"
+              }
+            ],
+            "rows": [
+              {
+                "audience": "personal:partner_0199d5c0b00044444444444444444444",
+                "author": "her",
+                "dseq": 1,
+                "epoch": 1,
+                "hlc": "001760000000000-000000-site",
+                "id": "m1",
+                "kind": "memory.write",
+                "object": "memory:m1",
+                "origin": "site",
+                "payload": {
+                  "ref": "doc:m1"
+                },
+                "replicate": "shared",
+                "version": 1
+              },
+              {
+                "audience": "personal:partner_0199d5c0b00044444444444444444444",
+                "author": "her",
+                "dseq": 2,
+                "epoch": 1,
+                "hlc": "001760000000001-000000-site",
+                "id": "m2",
+                "kind": "memory.write",
+                "object": "memory:m2",
+                "origin": "site",
+                "payload": {
+                  "ref": "doc:m2"
+                },
+                "replicate": "shared",
+                "version": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:partner_0199d5c0b00044444444444444444444",
+        "bodies": {
+          "m1": {
+            "at": 1760000000000,
+            "kind": "fact",
+            "text": "周末常去河边骑车",
+            "when": [
+              "有人问周末去哪玩时"
+            ]
+          }
+        },
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 7,
+        "rows": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "her",
+            "dseq": 1,
+            "epoch": 1,
+            "hlc": "001760000000000-000000-site",
+            "id": "m1",
+            "kind": "memory.write",
+            "object": "memory:m1",
+            "origin": "site",
+            "payload": {
+              "ref": "doc:m1"
+            },
+            "replicate": "shared",
+            "version": 1
+          },
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "her",
+            "dseq": 2,
+            "epoch": 1,
+            "forgotten": true,
+            "hlc": "001760000000001-000000-site",
+            "id": "m2",
+            "kind": "memory.write",
+            "object": "memory:m2",
+            "origin": "site",
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "a forgotten memory that had evidence, refs and happened goes to a side of ABI 7 as a stub: its body is not sent, so it is not weighed",
+      "output": {
+        "batches": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "payloads": [
+              {
+                "data": "eyJhdCI6MTc2MDAwMDAwMDAwMCwia2luZCI6ImZhY3QiLCJ0ZXh0Ijoi5ZGo5pyr5bi45Y675rKz6L656aqR6L2mIiwid2hlbiI6WyLmnInkurrpl67lkajmnKvljrvlk6rnjqnml7YiXX0=",
+                "ref": "doc:m1"
+              }
+            ],
+            "rows": [
+              {
+                "audience": "personal:partner_0199d5c0b00044444444444444444444",
+                "author": "her",
+                "dseq": 1,
+                "epoch": 1,
+                "hlc": "001760000000000-000000-site",
+                "id": "m1",
+                "kind": "memory.write",
+                "object": "memory:m1",
+                "origin": "site",
+                "payload": {
+                  "ref": "doc:m1"
+                },
+                "replicate": "shared",
+                "version": 1
+              },
+              {
+                "audience": "personal:partner_0199d5c0b00044444444444444444444",
+                "author": "her",
+                "dseq": 2,
+                "epoch": 1,
+                "forgotten": true,
+                "hlc": "001760000000001-000000-site",
+                "id": "m2",
+                "kind": "memory.write",
+                "object": "memory:m2",
+                "origin": "site",
+                "replicate": "shared",
+                "version": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:partner_0199d5c0b00044444444444444444444",
+        "bodies": {
+          "m1": {
+            "at": 1760000000000,
+            "kind": "fact",
+            "text": "周末常去河边骑车",
+            "when": [
+              "有人问周末去哪玩时"
+            ]
+          }
+        },
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 1,
+        "rows": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "author": "her",
+            "dseq": 1,
+            "epoch": 1,
+            "hlc": "001760000000000-000000-site",
+            "id": "m1",
+            "kind": "memory.write",
+            "object": "memory:m1",
+            "origin": "site",
+            "payload": {
+              "ref": "doc:m1"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "a memory without evidence, refs or happened goes to any side, byte for byte as before",
+      "output": {
+        "batches": [
+          {
+            "audience": "personal:partner_0199d5c0b00044444444444444444444",
+            "payloads": [
+              {
+                "data": "eyJhdCI6MTc2MDAwMDAwMDAwMCwia2luZCI6ImZhY3QiLCJ0ZXh0Ijoi5ZGo5pyr5bi45Y675rKz6L656aqR6L2mIiwid2hlbiI6WyLmnInkurrpl67lkajmnKvljrvlk6rnjqnml7YiXX0=",
+                "ref": "doc:m1"
+              }
+            ],
+            "rows": [
+              {
+                "audience": "personal:partner_0199d5c0b00044444444444444444444",
+                "author": "her",
+                "dseq": 1,
+                "epoch": 1,
+                "hlc": "001760000000000-000000-site",
+                "id": "m1",
+                "kind": "memory.write",
+                "object": "memory:m1",
+                "origin": "site",
+                "payload": {
+                  "ref": "doc:m1"
+                },
+                "replicate": "shared",
+                "version": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "bodies": {
+          "o1": {
+            "at": 1760000000002,
+            "body": {
+              "from": "song:gray-road",
+              "since": 1760000000000000,
+              "soFar": "像是在说离开的人",
+              "steps": 1,
+              "thoughtAt": 1760001800000000,
+              "what": "那首歌最后一句到底在说谁"
+            },
+            "format": 4,
+            "id": "own",
+            "kind": "on_mind",
+            "state": "live"
+          }
+        },
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 7,
+        "rows": [
+          {
+            "audience": "own:",
+            "author": "her",
+            "dseq": 1,
+            "epoch": 1,
+            "hlc": "001760000000002-000000-site",
+            "id": "o1",
+            "kind": "state.write",
+            "object": "state:on_mind:own",
+            "origin": "site",
+            "payload": {
+              "ref": "doc:o1"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "a side whose core is ABI 7 gets nothing while a row of what is on her mind would go to it: its core knows no such kind",
+      "output": {
+        "batches": [],
+        "tooOld": true
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "bodies": {},
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 7,
+        "rows": [
+          {
+            "audience": "own:",
+            "author": "her",
+            "dseq": 1,
+            "epoch": 1,
+            "forgotten": true,
+            "hlc": "001760000000002-000000-site",
+            "id": "o1",
+            "kind": "state.write",
+            "object": "state:on_mind:own",
+            "origin": "site",
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "a forgotten row of what is on her mind is still one an ABI 7 core refuses, stub or not",
+      "output": {
+        "batches": [],
+        "tooOld": true
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "bodies": {
+          "o1": {
+            "at": 1760000000002,
+            "body": {
+              "from": "song:gray-road",
+              "since": 1760000000000000,
+              "soFar": "像是在说离开的人",
+              "steps": 1,
+              "thoughtAt": 1760001800000000,
+              "what": "那首歌最后一句到底在说谁"
+            },
+            "format": 4,
+            "id": "own",
+            "kind": "on_mind",
+            "state": "live"
+          }
+        },
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 8,
+        "rows": [
+          {
+            "audience": "own:",
+            "author": "her",
+            "dseq": 1,
+            "epoch": 1,
+            "hlc": "001760000000002-000000-site",
+            "id": "o1",
+            "kind": "state.write",
+            "object": "state:on_mind:own",
+            "origin": "site",
+            "payload": {
+              "ref": "doc:o1"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "what is on her mind goes to a side of ABI 8, in format 4",
+      "output": {
+        "batches": [
+          {
+            "audience": "own:",
+            "payloads": [
+              {
+                "data": "eyJhdCI6MTc2MDAwMDAwMDAwMiwiYm9keSI6eyJmcm9tIjoic29uZzpncmF5LXJvYWQiLCJzaW5jZSI6MTc2MDAwMDAwMDAwMDAwMCwic29GYXIiOiLlg4/mmK/lnKjor7TnprvlvIDnmoTkuroiLCJzdGVwcyI6MSwidGhvdWdodEF0IjoxNzYwMDAxODAwMDAwMDAwLCJ3aGF0Ijoi6YKj6aaW5q2M5pyA5ZCO5LiA5Y+l5Yiw5bqV5Zyo6K+06LCBIn0sImZvcm1hdCI6NCwiaWQiOiJvd24iLCJraW5kIjoib25fbWluZCIsInN0YXRlIjoibGl2ZSJ9",
+                "ref": "doc:o1"
+              }
+            ],
+            "rows": [
+              {
+                "audience": "own:",
+                "author": "her",
+                "dseq": 1,
+                "epoch": 1,
+                "hlc": "001760000000002-000000-site",
+                "id": "o1",
+                "kind": "state.write",
+                "object": "state:on_mind:own",
+                "origin": "site",
+                "payload": {
+                  "ref": "doc:o1"
+                },
+                "replicate": "shared",
+                "version": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "bodies": {
+          "o1": {
+            "at": 1760000000002,
+            "body": {
+              "about": "owner",
+              "from": "song:gray-road",
+              "since": 1760000000000000,
+              "soFar": "像是在说离开的人",
+              "steps": 1,
+              "thoughtAt": 1760001800000000,
+              "what": "那首歌最后一句到底在说谁"
+            },
+            "format": 4,
+            "id": "owner",
+            "kind": "on_mind",
+            "state": "live"
+          }
+        },
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 8,
+        "rows": [
+          {
+            "audience": "own:",
+            "author": "her",
+            "dseq": 1,
+            "epoch": 1,
+            "hlc": "001760000000002-000000-site",
+            "id": "o1",
+            "kind": "state.write",
+            "object": "state:on_mind:owner",
+            "origin": "site",
+            "payload": {
+              "ref": "doc:o1"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "what is on her mind about the owner stays home in her own audience",
+      "output": {
+        "batches": [
+          {
+            "audience": "own:",
+            "rows": [
+              {
+                "audience": "own:",
+                "author": "her",
+                "dseq": 1,
+                "epoch": 1,
+                "hlc": "001760000000002-000000-site",
+                "id": "o1",
+                "kind": "state.write",
+                "object": "state:on_mind:owner",
+                "origin": "site",
+                "payload": {
+                  "ref": "doc:o1"
+                },
+                "replicate": "shared",
+                "version": 1
+              }
+            ],
+            "withheld": [
+              {
+                "id": "o1",
+                "why": "audience_tag"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "audience": "own:",
+        "bodies": {
+          "o1": {
+            "at": 1760000000002,
+            "body": null,
+            "format": 4,
+            "id": "owner",
+            "kind": "on_mind",
+            "state": "deleted"
+          }
+        },
+        "here": "partner_0199d5c0b00044444444444444444444",
+        "holder": {
+          "core": "pc",
+          "owner": "partner_0199d5c0b00044444444444444444444"
+        },
+        "ledger": [],
+        "peerAbi": 8,
+        "rows": [
+          {
+            "audience": "own:",
+            "author": "her",
+            "dseq": 1,
+            "epoch": 1,
+            "hlc": "001760000000002-000000-site",
+            "id": "o1",
+            "kind": "state.write",
+            "object": "state:on_mind:owner",
+            "origin": "site",
+            "payload": {
+              "ref": "doc:o1"
+            },
+            "replicate": "shared",
+            "version": 1
+          }
+        ]
+      },
+      "name": "what went from her mind about the owner stays home in her own audience too: the id says the audience, gone or not",
+      "output": {
+        "batches": [
+          {
+            "audience": "own:",
+            "rows": [
+              {
+                "audience": "own:",
+                "author": "her",
+                "dseq": 1,
+                "epoch": 1,
+                "hlc": "001760000000002-000000-site",
+                "id": "o1",
+                "kind": "state.write",
+                "object": "state:on_mind:owner",
+                "origin": "site",
+                "payload": {
+                  "ref": "doc:o1"
+                },
+                "replicate": "shared",
+                "version": 1
+              }
+            ],
+            "withheld": [
+              {
+                "id": "o1",
+                "why": "audience_tag"
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "version": 1

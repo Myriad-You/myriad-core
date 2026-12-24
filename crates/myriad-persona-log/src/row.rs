@@ -24,8 +24,9 @@ use crate::{
 /// The row format this core writes and the newest it reads.
 pub const LOG_VERSION: u32 = 1;
 
-/// Longest id, object, subject, audience or payload reference, in bytes.
-pub const MAX_TOKEN_BYTES: usize = 512;
+/// Longest id, object, subject, audience or payload reference, in bytes
+/// (kept below, where a memory's refs are read the same way).
+pub use myriad_persona_sync::token::MAX_TOKEN_BYTES;
 
 /// The most spans one split moves (`takes`): as many as its body names.
 pub const MAX_TAKES: usize = 64;
@@ -183,15 +184,9 @@ pub(crate) fn is_token(value: &str) -> bool {
     check_token("", value).is_ok()
 }
 
-/// The type of an object: the part before `:`.
-pub fn object_type(object: &str) -> Option<&str> {
-    let (kind, id) = object.split_once(':')?;
-    let named = !kind.is_empty()
-        && kind
-            .bytes()
-            .all(|byte| byte.is_ascii_lowercase() || byte == b'_');
-    (named && !id.is_empty()).then_some(kind)
-}
+/// The type of an object: the part before `:` (kept below, where a
+/// memory's refs are read the same way).
+pub use myriad_persona_sync::token::object_type;
 
 impl Row {
     /// How it folds. Only for a row that passed [`Row::check`].

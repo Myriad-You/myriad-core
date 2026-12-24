@@ -9,15 +9,19 @@ mod archive;
 mod books;
 mod chat_app;
 mod consistency;
+mod cost;
 mod elsewhere;
+mod ends;
 mod filter;
 mod games;
 mod grants;
 mod group;
 mod habits;
 mod handoff;
+mod known;
 mod link;
 mod log;
+mod memory_cases;
 mod mood;
 mod motion;
 mod nodes;
@@ -28,7 +32,13 @@ mod partner;
 mod private_prompt;
 mod prompts;
 mod recall;
+mod recall_cases;
+mod recall_compose;
+mod record;
+mod remembering;
 mod screen;
+mod self_state;
+mod settle;
 mod speech;
 mod sync;
 mod visual;
@@ -127,12 +137,14 @@ fn every_call_is_tested_and_version_lists_them() {
     .chain(chat_app::TESTED.iter().copied())
     .chain(consistency::TESTED.iter().copied())
     .chain(elsewhere::TESTED.iter().copied())
+    .chain(ends::TESTED.iter().copied())
     .chain(filter::TESTED.iter().copied())
     .chain(games::TESTED.iter().copied())
     .chain(grants::TESTED.iter().copied())
     .chain(group::TESTED.iter().copied())
     .chain(habits::TESTED.iter().copied())
     .chain(handoff::TESTED.iter().copied())
+    .chain(known::TESTED.iter().copied())
     .chain(link::TESTED.iter().copied())
     .chain(log::TESTED.iter().copied())
     .chain(mood::TESTED.iter().copied())
@@ -144,7 +156,12 @@ fn every_call_is_tested_and_version_lists_them() {
     .chain(private_prompt::TESTED.iter().copied())
     .chain(prompts::TESTED.iter().copied())
     .chain(recall::TESTED.iter().copied())
+    .chain(record::TESTED.iter().copied())
+    .chain(recall_compose::TESTED.iter().copied())
+    .chain(remembering::TESTED.iter().copied())
     .chain(screen::TESTED.iter().copied())
+    .chain(self_state::TESTED.iter().copied())
+    .chain(settle::TESTED.iter().copied())
     .chain(speech::TESTED.iter().copied())
     .chain(sync::TESTED.iter().copied())
     .chain(visual::TESTED.iter().copied())

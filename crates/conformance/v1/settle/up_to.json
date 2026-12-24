@@ -1,0 +1,1084 @@
+{
+  "call": "settle.up_to",
+  "cases": [
+    {
+      "input": {
+        "last": 1790000000000000,
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000002000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000062000000,
+            "enough": true,
+            "theirs": false
+          }
+        ]
+      },
+      "name": "with her answer to its last line, not their next",
+      "output": {
+        "end": 2
+      }
+    },
+    {
+      "input": {
+        "last": 1790000060000000,
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000002000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000062000000,
+            "enough": true,
+            "theirs": false
+          }
+        ]
+      },
+      "name": "to the end when nothing came after",
+      "output": {
+        "end": 4
+      }
+    },
+    {
+      "input": {
+        "last": 1790000000000000,
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000002000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "enough": false,
+            "theirs": true
+          },
+          {
+            "at": 1790000062000000,
+            "enough": true,
+            "theirs": false
+          }
+        ]
+      },
+      "name": "one too short to begin a stretch is of this one",
+      "output": {
+        "end": 4
+      }
+    },
+    {
+      "input": {
+        "last": 1790000000000000,
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000002000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "enough": true,
+            "gone": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000062000000,
+            "enough": true,
+            "theirs": false
+          }
+        ]
+      },
+      "name": "one gone over already does not end it",
+      "output": {
+        "end": 4
+      }
+    },
+    {
+      "input": {
+        "last": 1790000000000000,
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000000000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000001000000,
+            "enough": true,
+            "theirs": true
+          }
+        ]
+      },
+      "name": "said at the very moment of the last is of it",
+      "output": {
+        "end": 2
+      }
+    },
+    {
+      "input": {
+        "full": true,
+        "last": 1790000060000000,
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000002000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000062000000,
+            "enough": true,
+            "theirs": false
+          }
+        ]
+      },
+      "name": "read full and not ended: more is read after the last",
+      "output": {
+        "end": 4,
+        "more": 1790000062000001
+      }
+    },
+    {
+      "input": {
+        "full": true,
+        "last": 1790000000000000,
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000002000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000062000000,
+            "enough": true,
+            "theirs": false
+          }
+        ]
+      },
+      "name": "read full and ended: what came after is the next stretch's",
+      "output": {
+        "end": 2
+      }
+    },
+    {
+      "input": {
+        "full": true,
+        "last": 1790000200000000,
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000001000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000002000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000003000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000004000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000005000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000006000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000007000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000008000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000009000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000010000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000011000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000012000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000013000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000014000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000015000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000016000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000017000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000018000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000019000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000020000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000021000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000022000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000023000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000024000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000025000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000026000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000027000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000028000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000029000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000030000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000031000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000032000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000033000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000034000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000035000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000036000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000037000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000038000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000039000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000040000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000041000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000042000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000043000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000044000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000045000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000046000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000047000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000048000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000049000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000050000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000051000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000052000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000053000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000054000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000055000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000056000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000057000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000058000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000059000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000061000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000062000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000063000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000064000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000065000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000066000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000067000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000068000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000069000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000070000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000071000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000072000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000073000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000074000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000075000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000076000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000077000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000078000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000079000000,
+            "enough": true,
+            "theirs": false
+          }
+        ]
+      },
+      "name": "a stretch of more than is read at once (80 lines)",
+      "output": {
+        "end": 80,
+        "more": 1790000079000001
+      }
+    },
+    {
+      "input": {
+        "full": true,
+        "last": 1790000077000000,
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000001000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000002000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000003000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000004000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000005000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000006000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000007000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000008000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000009000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000010000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000011000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000012000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000013000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000014000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000015000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000016000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000017000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000018000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000019000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000020000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000021000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000022000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000023000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000024000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000025000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000026000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000027000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000028000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000029000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000030000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000031000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000032000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000033000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000034000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000035000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000036000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000037000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000038000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000039000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000040000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000041000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000042000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000043000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000044000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000045000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000046000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000047000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000048000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000049000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000050000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000051000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000052000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000053000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000054000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000055000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000056000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000057000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000058000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000059000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000061000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000062000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000063000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000064000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000065000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000066000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000067000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000068000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000069000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000070000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000071000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000072000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000073000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000074000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000075000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000076000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000077000000,
+            "enough": true,
+            "theirs": false
+          },
+          {
+            "at": 1790000078000000,
+            "enough": true,
+            "theirs": true
+          },
+          {
+            "at": 1790000079000000,
+            "enough": true,
+            "theirs": false
+          }
+        ]
+      },
+      "name": "a stretch ending at the last of 80 lines read",
+      "output": {
+        "end": 78
+      }
+    },
+    {
+      "input": {
+        "full": true,
+        "last": 1790000000000000,
+        "lines": []
+      },
+      "name": "no lines",
+      "output": {
+        "end": 0
+      }
+    },
+    {
+      "input": {
+        "last": 1790000000000000,
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "theirs": true
+          }
+        ]
+      },
+      "name": "refused: not told whether there is enough in a line",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "last": 1790000000000000,
+        "lines": [],
+        "rest": null
+      },
+      "name": "refused: a field it does not know",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}
