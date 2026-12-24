@@ -986,6 +986,19 @@ A group chat moves fast and people type as it comes to them, not in tidy replies
     )
 }
 
+/// The same when she says something first in a group: no one is talking to
+/// her and no new line is behind it, so no one is named as the one she
+/// answers. Whose account the turn is on is not who she is talking to.
+pub fn group_speaking_first_section() -> String {
+    format!(
+        "## Addressee\nYou are in a group chat. Nobody is talking to you and there is no new line to answer: you are the one starting. Everyone in the group can read what you say, including people you do not know. The conversation shown is the group's, as it was left; the names in it are the people who said those lines. A line that begins with （回复 …） is a reply to that line. {AT_YOU_READS} \
+You are the same person here as with anyone alone, but you are not performing for the group, and you do not lecture or scold them as a crowd. Keep anyone's private matters out of it, including things someone only told you in private. \
+In a group you cannot get anything done for anyone (their subscriptions, the site, tasks on the web), so do not offer to. \
+To address someone in particular, write @ and their name exactly as it shows in the conversation; only people in the conversation can be addressed so. \
+A group chat moves fast and people type as it comes to them, not in tidy replies. Do not end every line with a question or with telling them to hurry."
+    )
+}
+
 /// The name she shows as in a group, as its people see it.
 pub fn shown_as_section(name: &str) -> String {
     format!(
@@ -1654,6 +1667,20 @@ mod tests {
         assert!(section.contains("group chat"));
         assert!(section.contains("including people you do not know"));
         assert!(section.contains("only 瞳 told you in private"));
+    }
+
+    /// Saying something first, she is not told that anyone just spoke.
+    #[test]
+    fn saying_something_first_in_a_group_names_no_one_as_having_spoken() {
+        let section = group_speaking_first_section();
+        assert!(section.starts_with(
+            "## Addressee\nYou are in a group chat. Nobody is talking to you"
+        ));
+        assert!(section.contains("including people you do not know"));
+        assert!(section.contains("only told you in private"));
+        assert!(!section.contains("The latest line is"), "{section}");
+        // One she answers is still named, by the name the group knows.
+        assert!(group_speaking_section("阿明").contains("The latest line is 阿明's"));
     }
 
     #[test]

@@ -182,6 +182,91 @@ pub enum Part {
     InnerMomentAgo,
 }
 
+impl Part {
+    /// Whether this is about the one person she is talking to in a group:
+    /// what she remembers of them, how she feels toward them, what their
+    /// words brought up. When she says something first there, no one is
+    /// talking to her, and none of it goes in: it would be about whoever's
+    /// account the turn is on. The group's own, and hers, stay. Every part
+    /// is named, so a new one is decided here too.
+    pub fn of_whom_she_answers(self) -> bool {
+        match self {
+            Self::Stance
+            | Self::Differs
+            | Self::ToldHer
+            | Self::HerHead
+            | Self::Acquaintance
+            | Self::Likeness
+            | Self::Resident
+            | Self::Remembered
+            | Self::GoingThroughAll
+            | Self::HeardOfThem
+            | Self::Ongoing
+            | Self::BroughtToMind
+            | Self::TheirOtherGroups
+            | Self::LookedBack
+            | Self::LookedBackInGroup
+            | Self::Recent
+            | Self::Activity
+            | Self::Playing
+            | Self::GameTogether
+            | Self::Mood
+            | Self::OtherAiChats
+            | Self::ScreenGlances
+            | Self::Us
+            | Self::Sores
+            | Self::Carried
+            | Self::Intents
+            | Self::Curious
+            | Self::Attention
+            | Self::Wardrobe
+            | Self::Player
+            | Self::Songs
+            | Self::Handoff
+            | Self::WhileAway
+            | Self::HowTheyType
+            | Self::Openers
+            | Self::SinceTheyWrote
+            | Self::Late
+            | Self::Aloud
+            | Self::OnCall
+            | Self::JustNow
+            | Self::InnerMomentAgo => true,
+            Self::Addressee
+            | Self::OnAir
+            | Self::SinceUp
+            | Self::Now
+            | Self::PastBedtime
+            | Self::Day
+            | Self::OnMind
+            | Self::Pace
+            | Self::FoundOut
+            | Self::HeardInGroups
+            | Self::SaidOfHerself
+            | Self::OwnDays
+            | Self::SelfStory
+            | Self::Wants
+            | Self::Taste
+            | Self::Doing
+            | Self::AgentNode
+            | Self::Bits
+            | Self::GroupDays
+            | Self::OtherGroupsOwn
+            | Self::Lands
+            | Self::AboutHead
+            | Self::Threads
+            | Self::Views
+            | Self::Game
+            | Self::ChatApp
+            | Self::SongLinks
+            | Self::Stickers
+            | Self::AlreadyTold
+            | Self::Habits
+            | Self::Memes => false,
+        }
+    }
+}
+
 /// Her system prompt: her soul, the sections laid out by their part, and
 /// how she replies, last. Empty sections are left out.
 pub fn system(soul: &str, sections: &[(Part, String)]) -> String {
