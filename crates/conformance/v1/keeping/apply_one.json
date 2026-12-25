@@ -1,0 +1,914 @@
+{
+  "call": "keeping.apply_one",
+  "cases": [
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ],
+        "told": {
+          "fact": "搬到五楼",
+          "keep": "note",
+          "supersedes": [
+            "住在三楼"
+          ]
+        }
+      },
+      "name": "a short note takes the place of a short note only",
+      "output": {
+        "change": {
+          "applied": true,
+          "mark": true,
+          "settled": [],
+          "superseded": [
+            "n1"
+          ],
+          "then": {
+            "do": "insert",
+            "insert": {
+              "heardBy": "here",
+              "importance": 0.6,
+              "kind": "fact",
+              "source": "chat_note",
+              "speaker": "user"
+            }
+          }
+        },
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ],
+        "told": {
+          "keep": "letGo",
+          "supersedes": [
+            "住在三楼"
+          ]
+        }
+      },
+      "name": "only let go: wherever it is kept, but not what another end kept",
+      "output": {
+        "change": {
+          "applied": true,
+          "mark": true,
+          "settled": [],
+          "superseded": [
+            "n1",
+            "c1"
+          ],
+          "then": {
+            "do": "letGo",
+            "hold": true
+          }
+        },
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ],
+        "told": {
+          "keep": "note",
+          "supersedes": [
+            "住在三楼"
+          ]
+        }
+      },
+      "name": "a note that only lets go is held for no second look",
+      "output": {
+        "change": {
+          "applied": true,
+          "mark": true,
+          "settled": [],
+          "superseded": [
+            "n1"
+          ],
+          "then": {
+            "do": "letGo",
+            "hold": false
+          }
+        },
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ],
+        "told": {
+          "fact": "搬到五楼",
+          "keep": "lasting",
+          "supersedes": [
+            "住在三楼"
+          ]
+        }
+      },
+      "name": "kept for good: of what they said here",
+      "output": {
+        "change": {
+          "applied": true,
+          "mark": false,
+          "settled": [],
+          "superseded": [
+            "c1"
+          ],
+          "then": {
+            "do": "insert",
+            "insert": {
+              "heardBy": "here",
+              "importance": 0.6,
+              "kind": "fact",
+              "source": "chat",
+              "speaker": "user"
+            }
+          }
+        },
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ],
+        "told": {
+          "fact": "养了一只叫年糕的猫",
+          "keep": "lasting",
+          "settling": [
+            "n2"
+          ]
+        }
+      },
+      "name": "kept for good, put together from notes",
+      "output": {
+        "change": {
+          "applied": true,
+          "mark": false,
+          "settled": [
+            "n2"
+          ],
+          "superseded": [],
+          "then": {
+            "do": "insert",
+            "insert": {
+              "heardBy": "here",
+              "importance": 0.6,
+              "kind": "fact",
+              "source": "chat",
+              "speaker": "user"
+            }
+          }
+        },
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ],
+        "told": {
+          "fact": "养了一只猫",
+          "keep": "lasting"
+        }
+      },
+      "name": "said already by a note: kept for good, the note settled",
+      "output": {
+        "change": {
+          "applied": true,
+          "mark": false,
+          "settled": [
+            "n2"
+          ],
+          "superseded": [],
+          "then": {
+            "do": "insert",
+            "insert": {
+              "heardBy": "here",
+              "importance": 0.6,
+              "kind": "fact",
+              "source": "chat",
+              "speaker": "user"
+            }
+          }
+        },
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ],
+        "told": {
+          "fact": "住在三楼",
+          "keep": "lasting"
+        }
+      },
+      "name": "known for good already: not written twice",
+      "output": {
+        "change": {
+          "applied": false,
+          "mark": false,
+          "settled": [
+            "n1"
+          ],
+          "superseded": [],
+          "then": {
+            "by": "s1",
+            "do": "held",
+            "heldTo": false
+          }
+        },
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ],
+        "told": {
+          "fact": "住在三楼",
+          "keep": "note"
+        }
+      },
+      "name": "a note of what she knows already is not taken",
+      "output": {
+        "change": {
+          "applied": false,
+          "mark": false,
+          "settled": [],
+          "superseded": [],
+          "then": {
+            "by": "s1",
+            "do": "held",
+            "heldTo": false
+          }
+        },
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ],
+        "told": {
+          "fact": "搬到五楼",
+          "keep": "lasting",
+          "supersedes": [
+            "住在九楼"
+          ]
+        }
+      },
+      "name": "what it names is not there: the fact is kept all the same",
+      "output": {
+        "change": {
+          "applied": true,
+          "mark": false,
+          "settled": [],
+          "superseded": [],
+          "then": {
+            "do": "insert",
+            "insert": {
+              "heardBy": "here",
+              "importance": 0.6,
+              "kind": "fact",
+              "source": "chat",
+              "speaker": "user"
+            }
+          }
+        },
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ],
+        "told": {
+          "keep": "lasting",
+          "supersedes": [
+            "住在九楼"
+          ]
+        }
+      },
+      "name": "what it names is not there, and nothing told",
+      "output": {
+        "change": null,
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在  三楼\n东边",
+            "id": "c2",
+            "source": "chat"
+          }
+        ],
+        "told": {
+          "keep": "lasting",
+          "supersedes": [
+            "住在 三楼 东边"
+          ]
+        }
+      },
+      "name": "told of with other spaces in what is held",
+      "output": {
+        "change": {
+          "applied": true,
+          "mark": false,
+          "settled": [],
+          "superseded": [
+            "c2"
+          ],
+          "then": {
+            "do": "letGo",
+            "hold": true
+          }
+        },
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "held": [],
+        "told": {
+          "fact": "以后别记房东的事",
+          "keep": "asked"
+        }
+      },
+      "name": "asked: written for no one to hear",
+      "output": {
+        "change": {
+          "applied": true,
+          "mark": false,
+          "settled": [],
+          "superseded": [],
+          "then": {
+            "do": "insert",
+            "insert": {
+              "heardBy": "noOne",
+              "importance": 1.0,
+              "kind": "fact",
+              "source": "asked",
+              "speaker": "user"
+            }
+          }
+        },
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "asked": [
+          {
+            "content": "以后别记房东的事",
+            "id": "a1",
+            "source": "asked"
+          }
+        ],
+        "held": [],
+        "told": {
+          "fact": "以后别记房东的事",
+          "keep": "asked"
+        }
+      },
+      "name": "asked again: held to",
+      "output": {
+        "change": {
+          "applied": false,
+          "mark": false,
+          "settled": [],
+          "superseded": [],
+          "then": {
+            "by": "a1",
+            "do": "held",
+            "heldTo": true
+          }
+        },
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "asked": [
+          {
+            "content": "以后别记房东的事",
+            "id": "a1",
+            "source": "asked"
+          }
+        ],
+        "held": [],
+        "told": {
+          "keep": "lasting",
+          "supersedes": [
+            "以后别记房东的事"
+          ]
+        }
+      },
+      "name": "kept again what they asked not to: a second look first",
+      "output": {
+        "change": null,
+        "holdAsked": [
+          "a1"
+        ]
+      }
+    },
+    {
+      "input": {
+        "asked": [
+          {
+            "content": "以后别记房东的事",
+            "id": "a1",
+            "source": "asked"
+          }
+        ],
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ],
+        "told": {
+          "keep": "lasting",
+          "supersedes": [
+            "住在三楼",
+            "以后别记房东的事"
+          ]
+        }
+      },
+      "name": "a second look for the one, and the other goes",
+      "output": {
+        "change": {
+          "applied": true,
+          "mark": false,
+          "settled": [],
+          "superseded": [
+            "c1"
+          ],
+          "then": {
+            "do": "letGo",
+            "hold": true
+          }
+        },
+        "holdAsked": [
+          "a1"
+        ]
+      }
+    },
+    {
+      "input": {
+        "asked": [
+          {
+            "content": "以后别记房东的事",
+            "id": "a1",
+            "source": "asked"
+          }
+        ],
+        "held": [
+          {
+            "content": "以后别记房东的事",
+            "id": "a1",
+            "source": "asked"
+          }
+        ],
+        "told": {
+          "fact": "以后别记房租",
+          "keep": "asked",
+          "supersedes": [
+            "以后别记房东的事"
+          ]
+        }
+      },
+      "name": "narrowed: it goes at once",
+      "output": {
+        "change": {
+          "applied": true,
+          "mark": false,
+          "settled": [],
+          "superseded": [
+            "a1"
+          ],
+          "then": {
+            "do": "insert",
+            "insert": {
+              "heardBy": "noOne",
+              "importance": 1.0,
+              "kind": "fact",
+              "source": "asked",
+              "speaker": "user"
+            }
+          }
+        },
+        "holdAsked": []
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "推荐了一部剧",
+            "id": "x",
+            "source": "said"
+          }
+        ],
+        "hers": {
+          "text": "推荐了一部剧",
+          "what": "said"
+        }
+      },
+      "name": "what she told them is written each time",
+      "output": {
+        "insert": {
+          "heardBy": "here",
+          "importance": 0.4,
+          "kind": "fact",
+          "source": "said",
+          "speaker": "agent"
+        }
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "喜欢雨天",
+            "id": "x",
+            "source": "self_said"
+          }
+        ],
+        "hers": {
+          "text": "怕打雷",
+          "what": "ofHerself"
+        }
+      },
+      "name": "what she said of herself",
+      "output": {
+        "insert": {
+          "heardBy": "asOwnSaid",
+          "importance": 0.4,
+          "kind": "knowledge",
+          "source": "self_said",
+          "speaker": "agent"
+        }
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "喜欢雨天",
+            "id": "x",
+            "source": "self_said"
+          }
+        ],
+        "hers": {
+          "text": "喜欢雨天",
+          "what": "ofHerself"
+        }
+      },
+      "name": "what she said of herself already",
+      "output": {
+        "insert": null
+      }
+    },
+    {
+      "input": {
+        "hers": {
+          "text": "一首老歌",
+          "what": "putOnto"
+        }
+      },
+      "name": "what they put her onto",
+      "output": {
+        "insert": {
+          "heardBy": "own",
+          "importance": 0.4,
+          "kind": "knowledge",
+          "source": "heard",
+          "speaker": "agent"
+        }
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ],
+        "told": {
+          "fact": "搬到五楼",
+          "keep": "forever"
+        }
+      },
+      "name": "refused: a way of keeping there is none of",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ],
+        "hers": {
+          "text": "好",
+          "what": "said"
+        },
+        "told": {
+          "fact": "搬到五楼",
+          "keep": "note"
+        }
+      },
+      "name": "refused: both told and hers",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "held": [
+          {
+            "content": "住在三楼",
+            "id": "n1",
+            "source": "chat_note"
+          },
+          {
+            "content": "住在三楼",
+            "id": "c1",
+            "source": "chat"
+          },
+          {
+            "content": "住在三楼",
+            "id": "s1",
+            "source": "sync"
+          },
+          {
+            "content": "养了一只猫",
+            "id": "n2",
+            "source": "chat_note"
+          }
+        ]
+      },
+      "name": "refused: neither",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

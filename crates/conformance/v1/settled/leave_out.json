@@ -1,0 +1,806 @@
+{
+  "call": "settled.leave_out",
+  "cases": [
+    {
+      "input": {
+        "places": [],
+        "settled": {
+          "asked": [],
+          "doubted": [
+            {
+              "fact": 0,
+              "replaces": []
+            },
+            {
+              "fact": 2,
+              "replaces": [
+                "旧的"
+              ]
+            }
+          ],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [
+            4
+          ],
+          "letGo": [],
+          "putOnto": [
+            "一部片",
+            "一首歌"
+          ],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "说过一",
+              "hers": false,
+              "said": "我说过一"
+            },
+            {
+              "concepts": [
+                {
+                  "aliases": [],
+                  "name": "书"
+                }
+              ],
+              "evidence": "说过二",
+              "hers": true,
+              "said": "我说过二"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "甲事",
+                "fact": "甲事",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "乙事",
+                "fact": "乙事",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "丙事",
+                "fact": "丙事",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "none left out",
+      "output": {
+        "facts": 0,
+        "settled": {
+          "asked": [],
+          "doubted": [
+            {
+              "fact": 0,
+              "replaces": []
+            },
+            {
+              "fact": 2,
+              "replaces": [
+                "旧的"
+              ]
+            }
+          ],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [
+            4
+          ],
+          "letGo": [],
+          "putOnto": [
+            "一部片",
+            "一首歌"
+          ],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "说过一",
+              "hers": false,
+              "said": "我说过一"
+            },
+            {
+              "concepts": [
+                {
+                  "aliases": [],
+                  "name": "书"
+                }
+              ],
+              "evidence": "说过二",
+              "hers": true,
+              "said": "我说过二"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "甲事",
+                "fact": "甲事",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "乙事",
+                "fact": "乙事",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "丙事",
+                "fact": "丙事",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "places": [
+          1,
+          4,
+          5
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [
+            {
+              "fact": 0,
+              "replaces": []
+            },
+            {
+              "fact": 2,
+              "replaces": [
+                "旧的"
+              ]
+            }
+          ],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [
+            4
+          ],
+          "letGo": [],
+          "putOnto": [
+            "一部片",
+            "一首歌"
+          ],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "说过一",
+              "hers": false,
+              "said": "我说过一"
+            },
+            {
+              "concepts": [
+                {
+                  "aliases": [],
+                  "name": "书"
+                }
+              ],
+              "evidence": "说过二",
+              "hers": true,
+              "said": "我说过二"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "甲事",
+                "fact": "甲事",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "乙事",
+                "fact": "乙事",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "丙事",
+                "fact": "丙事",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "a doubt keeps to its fact",
+      "output": {
+        "facts": 1,
+        "settled": {
+          "asked": [],
+          "doubted": [
+            {
+              "fact": 0,
+              "replaces": []
+            },
+            {
+              "fact": 1,
+              "replaces": [
+                "旧的"
+              ]
+            }
+          ],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [
+            4
+          ],
+          "letGo": [],
+          "putOnto": [
+            "一首歌"
+          ],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "说过一",
+              "hers": false,
+              "said": "我说过一"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "甲事",
+                "fact": "甲事",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "丙事",
+                "fact": "丙事",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "places": [
+          2,
+          3
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [
+            {
+              "fact": 0,
+              "replaces": []
+            },
+            {
+              "fact": 2,
+              "replaces": [
+                "旧的"
+              ]
+            }
+          ],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [
+            4
+          ],
+          "letGo": [],
+          "putOnto": [
+            "一部片",
+            "一首歌"
+          ],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "说过一",
+              "hers": false,
+              "said": "我说过一"
+            },
+            {
+              "concepts": [
+                {
+                  "aliases": [],
+                  "name": "书"
+                }
+              ],
+              "evidence": "说过二",
+              "hers": true,
+              "said": "我说过二"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "甲事",
+                "fact": "甲事",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "乙事",
+                "fact": "乙事",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "丙事",
+                "fact": "丙事",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "a doubt goes with its fact",
+      "output": {
+        "facts": 1,
+        "settled": {
+          "asked": [],
+          "doubted": [
+            {
+              "fact": 0,
+              "replaces": []
+            }
+          ],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [
+            4
+          ],
+          "letGo": [],
+          "putOnto": [
+            "一部片",
+            "一首歌"
+          ],
+          "said": [
+            {
+              "concepts": [
+                {
+                  "aliases": [],
+                  "name": "书"
+                }
+              ],
+              "evidence": "说过二",
+              "hers": true,
+              "said": "我说过二"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "甲事",
+                "fact": "甲事",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "乙事",
+                "fact": "乙事",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "places": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [
+            {
+              "fact": 0,
+              "replaces": []
+            },
+            {
+              "fact": 2,
+              "replaces": [
+                "旧的"
+              ]
+            }
+          ],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [
+            4
+          ],
+          "letGo": [],
+          "putOnto": [
+            "一部片",
+            "一首歌"
+          ],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "说过一",
+              "hers": false,
+              "said": "我说过一"
+            },
+            {
+              "concepts": [
+                {
+                  "aliases": [],
+                  "name": "书"
+                }
+              ],
+              "evidence": "说过二",
+              "hers": true,
+              "said": "我说过二"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "甲事",
+                "fact": "甲事",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "乙事",
+                "fact": "乙事",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "丙事",
+                "fact": "丙事",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "all of it",
+      "output": {
+        "facts": 3,
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [
+            4
+          ],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "places": [
+          7
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [
+            {
+              "fact": 0,
+              "replaces": []
+            },
+            {
+              "fact": 2,
+              "replaces": [
+                "旧的"
+              ]
+            }
+          ],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [
+            4
+          ],
+          "letGo": [],
+          "putOnto": [
+            "一部片",
+            "一首歌"
+          ],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "说过一",
+              "hers": false,
+              "said": "我说过一"
+            },
+            {
+              "concepts": [
+                {
+                  "aliases": [],
+                  "name": "书"
+                }
+              ],
+              "evidence": "说过二",
+              "hers": true,
+              "said": "我说过二"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "甲事",
+                "fact": "甲事",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "乙事",
+                "fact": "乙事",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "丙事",
+                "fact": "丙事",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "a place it has not",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

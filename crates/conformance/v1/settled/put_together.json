@@ -1,0 +1,980 @@
+{
+  "call": "settled.put_together",
+  "cases": [
+    {
+      "input": {
+        "again": {
+          "asked": [
+            {
+              "evidence": "工作别记",
+              "fact": "别记工作",
+              "replaces": [
+                "有个弟弟"
+              ],
+              "said": 5
+            },
+            {
+              "evidence": "身材别记",
+              "fact": "别记身材",
+              "replaces": [
+                "别记加班",
+                "别记体重"
+              ],
+              "said": 5
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 2,
+            "putOntoDropped": 0,
+            "rawLasting": 1,
+            "saidDropped": 0
+          },
+          "left": [
+            6
+          ],
+          "letGo": [
+            1,
+            2,
+            4
+          ],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "不喝茶了",
+                "fact": "不喝茶了",
+                "from": [
+                  5
+                ],
+                "replaces": [
+                  "住在杭州",
+                  "喜欢茶",
+                  "喜欢咖啡"
+                ],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [
+              {
+                "entry": "住在杭州",
+                "said": 5
+              },
+              {
+                "entry": "喜欢茶",
+                "said": 5
+              },
+              {
+                "entry": "有个弟弟",
+                "said": 5
+              }
+            ],
+            "unkeptReplaces": 0
+          }
+        },
+        "first": {
+          "asked": [
+            {
+              "evidence": "工作别记",
+              "fact": "别记工作",
+              "replaces": [
+                "别记加班"
+              ],
+              "said": 3
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 3,
+            "saidDropped": 0
+          },
+          "left": [
+            5,
+            6
+          ],
+          "letGo": [
+            4
+          ],
+          "putOnto": [],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "推荐你一本书",
+              "hers": false,
+              "said": "我推荐了一本书"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "住在上海",
+                "fact": "住在上海",
+                "from": [
+                  0
+                ],
+                "replaces": [
+                  "住在杭州"
+                ],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "养了猫",
+                "fact": "养了猫",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "在学琴",
+                "fact": "在学琴",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [
+              {
+                "entry": "喜欢茶",
+                "said": 3
+              },
+              {
+                "entry": "别记体重",
+                "said": 3
+              }
+            ],
+            "unkeptReplaces": 0
+          }
+        },
+        "gone": []
+      },
+      "name": "the first answer has the say",
+      "output": {
+        "settled": {
+          "asked": [
+            {
+              "evidence": "工作别记",
+              "fact": "别记工作",
+              "replaces": [
+                "别记加班"
+              ],
+              "said": 3
+            },
+            {
+              "evidence": "身材别记",
+              "fact": "别记身材",
+              "replaces": [
+                "别记体重"
+              ],
+              "said": 5
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 2,
+            "putOntoDropped": 0,
+            "rawLasting": 4,
+            "saidDropped": 0
+          },
+          "left": [
+            6
+          ],
+          "letGo": [
+            4
+          ],
+          "putOnto": [],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "推荐你一本书",
+              "hers": false,
+              "said": "我推荐了一本书"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "住在上海",
+                "fact": "住在上海",
+                "from": [
+                  0
+                ],
+                "replaces": [
+                  "住在杭州"
+                ],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "养了猫",
+                "fact": "养了猫",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "在学琴",
+                "fact": "在学琴",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "不喝茶了",
+                "fact": "不喝茶了",
+                "from": [
+                  5
+                ],
+                "replaces": [
+                  "喜欢咖啡"
+                ],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [
+              {
+                "entry": "喜欢茶",
+                "said": 3
+              },
+              {
+                "entry": "有个弟弟",
+                "said": 5
+              }
+            ],
+            "unkeptReplaces": 0
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "again": {
+          "asked": [
+            {
+              "evidence": "工作别记",
+              "fact": "别记工作",
+              "replaces": [
+                "有个弟弟"
+              ],
+              "said": 5
+            },
+            {
+              "evidence": "身材别记",
+              "fact": "别记身材",
+              "replaces": [
+                "别记加班",
+                "别记体重"
+              ],
+              "said": 5
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 2,
+            "putOntoDropped": 0,
+            "rawLasting": 1,
+            "saidDropped": 0
+          },
+          "left": [
+            6
+          ],
+          "letGo": [
+            1,
+            2,
+            4
+          ],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "不喝茶了",
+                "fact": "不喝茶了",
+                "from": [
+                  5
+                ],
+                "replaces": [
+                  "住在杭州",
+                  "喜欢茶",
+                  "喜欢咖啡"
+                ],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [
+              {
+                "entry": "住在杭州",
+                "said": 5
+              },
+              {
+                "entry": "喜欢茶",
+                "said": 5
+              },
+              {
+                "entry": "有个弟弟",
+                "said": 5
+              }
+            ],
+            "unkeptReplaces": 0
+          }
+        },
+        "first": {
+          "asked": [
+            {
+              "evidence": "工作别记",
+              "fact": "别记工作",
+              "replaces": [
+                "别记加班"
+              ],
+              "said": 3
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 3,
+            "saidDropped": 0
+          },
+          "left": [
+            5,
+            6
+          ],
+          "letGo": [
+            4
+          ],
+          "putOnto": [],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "推荐你一本书",
+              "hers": false,
+              "said": "我推荐了一本书"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "住在上海",
+                "fact": "住在上海",
+                "from": [
+                  0
+                ],
+                "replaces": [
+                  "住在杭州"
+                ],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "养了猫",
+                "fact": "养了猫",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "在学琴",
+                "fact": "在学琴",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [
+              {
+                "entry": "喜欢茶",
+                "said": 3
+              },
+              {
+                "entry": "别记体重",
+                "said": 3
+              }
+            ],
+            "unkeptReplaces": 0
+          }
+        },
+        "gone": [
+          1
+        ]
+      },
+      "name": "what is told taken back goes, and its line with it",
+      "output": {
+        "settled": {
+          "asked": [
+            {
+              "evidence": "工作别记",
+              "fact": "别记工作",
+              "replaces": [
+                "别记加班"
+              ],
+              "said": 3
+            },
+            {
+              "evidence": "身材别记",
+              "fact": "别记身材",
+              "replaces": [
+                "别记体重"
+              ],
+              "said": 5
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 2,
+            "putOntoDropped": 0,
+            "rawLasting": 4,
+            "saidDropped": 0
+          },
+          "left": [
+            6
+          ],
+          "letGo": [
+            4,
+            1
+          ],
+          "putOnto": [],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "推荐你一本书",
+              "hers": false,
+              "said": "我推荐了一本书"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "住在上海",
+                "fact": "住在上海",
+                "from": [
+                  0
+                ],
+                "replaces": [
+                  "住在杭州"
+                ],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "在学琴",
+                "fact": "在学琴",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "不喝茶了",
+                "fact": "不喝茶了",
+                "from": [
+                  5
+                ],
+                "replaces": [
+                  "喜欢咖啡"
+                ],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [
+              {
+                "entry": "喜欢茶",
+                "said": 3
+              },
+              {
+                "entry": "有个弟弟",
+                "said": 5
+              }
+            ],
+            "unkeptReplaces": 0
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "again": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        },
+        "first": {
+          "asked": [
+            {
+              "evidence": "工作别记",
+              "fact": "别记工作",
+              "replaces": [
+                "别记加班"
+              ],
+              "said": 3
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 3,
+            "saidDropped": 0
+          },
+          "left": [
+            5,
+            6
+          ],
+          "letGo": [
+            4
+          ],
+          "putOnto": [],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "推荐你一本书",
+              "hers": false,
+              "said": "我推荐了一本书"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "住在上海",
+                "fact": "住在上海",
+                "from": [
+                  0
+                ],
+                "replaces": [
+                  "住在杭州"
+                ],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "养了猫",
+                "fact": "养了猫",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "在学琴",
+                "fact": "在学琴",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [
+              {
+                "entry": "喜欢茶",
+                "said": 3
+              },
+              {
+                "entry": "别记体重",
+                "said": 3
+              }
+            ],
+            "unkeptReplaces": 0
+          }
+        },
+        "gone": []
+      },
+      "name": "the second gives nothing",
+      "output": {
+        "settled": {
+          "asked": [
+            {
+              "evidence": "工作别记",
+              "fact": "别记工作",
+              "replaces": [
+                "别记加班"
+              ],
+              "said": 3
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 3,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [
+            4
+          ],
+          "putOnto": [],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "推荐你一本书",
+              "hers": false,
+              "said": "我推荐了一本书"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "住在上海",
+                "fact": "住在上海",
+                "from": [
+                  0
+                ],
+                "replaces": [
+                  "住在杭州"
+                ],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "养了猫",
+                "fact": "养了猫",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "在学琴",
+                "fact": "在学琴",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [
+              {
+                "entry": "喜欢茶",
+                "said": 3
+              },
+              {
+                "entry": "别记体重",
+                "said": 3
+              }
+            ],
+            "unkeptReplaces": 0
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "again": {
+          "asked": [
+            {
+              "evidence": "工作别记",
+              "fact": "别记工作",
+              "replaces": [
+                "有个弟弟"
+              ],
+              "said": 5
+            },
+            {
+              "evidence": "身材别记",
+              "fact": "别记身材",
+              "replaces": [
+                "别记加班",
+                "别记体重"
+              ],
+              "said": 5
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 2,
+            "putOntoDropped": 0,
+            "rawLasting": 1,
+            "saidDropped": 0
+          },
+          "left": [
+            6
+          ],
+          "letGo": [
+            1,
+            2,
+            4
+          ],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "不喝茶了",
+                "fact": "不喝茶了",
+                "from": [
+                  5
+                ],
+                "replaces": [
+                  "住在杭州",
+                  "喜欢茶",
+                  "喜欢咖啡"
+                ],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [
+              {
+                "entry": "住在杭州",
+                "said": 5
+              },
+              {
+                "entry": "喜欢茶",
+                "said": 5
+              },
+              {
+                "entry": "有个弟弟",
+                "said": 5
+              }
+            ],
+            "unkeptReplaces": 0
+          }
+        },
+        "first": {
+          "asked": [
+            {
+              "evidence": "工作别记",
+              "fact": "别记工作",
+              "replaces": [
+                "别记加班"
+              ],
+              "said": 3
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 3,
+            "saidDropped": 0
+          },
+          "left": [
+            5,
+            6
+          ],
+          "letGo": [
+            4
+          ],
+          "putOnto": [],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "推荐你一本书",
+              "hers": false,
+              "said": "我推荐了一本书"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "住在上海",
+                "fact": "住在上海",
+                "from": [
+                  0
+                ],
+                "replaces": [
+                  "住在杭州"
+                ],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "养了猫",
+                "fact": "养了猫",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "在学琴",
+                "fact": "在学琴",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [
+              {
+                "entry": "喜欢茶",
+                "said": 3
+              },
+              {
+                "entry": "别记体重",
+                "said": 3
+              }
+            ],
+            "unkeptReplaces": 0
+          }
+        },
+        "gone": [
+          3
+        ]
+      },
+      "name": "a fact it has not",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

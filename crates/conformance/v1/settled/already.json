@@ -1,0 +1,580 @@
+{
+  "call": "settled.already",
+  "cases": [
+    {
+      "input": {
+        "answer": "{\"pairs\": [{\"i\": 0, \"verdict\": \"same\", \"together\": null}, {\"i\": 1, \"verdict\": \"replaces\", \"together\": null}, {\"i\": 2, \"verdict\": \"replaces\", \"together\": null}, {\"i\": 3, \"verdict\": \"unclear\", \"together\": \"有姐姐还是独生子，不清楚\"}, {\"i\": 4, \"verdict\": \"unclear\", \"together\": \"有弟弟还是独生子，不清楚\"}]}",
+        "goingOver": true,
+        "had": [],
+        "pairs": [
+          {
+            "known": "养了只叫豆豆的猫",
+            "update": 0
+          },
+          {
+            "known": "周五要考试",
+            "update": 1
+          },
+          {
+            "known": "周五要考试",
+            "update": 2
+          },
+          {
+            "known": "有一个姐姐",
+            "update": 3
+          },
+          {
+            "known": "有个弟弟",
+            "update": 3
+          }
+        ],
+        "updates": [
+          {
+            "fact": "猫叫豆豆"
+          },
+          {
+            "fact": "考试改到周六"
+          },
+          {
+            "fact": "周六在本部考试"
+          },
+          {
+            "fact": "是独生子"
+          }
+        ]
+      },
+      "name": "each verdict changes what it may, gone over",
+      "output": {
+        "updates": [
+          {
+            "fact": "考试改到周六",
+            "of": 1,
+            "supersedes": [
+              "周五要考试"
+            ]
+          },
+          {
+            "fact": "周六在本部考试",
+            "of": 2,
+            "supersedes": []
+          },
+          {
+            "fact": "有姐姐还是独生子，不清楚",
+            "of": 3,
+            "supersedes": [
+              "有一个姐姐"
+            ]
+          }
+        ],
+        "whatSheHad": false
+      }
+    },
+    {
+      "input": {
+        "answer": "{\"pairs\": [{\"i\": 0, \"verdict\": \"same\", \"together\": null}]}",
+        "goingOver": true,
+        "had": [],
+        "pairs": [
+          {
+            "known": "住在上海",
+            "update": 0
+          }
+        ],
+        "updates": [
+          {
+            "fact": "搬到上海了",
+            "supersedes": [
+              "住在杭州"
+            ]
+          },
+          {
+            "fact": "养了龟"
+          }
+        ]
+      },
+      "name": "a fact says itself what it replaces, gone over",
+      "output": {
+        "updates": [
+          {
+            "fact": "住在上海",
+            "of": 0,
+            "supersedes": [
+              "住在杭州"
+            ]
+          },
+          {
+            "fact": "养了龟",
+            "of": 1,
+            "supersedes": []
+          }
+        ],
+        "whatSheHad": false
+      }
+    },
+    {
+      "input": {
+        "answer": "{\"pairs\": [{\"i\": 0, \"verdict\": \"same\", \"together\": null}]}",
+        "goingOver": true,
+        "had": [
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "看牙"
+              }
+            ],
+            "forGood": true,
+            "text": "周五看牙"
+          },
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "看牙"
+              }
+            ],
+            "forGood": true,
+            "text": "周六看牙"
+          }
+        ],
+        "pairs": [
+          {
+            "known": "周六看牙",
+            "update": 1
+          }
+        ],
+        "updates": [
+          {
+            "supersedes": [
+              "周五看牙"
+            ]
+          },
+          {
+            "fact": "改到周六看牙"
+          }
+        ]
+      },
+      "name": "a taking back beside one she had, gone over",
+      "output": {
+        "updates": [
+          {
+            "of": 0,
+            "supersedes": [
+              "周五看牙"
+            ]
+          }
+        ],
+        "whatSheHad": false
+      }
+    },
+    {
+      "input": {
+        "answer": "{\"pairs\": [{\"i\": 0, \"verdict\": \"same\", \"together\": null}, {\"i\": 1, \"verdict\": \"replaces\", \"together\": null}, {\"i\": 2, \"verdict\": \"replaces\", \"together\": null}, {\"i\": 3, \"verdict\": \"unclear\", \"together\": \"有姐姐还是独生子，不清楚\"}, {\"i\": 4, \"verdict\": \"unclear\", \"together\": \"有弟弟还是独生子，不清楚\"}]}",
+        "goingOver": false,
+        "had": [],
+        "pairs": [
+          {
+            "known": "养了只叫豆豆的猫",
+            "update": 0
+          },
+          {
+            "known": "周五要考试",
+            "update": 1
+          },
+          {
+            "known": "周五要考试",
+            "update": 2
+          },
+          {
+            "known": "有一个姐姐",
+            "update": 3
+          },
+          {
+            "known": "有个弟弟",
+            "update": 3
+          }
+        ],
+        "updates": [
+          {
+            "fact": "猫叫豆豆"
+          },
+          {
+            "fact": "考试改到周六"
+          },
+          {
+            "fact": "周六在本部考试"
+          },
+          {
+            "fact": "是独生子"
+          }
+        ]
+      },
+      "name": "each verdict changes what it may, of one line",
+      "output": {
+        "updates": [
+          {
+            "fact": "考试改到周六",
+            "of": 1,
+            "supersedes": [
+              "周五要考试"
+            ]
+          },
+          {
+            "fact": "周六在本部考试",
+            "of": 2,
+            "supersedes": []
+          },
+          {
+            "fact": "有姐姐还是独生子，不清楚",
+            "of": 3,
+            "supersedes": [
+              "有一个姐姐"
+            ]
+          }
+        ],
+        "whatSheHad": false
+      }
+    },
+    {
+      "input": {
+        "answer": "{\"pairs\": [{\"i\": 0, \"verdict\": \"same\", \"together\": null}]}",
+        "goingOver": false,
+        "had": [],
+        "pairs": [
+          {
+            "known": "住在上海",
+            "update": 0
+          }
+        ],
+        "updates": [
+          {
+            "fact": "搬到上海了",
+            "supersedes": [
+              "住在杭州"
+            ]
+          },
+          {
+            "fact": "养了龟"
+          }
+        ]
+      },
+      "name": "a fact says itself what it replaces, of one line",
+      "output": {
+        "updates": [
+          {
+            "of": 0,
+            "supersedes": [
+              "住在杭州"
+            ]
+          },
+          {
+            "fact": "养了龟",
+            "of": 1,
+            "supersedes": []
+          }
+        ],
+        "whatSheHad": false
+      }
+    },
+    {
+      "input": {
+        "answer": "{\"pairs\": [{\"i\": 0, \"verdict\": \"same\", \"together\": null}]}",
+        "goingOver": false,
+        "had": [
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "看牙"
+              }
+            ],
+            "forGood": true,
+            "text": "周五看牙"
+          },
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "看牙"
+              }
+            ],
+            "forGood": true,
+            "text": "周六看牙"
+          }
+        ],
+        "pairs": [
+          {
+            "known": "周六看牙",
+            "update": 1
+          }
+        ],
+        "updates": [
+          {
+            "supersedes": [
+              "周五看牙"
+            ]
+          },
+          {
+            "fact": "改到周六看牙"
+          }
+        ]
+      },
+      "name": "a taking back beside one she had, of one line",
+      "output": {
+        "updates": [
+          {
+            "fact": "周六看牙",
+            "of": 0,
+            "supersedes": [
+              "周五看牙"
+            ]
+          }
+        ],
+        "whatSheHad": true
+      }
+    },
+    {
+      "input": {
+        "answer": "{\"pairs\": [{\"i\": 0, \"verdict\": \"same\", \"together\": null}]}",
+        "goingOver": false,
+        "had": [
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "看牙"
+              }
+            ],
+            "forGood": true,
+            "text": "周五看牙"
+          },
+          {
+            "concepts": [
+              {
+                "aliases": [
+                  "看牙"
+                ],
+                "name": "牙医"
+              }
+            ],
+            "forGood": false,
+            "text": "周六看牙"
+          }
+        ],
+        "pairs": [
+          {
+            "known": "周六看牙",
+            "update": 1
+          }
+        ],
+        "updates": [
+          {
+            "supersedes": [
+              "周五看牙"
+            ]
+          },
+          {
+            "fact": "新的"
+          }
+        ]
+      },
+      "name": "corrected to a short note",
+      "output": {
+        "updates": [
+          {
+            "fact": "周六看牙",
+            "of": 0,
+            "supersedes": [
+              "周五看牙"
+            ]
+          }
+        ],
+        "whatSheHad": false
+      }
+    },
+    {
+      "input": {
+        "answer": "{\"pairs\": [{\"i\": 0, \"verdict\": \"same\", \"together\": null}]}",
+        "goingOver": false,
+        "had": [
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "看牙"
+              }
+            ],
+            "forGood": true,
+            "text": "周五看牙"
+          },
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "猫咪"
+              }
+            ],
+            "forGood": true,
+            "text": "养了猫"
+          }
+        ],
+        "pairs": [
+          {
+            "known": "养了猫",
+            "update": 1
+          }
+        ],
+        "updates": [
+          {
+            "supersedes": [
+              "周五看牙"
+            ]
+          },
+          {
+            "fact": "新的"
+          }
+        ]
+      },
+      "name": "said again about another thing",
+      "output": {
+        "updates": [
+          {
+            "of": 0,
+            "supersedes": [
+              "周五看牙"
+            ]
+          }
+        ],
+        "whatSheHad": false
+      }
+    },
+    {
+      "input": {
+        "answer": "{\"pairs\": [{\"i\": 0, \"verdict\": \"same\", \"together\": null}, {\"i\": 1, \"verdict\": \"same\", \"together\": null}]}",
+        "goingOver": false,
+        "had": [],
+        "pairs": [
+          {
+            "known": "周六看牙",
+            "update": 1
+          },
+          {
+            "known": "周六看牙医",
+            "update": 1
+          }
+        ],
+        "updates": [
+          {
+            "supersedes": [
+              "周五看牙"
+            ]
+          },
+          {
+            "fact": "新的"
+          }
+        ]
+      },
+      "name": "two she had: which it is goes unsaid",
+      "output": {
+        "updates": [
+          {
+            "of": 0,
+            "supersedes": [
+              "周五看牙"
+            ]
+          }
+        ],
+        "whatSheHad": false
+      }
+    },
+    {
+      "input": {
+        "answer": "不知道",
+        "goingOver": true,
+        "had": [],
+        "pairs": [
+          {
+            "known": "养了只叫豆豆的猫",
+            "update": 0
+          }
+        ],
+        "updates": [
+          {
+            "fact": "猫叫豆豆"
+          }
+        ]
+      },
+      "name": "an answer that cannot be read keeps both",
+      "output": {
+        "updates": [
+          {
+            "fact": "猫叫豆豆",
+            "of": 0,
+            "supersedes": []
+          }
+        ],
+        "whatSheHad": false
+      }
+    },
+    {
+      "input": {
+        "answer": "{\"pairs\": [{\"i\": 0, \"verdict\": \"unclear\", \"together\": \" \"}]}",
+        "goingOver": true,
+        "had": [],
+        "pairs": [
+          {
+            "known": "有一个姐姐",
+            "update": 0
+          }
+        ],
+        "updates": [
+          {
+            "fact": "是独生子"
+          }
+        ]
+      },
+      "name": "not agreeing, with nothing holding both, keeps both",
+      "output": {
+        "updates": [
+          {
+            "fact": "是独生子",
+            "of": 0,
+            "supersedes": []
+          }
+        ],
+        "whatSheHad": false
+      }
+    },
+    {
+      "input": {
+        "answer": "{\"pairs\": [{\"i\": 0, \"verdict\": \"same\", \"together\": null}]}",
+        "goingOver": true,
+        "had": [],
+        "pairs": [
+          {
+            "known": "有一个姐姐",
+            "update": 0
+          }
+        ],
+        "updates": []
+      },
+      "name": "a pair of no update",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "answer": "",
+        "had": [],
+        "pairs": [],
+        "updates": []
+      },
+      "name": "not told whether it is a talk gone over",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

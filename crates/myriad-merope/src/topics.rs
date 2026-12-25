@@ -23,6 +23,7 @@
 
 use myriad_agent_rules::Concept;
 use myriad_agent_rules::memory::lexical::{Document, score_all, uses_word};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::happened::{HAPPENED_AND_STATE_FROM_SAID, Standing, read_standing};
@@ -140,7 +141,8 @@ pub fn shown(topics: &[Topic], offered: &[usize]) -> Value {
 }
 
 /// Where a fact she keeps goes.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub enum Under {
     /// About them as a person and of no kind (their name, where they live,
     /// what they cannot eat): `on` and `name` both empty, as [`OF_A_KIND`]
@@ -154,6 +156,36 @@ pub enum Under {
     Offered(usize),
     /// Under a topic she starts.
     New { name: String, aliases: Vec<String> },
+}
+
+/// Where a fact she keeps goes, told by names alone ([`goes_under`]): what a
+/// host keeps with it, once the topics offered are out of view.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GoesUnder {
+    /// A topic: one of those offered, by its names, or one she starts.
+    New { name: String, aliases: Vec<String> },
+    /// None: of no kind. Kept, so it is not asked of again.
+    Nowhere,
+    /// Only about them as a person: on their own node.
+    AboutThem,
+}
+
+/// Where `under` puts a fact, by the topics it was `offered`; None only for
+/// a place not among them.
+pub fn goes_under(under: &Under, offered: &[Topic]) -> Option<GoesUnder> {
+    match under {
+        Under::Nowhere => Some(GoesUnder::Nowhere),
+        Under::AboutThem => Some(GoesUnder::AboutThem),
+        Under::Offered(index) => offered.get(*index).map(|topic| GoesUnder::New {
+            name: topic.name.to_string(),
+            aliases: topic.aliases.to_vec(),
+        }),
+        Under::New { name, aliases } => Some(GoesUnder::New {
+            name: name.clone(),
+            aliases: aliases.clone(),
+        }),
+    }
 }
 
 /// The schema of where a fact goes, in her answer: `on` a label, or `name`
@@ -549,6 +581,38 @@ fn cut(text: &str, max: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A topic she was shown is told by its names, for a host to find again
+    /// once the list is gone; one that is not there goes nowhere it could
+    /// be told.
+    #[test]
+    fn where_a_fact_goes_is_told_by_names() {
+        let aliases = ["猫咪".to_string()];
+        let offered = [Topic {
+            name: "他的猫",
+            aliases: &aliases,
+            holds: &[],
+        }];
+        let new = |name: &str, aliases: &[String]| GoesUnder::New {
+            name: name.into(),
+            aliases: aliases.to_vec(),
+        };
+        for (under, goes) in [
+            (Under::Offered(0), Some(new("他的猫", &aliases))),
+            (Under::Offered(1), None),
+            (Under::Nowhere, Some(GoesUnder::Nowhere)),
+            (Under::AboutThem, Some(GoesUnder::AboutThem)),
+            (
+                Under::New {
+                    name: "看病".into(),
+                    aliases: Vec::new(),
+                },
+                Some(new("看病", &[])),
+            ),
+        ] {
+            assert_eq!(goes_under(&under, &offered), goes);
+        }
+    }
 
     fn topic<'a>(name: &'a str, aliases: &'a [String], holds: &'a [String]) -> Topic<'a> {
         Topic {

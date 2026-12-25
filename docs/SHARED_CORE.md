@@ -1268,6 +1268,226 @@ func step(_ event: JSON) throws {
 
 块的切法（1200 字、断在哪）是存着的 `partway` 的一部分：改它，正整理到一半的那条消息就接错地方，要当成不兼容的改动。
 
+### 整理完一段以后（`keeping.*`）
+
+一段聊天整理完（或没整理成），排队的那份任务变成什么样、她记着的事改哪几条，规则在 `myriad_memory::keep`，只写一份：站点直接用 crate（`merope/store/memory_jobs*.rs`、`store/memory.rs`、`store/memory_hers.rs`），经 FFI 的端用下面的调用。它们不问模型、不读库、不读钟，也不造编号；锁、事务、凭证和租约、她在不在、消息还在不在，由端自己看。先是三个一次算完的；要在半路问模型的，一步一步走，见本节最后。
+
+- 起点（`from`、`saidFrom`、`unreadFrom`、`rest`……）是 Unix 微秒，原样留着。排队用的钟（`now`、`ready`、`untold` 的 `since` 和 `last`）也按微秒给，但只算到整秒：不足一秒的舍去，回来的都是整秒。
+- 任务 `stretch` 是 `{from, saidFrom?, attempts, outcome?, ready, untold?: {times, since?, last?}, unreadFrom?, unreadTimes?, brought?: {since, own, times}}`：`from` 是没整理过的从哪开始；`saidFrom` 是分几轮整理时这一段原来从哪开始；`untold` 是「以后别记」那一问答不出来有几次；`unreadFrom`、`unreadTimes` 是之前没读成、等下一段一起带上的从哪开始、已经被带过几次；`brought` 是这一段带上了哪些。端把它原样存着，下次原样交回；空的字段不写。凭证和租约不在里面：每次 `do` 是 `done`，端都把它们清掉。
+- `next` 是整理期间对方又说的：`{from, waiting, group?}`，`waiting` 是等着的行数（对方的和她的）。没有就不给。
+- 一段的次序：到点 → `keeping.take_up`（`askHolds` 就看一眼它当初的前提还在不在，带上 `holds` 再问一次）→ 整理 → 在提交的事务里 `keeping.finish`；答 `write` 就先把这一段给的东西写下（每条都重新读一遍有效的记忆，再用 `keeping.apply_one`：前一条写下的，后一条要看得见），带上 `wrote` 再问一次 → 照 `giveBack`、`stretch`、`judge` 写，提交 → 做 `after` 里的几件。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `keeping.take_up` | `{stretch, next?, now, holds?}` → `{do: "take", stretch}`、`{do: "askHolds"}` 或 `{do: "done", …}`（同 `keeping.finish`）：`keep::take_up`。到点的一段拿去整理：次数加一，之前没读成的一起带上（起点往前挪）。三次用完的（进程可能死在最后一次上）不再整理，按没读成了结；它当初的前提已经不在时，什么都不留给下一段 |
+| `keeping.finish` | `{stretch, next?, now, came: {how, rest?, letsGo?, why?, shown?}, holds, allThere?, givesUp?, wrote?}` → `{do: "write"}` 或 `{do: "done", stretch, holds, giveBack?: {since, until, otherwise}, judge, after, counts}`：`keep::finish`。`how` 是 `paused`（她关着或不在这里）、`stale`、`noChange`、`settled`（`rest` 是下一轮从哪开始，`letsGo` 是有没有收回哪几行）、`model`、`notTold`、`unreached`（`why` 是没问成的，`shown` 是问了没答好的）、`storage`；`why`、`shown` 是 `model_timeout` 这一类十二个词。`holds` 是当初的前提还在不在，`allThere` 是读过的消息还在不在：`settled` 时必须给，不给就报错（没有逐条读消息的，比如群里拿短期记录整理的，给 `true`），别的结局用不着，`givesUp` 是「以后别记」那一问要不要放弃。先后固定：前提没了算作废，盖过暂停、失败和消息没了；其次是暂停；其次是消息没了，按写库失败再试 |
+| `keeping.apply_one` | `{held?: [{id, content, source}], asked?: [同上], told: {keep, fact?, supersedes?, settling?}}` → `{holdAsked, change: {superseded, settled, then, applied, mark} \| null}`：`keep::apply_one`。`held` 是这个受众此刻有效的记忆，新的在前；`asked` 是「以后别记」的单子，不分在哪说的。`keep` 是 `note`（短期）、`letGo`（只收回）、`lasting`（长期）、`asked`（以后别记）；`settling` 是这条事实由哪几条短期记录并成。`fact` 和 `supersedes` 要端先收好再给，见下。或者 `{held?, hers: {what, text}}` → `{insert \| null}`：`keep::apply_hers`，她这边的：`said`（她告诉对方的，每次都写）、`ofHerself`（她说自己的）、`putOnto`（对方推荐给她的），后两种 `held` 里已有同样的字就是 `null` |
+
+`do` 是 `done` 时：
+
+- `holds` 说任务里现在装着哪一段：`same` 是还是这一段（`next` 并进来，起点以 `stretch.from` 为准），`next` 是换成期间又说的那些，`nothing` 是空了（这时 `stretch` 里没有 `from`）。
+- `giveBack` 是带了两次仍读不了的那几段，从 `since` 到 `until`（不含）：在保存点里照原样留下或逐行退回，成了就存 `stretch`；没成就回滚保存点，改存 `otherwise`，也不做 `givenBack`。
+- `judge` 是要不要接着拿「以后别记」判这一段的行。
+- `after` 是提交以后做哪几件：`names`（看这一段里名字怎么念）、`lookAgain`（对方收回的再看一次）、`hide`（把收回的行在节点上藏起来）、`nodes`（记下的挂上节点，还有「现在」）、`givenBack`（退回的那些挂上节点）。`counts` 是计数用的：`unreadable`、`askedAgain`、`leftUnread`、`broughtAlong`。
+
+`told.fact` 和 `told.supersedes` 按字比：`held`、`asked` 的 `content` 原样给，核心自己先用 `diary.compact_summary` 收一遍（去掉不该留的、空白并成一格、最多 240 字），而 `told` 里的字核心不收，端要先收成同样的形式，否则认不出是同一条：该取代的取代不了，已经有的再写一行。站点在读模型的回答时收：单句的在 `chat_remember.rs` 的 `parse_chat_memory_update`（`fact` 过 `compact_summary`；`supersedes` 只收和给模型看的那几条一字不差的，那几条已经收过），整理一段私聊的由 `settled.given` 收好，拿短期记录整理的在 `chat_remember/settle.rs`，照原样留下的在 `store/memory_jobs_settling.rs`。`hers` 不同，`text` 和 `held` 的 `content` 都原样比，两边都要先收好。
+
+`change` 照这个次序写：`holdAsked` 先记下等第二次看；`superseded` 退休成 `superseded`，`settled` 退休成 `settled`，都指向 `then` 里的那一条。`then` 的 `do` 是 `insert`（写新的一行：`{kind, source, speaker, importance, heardBy}`，`heardBy` 是 `here`、`noOne`、`own`，或 `asOwnSaid`，即照 `own_said::kept_for`）、`held`（`by` 那一行已经说了，不再写；`heldTo` 是又要求了一次，不再等着被放下）、`letGo`（只是收回；`hold` 是要等第二次看）。`applied` 是她记着的事变了没有，`mark` 是要不要记下「这一句已经整理过，更早的不再算」。插入时同文去重、超过上限的淡出，还是端看着库做。
+
+#### 一步一步走的（`keeping.step`）
+
+有的规则走到一半要问模型、要等、要看还剩多少时间。这些核心自己都不做：它说要什么，端去做，把拿到的交回来，直到做完（`keep::step`）。现在有三件走这条路：「以后别记」这一问（`keep::not_to_keep`：要记的几条里，哪几条说到了对方不让记的），整理一段私聊的一轮，从读第一行到可以提交为止（`keep::pass`），和提交以后，把长期记下的挂上她的节点、写他的生活现在怎样（`keep::pass::nodes`）。站点线上还没有换过来，只在测试里和原来的 `merope/asked.rs`、`chat_remember/settle_raw.rs`、`memory_nodes/facts.rs`、`memory_nodes/standing.rs` 对着跑。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `keeping.not_to_keep_begin` | `{owner, asked, items, of, who?, timed?}` → `{state, wants}` 或 `{wants, done}`：`step::not_to_keep`。`owner` 是谁的、记在谁账上；`asked` 是「以后别记」的单子；`items` 是要看的几条，什么都没说的（空白）不问；`who` 是 `items` 里还有别人时对方在里面叫什么。`of` 说这几条是什么：`again`（要记的，没判成还会再来）、`now`（要记的，只有这一次）、`held`（已经记着的，没判出来的留着）。`timed` 是有没有截止，截止由端拿着 |
+| `keeping.pass_begin` | `{owner, from, last, read?, partway?, placing}` → `{state, wants, turn}`：`step::pass`。只管一对一的私聊，群不走这里。`owner` 是谁的、记在谁账上；`from` 是没整理过的从哪一刻起，`last` 是这一段最后一句的时刻（微秒）；`read` 是最近整理过的行 `[{at, message}]`，`partway` 是上一轮停在哪条长消息中间 `{message, parts}`，两样都是上一轮 `done` 给的，照 `stretch::read_with` 并好；`placing` 是问她这一段该放到哪几个节点上时的系统提示词和回答的格式 `{system, schema}`，由端给，核心原样放进那一问，必须给 |
+| `keeping.nodes_begin` | `{owner, audience, of}` → `{state, wants, turn}`，`owner` 不是正数的直接给 `{wants, done}`：`step::nodes`。只管一对一的私聊：`audience` 只收 `personal:…`。`owner` 是谁的、记在谁账上；`audience` 是这段私聊在她的节点上记在哪个范围下，由端照站长是谁算好。`of` 是下面两样之一。`{committed: {theirKey, facts: [{fact, topic?, standing?}]}}`：一轮刚提交的，先挂节点再写「现在」；`theirKey` 是他自己那个节点的键（`person:…`），`fact`、`topic`、`standing` 照 `updates` 里的，只是收回的（没有 `fact`）不给。`{put: [{memory, text, standing?, replaced?}]}`：已经挂好的（逐行退回的、认领时后台那次），只写「现在」；这时她的心智端已经占着，核心不说 `holdMind` 也不说 `letGoMind`，做完了由端自己放 |
+| `keeping.step` | `{state, got, turn?}` → 同上：`step::step`。`got` 是下面几样之一：`{left}`、`{answer}`、`{failed}`、`{waited: true}`、`{started: true}`、`{read}`、`{mind}`、`{wrote}`、`{wroteRows}`、`{cut: true}`。上一次给了 `turn` 的，连它一起送回来；没给的不送 |
+
+- `state` 是走到哪了，端原样存着、原样送回，不看里面。里面是对方说过的话：只放内存，不写日志、不落盘。
+- 拿到的不是它要的那一种，报错。`state` 只查它指的地方对不对：正在问的是不是它说的那一批，每条的位置是不是从小到大，记下要去掉的、没判出来的是不是都在这几条里，试的次数有没有超；对不上也报错。少了什么查不出来：比如 `out` 被清空，它就当前面没有一条要去掉。所以端不能改它。
+- 严格一问一答：上一次的结果送回来、拿到新的 `state`，才做下一件；一个回答只能送一次，用过的 `state` 不再用。送了两次，或拿旧的 `state` 再送，只要种类对得上，核心看不出来，会照着往下走。
+- `wants` 按给的次序做。`note` 和 `letGoMind` 不用交回什么；别的一次只有一件，总在最后，它的结果就是下一次的 `got`。有 `done` 时 `wants` 里只剩不用交回的，照样要做。
+
+| `want` | 端做什么 | `got` |
+| --- | --- | --- |
+| `ask` | 问一次模型：`operation`、`source`（记账用的名字和来源）、`owner`、`voice`（`judge` 是又快又小的那个）、`shape`（格式怎么给：`byProvider`、`strict`、`inPrompt`）、`cached?`（`{until?, session, kept}`，系统提示词缓存到哪、留多久）、`outputAtMost?`、`within`（最多等多久，微秒）、`system`、`input`、`schemaName`、`schema`。`readByAsker` 为真时，回来了不算答了，等 `note` 说了才算 | 回答原样给 `{answer}`；没成给 `{failed}`，`model_timeout` 这一类十二个词之一，不带上游说了什么 |
+| `wait` | 等 `long` 微秒 | `{waited: true}` |
+| `startDeadline` | 从**这一刻**起再过 `after` 微秒，记成 `deadline` 这个名字的截止：`pass` 是整轮的，`look` 是「再看一眼是不是收回了」的，每看一回重新起一次；`place` 是把这一段放到她的节点上的，见下面的 `within` | `{started: true}` |
+| `leftUntil` | **这一刻**离 `deadline` 之后 `more` 微秒还剩多少，过了给 0 | `{left}`（微秒） |
+| `read` | 读一样东西，见下面「整理一轮」和「挂上节点，写现在」的表 | `{read}`，读不出来给 `{read: "failed"}`（`keptUnder`、`now`、`herClock`、`newTopicKey` 和 `syncNow` 不收） |
+| `holdMind` | 占住她的心智。核心不拿着它，只说什么时候要、什么时候放 | `{mind}`：占到了给 `true`；她这时在别的端上，给 `false` |
+| `letGoMind` | 放开 | 不用交 |
+| `write` | 写一样东西，见下面「放到她的节点上」和「挂上节点，写现在」 | `{wrote}`：写成了没有；`putOnNodes` 写成了给 `{wroteRows}` |
+| `timeLeft` | **这一刻**看离截止还剩多少，过了给 0。等完了才会要，别提前量 | `{left}`（微秒） |
+| `note` | `what` 是 `judged`：上一次 `ask` 的回答读得懂。端留着那次是怎么问的，这时记下「刚有一次判断答上来了」。一直问不出来的要不要放弃，看的就是这个；漏了，该放弃的会一直放不下 | 不用交 |
+
+「以后别记」的规则：一次最多问 24 条、12000 字，多的分批；一批里全要去掉的再问一次，只去掉两次都点到的；一批读不出或被拒的，逐条问；`again` 和 `now` 里没判出来的，被拒的再问一次，最后还要有一次问得通（拿一条已经判过的去问），才当作「不记」放下。每一问最多试三次，中间等 2 秒、4 秒；剩下不到 2 秒就不问，算没等到。
+
+「以后别记」的 `done` 是 `{how, …, counts}`：
+
+- `how` 是 `told`：`out` 是要去掉的，`untold` 是没判出来的，都是在 `items` 里的位置。`again`、`now` 两样都不记；`held` 的 `untold` 留着，`why` 是为什么没判出来。`shown` 是问了没答好的第一样。
+- `how` 是 `model`（`why`）或 `unreached`（`why` 是没问成的，`shown` 是问了没答好的）：这几条现在一条都不能记。和 `keeping.finish` 的 `came` 用同样的词；算不算 `notTold` 由端定。
+- `counts` 是计数用的：`asks`、`lookedAgain`、`allLeftOut`、`leftOut`、`unanswered`、`notWritten`、`of`（问了几条）。
+
+单问「以后别记」时没有编号，次序靠端自己守：同一时刻只有一件在外面。整理一轮有编号（下面的 `turn`）。接 Mac 前要定：前一样要不要也编上。
+
+**整理一轮（`keeping.pass_begin`）**
+
+`state` 里是开始时给的，和到现在为止拿到的每一样，按道、按次序。每一步核心都拿着这些从头再走一遍，走到第一件还没拿到的停下，那就是要的。所以走到哪了不用另外记，也就不会记错：里面有一样不是那个地方要的，或者多出一样，就报错，`state` 不变。改了里面的字、种类又没变的，查不出来，端还是不能改它。
+
+- **两道。**第一问答完，有两件事一起做：看它拿不准的几条是不是被收回了（`doubts`），补问它漏掉的行（`again`）。这时回来的是 `{state, wants, turn, beside: {wants, turn}}`：`wants` 是先开始的那一道，`beside` 是另一道，端给每一道各开一个循环、同时走，前一道先动。只有一道有事做时没有 `beside`。
+- **编号。**`turn` 是 `{lane, nth}`：哪一道的第几件，从 0 数起。两道可以各有一问在外面，回来的都是 `answer`，光看种类分不清是谁的；送重了、送错了次序的，种类也常常对得上。带上编号，送重的、跳了号的、那一道没开的、不带编号的，都认得出来，报错，`state` 不变。认不出来的有两种：两道各有一问在外面时，把两个回答的编号配反了；上一轮迟到的回答，编号和种类又正好是这一轮等着的。端自己保证：回答和它的 `turn` 一直放在一起，一轮结束或掐断了，它还在外面的都不要。
+- **道的开头和结尾。**交回一道的结果，只拿到这一道的下一件。`wants` 里没有要交回的、也没有 `turn` 和 `done`，是这一道走完了、另一道还没有：等另一道。后走完的那一道拿到主线（`pass`）的下一件。哪道先走完都一样。
+- `state` 只有一份，两道共用：拿到结果时才取来走一步，马上放回，等的时候不占着。
+- **接 Mac 前要定的。**
+  - `turn` 里要不要加上是哪一轮的，好认出上一轮迟到的回答。
+  - `state` 里整份留着读到的每一样，她记着的关于他的全部有两份（整理前、查重时各读一次）；每走一步都从头再走一遍，`state` 整个进出一次 JSON。记得多了有多慢没量过：接 Mac 时用真的条数量每一步多久、`state` 多大，再定要不要少留。
+  - `nodes_begin` 的 `state` 也一样：她记着的关于他的全部（`kept`）和读过的每个折好的节点（`foldedNode`、`foldedNodes`；问他们现在怎样之前，`foldedNodes` 一次就要她还在的全部节点，只除了她自己那个）都整份留到做完，每一步进出一次。站点切过去之前也要量一次：站点不经 JSON，但每一步仍从头走一遍。
+
+`read` 按 `what` 分。读的都是 `owner` 和她两个人的，只给在他一个人面前能说的：
+
+| `what` | 端做什么 | `read` |
+| --- | --- | --- |
+| `linesBefore` | `before` 之前最后 `atMost` 行，早的在前 | `{lines: [{message, theirs, text, at, gone?, inGame?, passed?}]}`。`gone` 是记在她别的端上、或者不归她记的；`passed` 是 `text` 里转述别人的几段，字节的 `{start, end}` |
+| `linesFrom` | 从 `from` 起头 `atMost` 行 | 同上 |
+| `siteOwner` | 站长是谁 | `{siteOwner}`，没有给 `null` |
+| `keptUnder` | 站长是 `siteOwner` 时，这段私聊在她的节点上记在哪个范围下 | `{keptUnder}`：范围的名字，下面几样的 `audience` 就是它。只收私聊的（`personal:…`）：整理的只有一对一的私聊，给 `own:`、`group:…` 或认不出的，报错，`state` 不变 |
+| `onNodes` | `messages` 里哪几条已经在 `audience` 的节点上，或在它的收件箱里 | `{onNodes: {消息: 节点}}`，在收件箱里的给 `null`，都不在的不写。写了 `messages` 里没有的，报错，`state` 不变 |
+| `landing` | `audience` 里的 `node` 现在是哪个：并进了别的，给并进去的那个 | `{landing}`，没了给 `null` |
+| `now` | 现在几点 | `{now}`（微秒） |
+| `herClock` | `times` 里的每一刻，她那边的钟比 UTC 快多少 | `{offsets}`（秒，一刻一个） |
+| `askedNotToKeep` | 他要求过「以后别记」的 | `{asked: [{id, text}]}` |
+| `awaitingSecondLook` | `memories` 里哪几条在等第二次看 | `{waiting}` |
+| `aboutThem` | 她记着的关于他的全部 | `{memories: [{text, forGood?, at, concepts?}]}`，`forGood` 是在这里的聊天里长期记下的 |
+| `broughtToMind` | `said` 让她想起什么，最多 `atMost` 条；不算她想起过 | `{brought}` |
+| `nodes` | `audience` 里她的节点 | `{nodes: [{id, kind, name, aliases?, holds?}]}`，`kind` 是 `topic`、`task`、`person`；端自己也不知道是哪种的给 `untold`，放的时候当 `topic`，整理时不给她看；有、但核心不认得的给 `other` |
+| `saidOfHerself` | `talk` 让她想起自己说过的什么，最多 `atMost` 条 | `{said}` |
+
+读不出来的：`siteOwner` 当没有，整理时的 `nodes` 当一个也没有，`saidOfHerself` 当一句也没有，查重时的 `aboutThem` 当不用查，新的都留；`linesBefore`、`linesFrom`、整理时的 `askedNotToKeep`、`awaitingSecondLook`、`broughtToMind` 和整理前的 `aboutThem`，这一轮就到此为止，`how` 是 `storage`。放到她的节点上那一段里读不出来的，见下面。`keptUnder`、`now` 和 `herClock` 是端手边就有的，没有读不出来：给 `failed` 就报错，`state` 不变。
+
+`ask` 多两样：`voice` 的 `keeping` 是她自己的声音、记事用的；`cutAfter` 是满这么多微秒就不等了，不管它在做什么，算没等到（`model_timeout`）。`note` 多六样，都是计数和日志用的：`{askedAgain: {lines}}` 补问几行，`{leftOut: {lines}}` 补问完还有几行没交代，`{notJudged: {items, why}}` 补问来的几条没法照「以后别记」判、一条都不记，`{counted: {…}}` 是判「以后别记」的那几个计数（判到一半被掐断的，是到那时为止的），`{notPlaced: {why}}` 是没放到她的节点上，见下面，`judged` 照旧。
+
+`done`：
+
+- `{how: "noChange"}`：没有他说的、没整理过的行。
+- `{how: "storage"}`、`{how: "model", why}`：没成，什么都不记，照 `keeping.finish` 的 `came` 交。
+- `{how: "settled", updates, asked, said, putOnto, whatSheHad, rests, read, letGo, rest?, partway?, …}`：可以提交的。`updates` 照 `settled.given` 的写法，已经查过重，「以后别记」接在后面，`asked` 是它们的位置；`takenBackIn`、`letGo` 和 `rests` 里的 `messages` 说的都是消息，不是第几行。`rest` 是下一轮从哪一刻起，没有就是整理完了；`read`、`partway` 留给下一轮。
+- 评测要看的也在里面：`updates` 每条的 `from` 是出自这一轮的第几行（查重动过条数时空着），`askedAgain` 补问了几行，`left` 漏了几行，`dropped` 按原因丢了几条。评测专用的开关（不查证据、改思考力度）核心没有。
+
+**放到她的节点上**
+
+整理之前，先把这一轮新开始的几行放到她的节点上：她把它们切成几段，一段放到一个节点上，拿不准的放进当天的收件箱。每条消息只放一次。这里没有一样会让这一轮停下。`owner` 不是正数的不放。
+
+- **限时。**`startDeadline` 的 `deadline` 是 `place` 之后（15 秒），回来的多一个 `within: "place"`：这一件到了那个截止还没做完，不管在做什么（问、读、写、占着），端都丢下它，给 `{cut: true}`。没有 `within` 的不收 `cut`。里面的 `ask` 自己的 `within` 照样算，哪个先到算哪个；`askedNotToKeep` 和那几问也在这 15 秒里。写到一半被丢下的，写没写成端自己可能也不知道：核心当没写成，以后再放；已经在上面的，`onNodes` 那时认得出来，不会放两遍。
+- **占着她的心智。**`holdMind` 到 `letGoMind` 之间占着，`onNodes` 就是占着的时候写的。真正占着的那一样在端手里，核心只说什么时候占、什么时候放。下面几样核心不会说，或者来不及说，端自己放：给了 `cut`；`keeping.step` 报了错；这一轮结束了；整轮被掐断了。放要放在下一件之前：`placeLater` 写的时候已经没有人占着。
+- **写。**`write` 按 `what` 分：
+  - `onNodes`：`{audience, rows: [{id, node, kind, body}], inbox: [{day, id, saidBy, text, refs, from, to}]}`，一起写上，或者一样也不写。`rows` 是她写在节点上的行，已经有的 `id` 不动；`inbox` 是放进 `day` 那天收件箱的，`from`、`to` 是微秒。两样都空也照样要写。
+  - `placeLater`：`{from, until}`，这段私聊里从 `from` 到 `until` 说的，记下以后再放，和已经记着的并成一段。写没写成核心都照样往下走。
+
+没放成的有两种，不能混：
+
+| 是什么 | 算放在哪几个节点上 | 以后再放的（`placeLater`） | `notPlaced` 的 `why` |
+| --- | --- | --- | --- |
+| 到点了 | 一个也没有 | 这几行全部，已经在上面的也算 | `outOfTime` |
+| `onNodes`、`landing`、`nodes` 读不出来，或 `onNodes` 没写成 | 一个也没有 | 全部 | `failed` |
+| 不合节点的规矩（比如两个节点一个 `id`） | 一个也没有 | 全部 | `{refused: 哪一条规矩}`，不带说过的话 |
+| 问她放到哪没问成，或者「以后别记」读不出来、没判成 | 已经在上面的那几个 | 只有还没放上的那几行 | 不说 |
+| 她的回答读不懂 | 已经在上面的那几个 | 只有还没放上的那几行 | `{unread: 为什么}` |
+| 她的心智在别的端上 | 已经在上面的那几个 | 没有：由那边放 | `mindElsewhere` |
+
+一问放不下的，从第一条没给她看的起，也是 `placeLater`，不算没放成。他要求「以后别记」的，整行都不放，也不留着。
+
+整轮多久由核心定（90 秒，另有 15 秒给最后的查），到点整个掐断由端来（110 秒）：掐断了，这一轮算没等到（`model_timeout`），`state` 扔掉。
+
+**挂上节点，写现在（`keeping.nodes_begin`）**
+
+一轮提交以后的事：长期记下的每一条挂到她的一个节点上，再看它们改了他生活里的哪一样（「现在」）。只有一道，`turn` 的 `lane` 是 `nodes`，一件做完再做下一件；没有总的截止，不收 `{cut: true}`。每一步也是从头再走一遍，拿到的不对就报错，`state` 不变。每次写各写各的，前面写了的不因为后面没成而撤。没有一样会以后再来。
+
+次序：
+
+1. `holdMind`，占到最后。占不到，什么都不做。
+2. `keptAboutThem` 里按字找回刚写的每一条（只认 `forGood` 的，字先用 `diary.compact_summary` 收过再比；同一条只算一次）。每条 `placeBefore`：它取代的那条原先挂在哪，就还在那，不管这一轮说挂哪。找不到的、没说挂哪的，留给以后分。
+3. `nodes`，然后每条 `placeOf`：挂过的不动。没挂过的看挂到哪：已经有的话题；同名的话题以前有过，就看它并去了哪，被忘掉了的换一个新键（`newTopicKey`）；只关于他这个人的，挂在他自己的节点上，还没有就先建，名字用 `theirName`。
+4. `putOnNodes` 一次，记下「哪儿也不挂」的那几条。一条都没有也要写，`rows` 和 `placements` 都空；这一次没写成，整件停在这里。
+5. 每个节点一次 `putOnNodes`，按节点 `id` 的次序。哪个没写成只丢那一个。
+6. `takenBack`：靠着已收回的记忆的，从「现在」里去掉。这一轮什么都没记下也要做。没写成就停。没有新记的，到此为止。
+7. 每条现在挂在哪（`placeOf`），那些节点上有过哪些「现在」（`standingOn`）。她从没写过的，先照这一轮之前知道的建起来：`heads`，每个节点依次 `foldedNode`、`stillHeld`、`learnedOn`、`herClock`、问、`syncNow`、`putOnNodes`（带 `unlessBuilt`）、`standingStarted`。这一轮新记的不算在内，留给下一步。除了它们什么都没有的，不问。
+8. 重新 `heads`，每条再读一次挂在哪、让她想起什么（`remindedOf`）、想起的那些挂在哪，然后 `foldedNodes`、`learnedOn`、`herClock`、问、`syncNow`、每个节点一次 `putOnNodes`、`standingSeen`。只有一条时单独问；几条一起问时，想起的轮流取，一条取一个，取满 8 个不同的，哪儿也不挂的先取。一个节点都挨不上的不问。这一段一个节点也不涉及时，`foldedNodes` 要的是空的一份，端照样答 `{foldedNodes: {}}`。
+
+问不出来的再问，一共三次，中间等 5 秒、30 秒；回答读不懂的不再问。问什么、怎么读，是 `nodes.stands_*` 那几条规则。
+
+`read` 除了「整理一轮」那张表里的 `nodes`（这里每个节点要多给 `key`，没有键的挂不上新的）、`landing`、`herClock`，还有：
+
+| `what` | 端做什么 | `read` |
+| --- | --- | --- |
+| `keptAboutThem` | 她记着的关于他的全部，和 `aboutThem` 同一批，次序也一样 | `{kept: [{id, text, forGood?, hers?}]}`，`text` 是原样的，`hers` 是她说的。`id` 不能重复 |
+| `placeOf` | `memory` 挂在哪 | `{place: {how, node?}}`，`how` 是 `node`、`about`（他自己的节点）、`nowhere`；还没挂的给 `null`。`nowhere` 不能带 `node` |
+| `placeBefore` | `memory` 取代的那条原先挂在哪 | 同上；没有取代谁、或者那条没挂过，给 `null` |
+| `foldedNode` | `audience` 里的 `node`，照 `nodes.fold` 折好的样子 | `{foldedNode}`，没有给 `null` |
+| `foldedNodes` | 这几个，同上 | `{foldedNodes: {节点: 折好的}}`，没有的不写，没问的不能写 |
+| `heads` | `audience` 里她的全部节点，没了的也在内，早的在前 | `{heads: [{id, key?, kind?, name?, aliases?, status}]}`，`id` 不能重复 |
+| `standingOn` | 这几个节点上有过的「现在」，结束了的也算，藏起来的和忘掉的不算 | `{standingOn: [{node, standing: [{author, item?}]}]}`，问了哪几个就给哪几个，次序一样 |
+| `stillHeld` | 这几条记忆里她还有的 | `{held}`，没问的不能写 |
+| `learnedOn` | 这几条各是什么时候知道的 | `{learned: {记忆: 微秒}}`，查不到的不写，没问的不能写 |
+| `remindedOf` | `said` 让她想起他的哪几条，最多 `atMost` 条；不算她想起过 | `{reminded: [{id, text}]}`，不能多给，`id` 不能重复 |
+| `theirName` | 他自己的节点叫什么 | `{theirName}` |
+| `newTopicKey` | 一个没人用过的话题键 | `{topicKey}`，只收 `minted:…` |
+| `syncNow` | 「现在」写下来以后出不出这一端 | `{sync}`：`"shared"`，或 `{"local": 这一端}` |
+
+标了「不能」的给错了就报错，`state` 不变。读不出来的，走到哪停在哪：第 5 步以前是整件停，第 6 步以后是「现在」停，已经挂好的照旧。`herClock`、`newTopicKey` 和 `syncNow` 没有读不出来。
+
+`write` 多这几样：
+
+- `putOnNodes`：`{audience, rows, placements: [{memory, how, node?}], unlessBuilt?}`，行和「哪条记忆挂在哪」一起写上，或者一样也不写。已经有的 `id` 不动。写成了给 `{wroteRows}`，是这一次新写上几行（不能比 `rows` 多），没写成给 `{wrote: false}`。`unlessBuilt` 为真时，写的那一刻节点上已经有她的「现在」，就不写，给 `{wroteRows: 0}`。
+- `takenBack`：`{audience}`，见第 6 步。
+- `builtEmpty`：`{audience, node, seen}`，这个节点没有什么可建的，或者回答读不懂；`seen` 是那时它上面有哪几行的摘要，节点没变就不必再建。
+- `standingStarted`：`{audience, rows}`，刚建起来的这几样现在成立；没真写上的不算。
+- `standingSeen`：`{audience, memory, still: [{node, item}]}`，看过 `memory` 以后这几样照旧成立。单独问的，一样都没有也要写。
+
+后三样写没写成核心都照样往下走。
+
+`note` 的 `what` 是 `{nodes: …}`，都是计数和日志用的，只有 `id`、键和数，没有说过的话：`{notPut: {node}}` 这个节点没挂上，`{askedAgain: {operation, asked}}` 第几次没问成、要再问，`{unanswered: {operation, asked}}` 问完了都没问成，`{noAnswer: {building}}` 于是这一处不写，`{unreadable: {building}}` 回答读不懂，`{itemsLeftOut: {node, kept, dropped}}` 建的时候按原因丢了几样，`{leftAsItIs: {memory?, left}}` 说的是别人的生活、没有动，`{notWritten: {node}}` 这个节点的「现在」没写上。`building` 为真是在建，否则是在看新记的改了什么。
+
+`done`：
+
+- `{how: "onNodes", placed, written}`：挂上了几条（「哪儿也不挂」的也算），写了几行「现在」。
+- `{how: "onNodes", placed, why}`：挂完了，写「现在」中途停了。
+- `{how: "notPut", why}`：没挂完就停了，前面挂上的还在。
+
+`why` 是 `mindElsewhere`（她的心智在别的端上）、`failed`（读写出错）或 `{refused: 哪一条规矩}`，不带说过的话。
+
+### 整理的回答变成要记的（`settled.*`）
+
+整理一段的回答读出来以后，补问的回答怎么并进来、每条事实出自哪几行、对方收回的是哪几条消息、和她已有的像不像，规则只写一份：站点直接用 crate（`merope/chat_remember/settle_raw.rs`、`settle_raw/again.rs`、`already.rs`，还有 `memory/origins.rs`），经 FFI 的端用下面九个调用。它们不问模型、不读库、不读钟。读回答（`settle_raw::parse_raw_settle`）和「是不是真收回了」那一问还没有出口。
+
+- `settled` 是 `settle_raw::RawSettled` 原样写成的 JSON，每个字段都要有：`{settled: {lasting: [{fact, evidence, from, concepts, whenFor, topic, standing, replaces}], tookBack: [{entry, said?}], unkeptReplaces}, said: [{said, evidence, hers, concepts}], putOnto, asked: [{fact, evidence, said?, replaces}], left, letGo, doubted: [{fact, replaces}], dropped}`，`dropped` 是读回答时按原因丢了几条的九个计数。`topic` 是 `{"offered": 第几个}`、`{"new": {name, aliases}}`、`"nowhere"` 或 `"aboutThem"`；`concepts` 照模型给的，核心来收。里面的位置（`from`、`said`、`left`、`letGo`）都是 `parts` 里第几块。
+- 次序：第一答 → `settled.asked_again` 得出补问时给她看的「以后别记」→ 补问漏掉的行 → 第一答里新要求了「以后别记」的，补问的每一条（`settled.items`）端自己拿去问该不该留，不该留的 `settled.leave_out` → 端问过对方收回了第一答里的哪几条事实，`settled.put_together` 并起来 → `settled.given` → 有新事实的，`settled.alike` 找出没给模型看过、又像的，问一次（`chat_remember.already_system`），`settled.already` 照答案取舍 → 逐条用 `keeping.apply_one` 写。
+- 「以后别记」（`settled.given` 的 `asked`）站在它自己的话上：不拿去 `settled.alike` 和 `settled.already`，取舍完了再接在 `updates` 后面写。
+
+| 调用 | 输入 → 输出 |
+| --- | --- |
+| `settled.words` | `{text}` → `{words}`：`chat_remember::words_of`。对方的一句去掉不该留的、空白并成一格；太短或没有字的是 `null`（不起一段），多长都收 |
+| `settled.asked_again` | `{asked, newly: [{fact, evidence, said?, replaces}]}` → `{asked}`：`settle_raw::asked_for_again`。去掉这次改掉的，添上这次新要求的，不重复。和原来一样时提示不用重写 |
+| `settled.items` | `{settled}` → `{items}`：`RawSettled::items`。它要留的每一条的字：先事实，再她说过的，再对方推荐的 |
+| `settled.leave_out` | `{settled, places}` → `{settled, facts}`：`RawSettled::leave_out`。去掉 `settled.items` 里第几条的那几条，`doubted` 跟着重编号，去掉的事实的那条疑问一起去掉；`facts` 是去掉了几条事实。`places` 有不在里面的就报错 |
+| `settled.put_together` | `{first, again, gone}` → `{settled}`：`RawSettled::put_together`。`gone` 是第一答里第几条事实被补问的那几行收回了。第一答取代或收回过的，第二答不再动；还有事实出自它的行不算收回；`left` 用第二答的，`doubted` 用第一答的 |
+| `settled.given` | `{settled, lines: [{message, theirs, text, at, gone?}], parts: [{line, who, text, inGame?, before?}], offered: [{name, aliases?}]}` → `{updates, asked, said, putOnto, letGo, rests}`：`keep::given`，见下 |
+| `settled.alike` | `{updates: [{fact?, concepts?}], unshown: [{text, concepts?}]}` → `{pairs: [{update, known}]}`：`keep::alike_unshown`。每条新事实最多两条像的，一共最多六条，最像的在前；两边都说了是关于什么、又对不上的不算像 |
+| `settled.already` | `{updates: [{fact?, supersedes?}], pairs: [{update, known}], answer, goingOver, had: [{text, concepts?, forGood?}]}` → `{updates: [{of, fact?, supersedes}], whatSheHad}`：`keep::judged`。`answer` 是模型的原话，核心来读；读不出的两条都留。`of` 是它原来是第几条，没了的不在里面，别的字段照原来那条。`goingOver` 是整理一段（真）还是只看一句（假），必须给 |
+| `settled.quotes` | `{evidence, lines}` → `{quotes: [{text, whole, lines}]}`：`quoted::quotes`、`Quote::among`。依据里引的每一处，和它引的是 `lines` 里第几行；`whole` 是太短、要整行就是它才算。JSON 的依据什么都不引 |
+
+`settled.given` 的输入：`lines` 是这一轮的行，就是 `settle.by_part` 切好、`settle.pass` 取出的那些，`message` 是哪条消息，`at` 是 Unix 微秒；`parts` 是真给模型看的那几块，`line` 是它在 `lines` 里第几行，`who` 是 `them`、`you` 或 `passed`（转来的话），`before` 是只当上文的；`offered` 是给模型看过的话题，次序要一样，必须给（没有就给空的）。输出：
+
+- `updates` 按次序写：先是对方收回的（没有 `fact`，每条一个 `supersedes`），再是要长期记的。每条是 `{fact?, supersedes, evidence?, concepts, cues, topic?, standing, from, takenBackIn?}`：`from` 是出自 `lines` 里第几行，`takenBackIn` 是收回它的那一行，`topic` 已经换成名字（`offered` 里没有的不给）。`asked` 是同样的形状。
+- `letGo` 是整条都收回了的消息，每条消息给它在 `lines` 里的一行；只收回一部分的不算。只说了「以后别记」、又没有事实出自它的那一行也算。
+- `rests` 是每个依据落在哪几行：`{evidence, first, lines}`，`first` 是其中最早一行的时刻，`lines` 是真说了那几个字的行，一条消息只给一行。没有一行真说了时：事实的依据给它引的全部行；`said` 的依据只在她这一轮新说的行里找，只给其中含着这几个字的第一行所在的那条消息。
+
+`fact`、`said` 已经过 `diary.compact_summary`，`concepts` 已经收过，可以直接给 `keeping.apply_one`。`settled.alike`、`settled.already` 按字比，它们的 `unshown`、`had`、`supersedes` 核心不收，端要先收成同样的形式。`unshown` 由端先挑好（站点在 `already.rs` 的 `check`）：给模型看过的、已经在某条 `supersedes` 里的、空的都不给；整理一段时只给她长期记着的（来源是 `chat`）。`had` 相反，是她此刻记着的全部，一条不挑，新的在前，`forGood` 是来源是 `chat`；同样的字有几条时，关于什么以最后一条为准。
+
+`settled.already` 的 `whatSheHad` 为真，是这一句除了改正没说别的新的，而改成的那条她长期记着：这时写它用 `keeping.apply_one` 的 `letGo`，不用 `note`，长期的那条才取代得了。
+
 ### 每晚长出看法（`views.schema`、`views.limits`、`views.material`、`views.plan`）
 
 她每晚回看自己的时间、长出看法：读多少、值不值得问、给模型的输入、回答怎么变成要写的行，只在 `myriad_merope::views` 写一份（站点 `merope/views.rs` 的 go_over 原样搬来，2026-12-14）。调用在 `calls/views.rs`；提示是上表的 `views.system`。端读行、写行，不留规则的副本。
@@ -1349,6 +1569,8 @@ func step(_ event: JSON) throws {
 - `v1/memory/`：一回合想起什么的五个调用（`memory.rank_marked`、`memory.as_read`、`memory.standing_out`、`memory.meaning_for`、`remembering.share`）和一条记忆在两端之间的三个（`memory.ends_seen`、`memory.ends_take_in`、`memory.ends_compare`），每个一份，文件按整个调用名起。输入手写（编的记忆，没有真实的），输出由核心写下，`myriad-core-ffi` 的 `src/tests/memory_cases.rs` 经 C 入口跑；每个调用至少一个被拒的用例。`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi memory_cases` 重写 `output`，只随一次写明理由的改动用。**这一组不按规范字节比**：选了哪几条、先后、每段文字、名字和整数都要一样，不是整数的数（`nextPriming`、`standing` 的值）只要求相差不超过它大小的 1e-12（小于 1 的按 1 算）。原因有两处，都在规则里：`memory.rank_marked` 经过平台自己的 `exp`、`ln`、`powf`（`memory::strength`、`association`），不同平台的数学库最后一位可能不一样；`memory.standing_out` 按 `HashMap` 的遍历顺序求和，同一台机器两次调用最后一位也可能不一样。别的端照同样的宽容比。
 - `v1/recall/`：一条记忆行写成一行字和这一轮带什么，每个调用一份，文件按整个调用名起（`memory.as_known`、`recall.budget`、`recall.compose`）。`memory.as_known` 覆盖每种来源（含 `said`、`chat_note`）、`letGo`、`who`、跨年、按时区换日和换年、空内容、只有空白、以 `{`/`[` 开头、带 `password=`、`bearer`、带查询串的网址、超过 240 字；`recall.compose` 覆盖私聊和群、一条线索和几条线索合并后、列全一类（含时间段、只要还开着的、群里）、关于你、每次都带的「他现在的生活」、已结束的、对方原话点到别名、联想到的不再说、预算截断、挑选不收的 id 时照旧给排到的。输入手写（编的记忆，没有真实的），输出由核心写下，`myriad-core-ffi` 的 `src/tests/recall_cases.rs` 经 C 入口跑，按 JSON 值逐个比（没有非整数）；每个调用至少一个被拒的用例。`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi recall_cases` 重写 `output`，只随一次写明理由的改动用。
 - `v1/settle/`：一段私聊怎么切，每个 `settle.*` 调用一份，文件按调用名去掉 `settle.` 起（`by_part`、`looks_from`、`pass`、`read_with`、`up_to`）。覆盖晚写进来的行、太短不起一段的、一次读满 80 行、转来的话跨块和整句都是转来的、12 句和 12000 字两种分轮、一轮停在长消息中间和下一轮接着读。输入手写（编的聊天，没有真实的），输出由核心写下，`myriad-core-ffi` 的 `src/tests/settle.rs` 经 C 入口跑，按 JSON 值逐个比（没有非整数）；每个调用至少一个被拒的用例。`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi settle` 重写 `output`，只随一次写明理由的改动用。
+- `v1/keeping/`：整理完一段以后，每个 `keeping.*` 调用一份，文件按调用名去掉 `keeping.` 起（`apply_one`、`finish`、`nodes_begin`、`not_to_keep_begin`、`pass_begin`、`step`、`take_up`）。覆盖每种结局、作废和暂停和消息没了的先后、分几轮、带着没读成的、带了两次退回、「以后别记」答不出来的等待、四种记法各能取代什么、已经记着的、她自己这边的。`step` 是几条从头走到尾的路，每一步一个用例：逐条问、被拒的再问一次、等完再看剩余时间、全要去掉的再看一次、三种 `of` 各怎么收尾；`state` 也逐个比。输入手写（编的，没有真实的），输出照站点搬来之前的规则另写一遍算出，`myriad-core-ffi` 的 `src/tests/keeping.rs` 经 C 入口跑，按 JSON 值逐个比；每个调用至少一个被拒的用例。`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi keeping` 重写 `output`，只随一次写明理由的改动用。
+- `v1/settled/`：整理的回答变成要记的，每个 `settled.*` 调用一份，文件按调用名去掉 `settled.` 起（`alike`、`already`、`asked_again`、`given`、`items`、`leave_out`、`put_together`、`quotes`、`words`）。覆盖依据引一处和几处、太短的引语、长消息分几块、只收回一部分、只说「以后别记」的一行、她说过的落在哪、话题的四种去处、去掉几条后疑问的重编号、两答相撞时以第一答为准、三种判断各改什么、改正只改到她已有的那条。输入手写（编的，没有真实的），输出照站点搬来之前的规则另写一遍算出，`myriad-core-ffi` 的 `src/tests/settled.rs` 经 C 入口跑，按 JSON 值逐个比（没有非整数）；每个调用至少一个被拒的用例。`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-core-ffi settled` 重写 `output`，只随一次写明理由的改动用。
 - `log/`、`lease/` 由 `myriad-persona-log` 的测试经 crate 跑，`grants/`、`audience/` 由 `myriad-agent-rules` 的 `tests/conformance.rs` 经 crate 跑；`myriad-core-ffi` 的测试都经 C 入口再跑一遍。别的平台照样把每个用例交给 `myriad_core_call`。
 - `v1/figure/package.json` 不是调用的输入输出，是形象包（播放文档）的接受和拒收用例：两个版本（7、8）的一个包，每个用例按 JSON 指针改几处（版本 9、10 的用例拿版本 8 的包改 `version`；版本 9 的件、版本 10 的 `drawing` 不在这里查），再说该不该收。服务端的 `myriad-merope`（`anime25d_contract.rs` 的测试）和渲染层 myriad-figure-player（`contracts/` 里逐字节的副本，`isAnime25DPlayback` 的测试）都跑它，只放两边都查的规则：版本、种类、署名、姿势修正的轴。改它等于改两边，先在这里改，再把副本拷过去。
 - 只随本仓库一次写明理由的改动改：`MYRIAD_CONFORMANCE_BLESS=1 cargo test -p myriad-persona-log` 重写 `v2/log/`、`v2/lease/` 的 `output`；`grants/`、`audience/` 的 `output` 照后端的规则手写（`own` 和批准超出声明照原生，主人 2026-10-27 定），没有重写的开关。不兼容的改动另开 `v2/`，`v1/` 留到没有平台再钉它。

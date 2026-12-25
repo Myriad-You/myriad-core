@@ -1,0 +1,1904 @@
+{
+  "call": "settled.given",
+  "cases": [
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "我搬到上海了",
+            "theirs": true
+          },
+          {
+            "at": 1790000000000000,
+            "message": "8",
+            "text": "上海不错",
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "message": "9",
+            "text": "猫的事当我没说",
+            "theirs": true
+          }
+        ],
+        "offered": [
+          {
+            "aliases": [
+              "住哪"
+            ],
+            "name": "住处"
+          }
+        ],
+        "parts": [
+          {
+            "line": 0,
+            "text": "我搬到上海了",
+            "who": "them"
+          },
+          {
+            "line": 1,
+            "text": "上海不错",
+            "who": "you"
+          },
+          {
+            "line": 2,
+            "text": "猫的事当我没说",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [
+                  {
+                    "aliases": [
+                      "上海",
+                      "a",
+                      "魔都"
+                    ],
+                    "name": " 上海 "
+                  }
+                ],
+                "evidence": "我搬到上海了",
+                "fact": "现在  住在上海",
+                "from": [
+                  0
+                ],
+                "replaces": [
+                  "住在杭州"
+                ],
+                "standing": {
+                  "happened": {
+                    "about": true,
+                    "from": "2026-09"
+                  }
+                },
+                "topic": {
+                  "offered": 0
+                },
+                "whenFor": [
+                  "问住哪"
+                ]
+              }
+            ],
+            "tookBack": [
+              {
+                "entry": "养了一只猫",
+                "said": 2
+              },
+              {
+                "entry": "猫叫年糕"
+              }
+            ],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "taken back first, then what is kept",
+      "output": {
+        "asked": [],
+        "letGo": [],
+        "putOnto": [],
+        "rests": [
+          {
+            "evidence": "我搬到上海了",
+            "first": 1790000000000000,
+            "lines": [
+              0
+            ]
+          }
+        ],
+        "said": [],
+        "updates": [
+          {
+            "concepts": [],
+            "cues": [],
+            "from": [
+              2
+            ],
+            "standing": {},
+            "supersedes": [
+              "养了一只猫"
+            ],
+            "takenBackIn": 2
+          },
+          {
+            "concepts": [],
+            "cues": [],
+            "from": [],
+            "standing": {},
+            "supersedes": [
+              "猫叫年糕"
+            ]
+          },
+          {
+            "concepts": [
+              {
+                "aliases": [
+                  "魔都"
+                ],
+                "name": "上海"
+              }
+            ],
+            "cues": [
+              "问住哪"
+            ],
+            "evidence": "我搬到上海了",
+            "fact": "现在 住在上海",
+            "from": [
+              0
+            ],
+            "standing": {
+              "happened": {
+                "about": true,
+                "from": "2026-09"
+              }
+            },
+            "supersedes": [
+              "住在杭州"
+            ],
+            "topic": {
+              "new": {
+                "aliases": [
+                  "住哪"
+                ],
+                "name": "住处"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "我搬到上海了",
+            "theirs": true
+          },
+          {
+            "at": 1790000000000000,
+            "message": "8",
+            "text": "上海不错",
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "message": "9",
+            "text": "猫的事当我没说",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 0,
+            "text": "我搬到上海了",
+            "who": "them"
+          },
+          {
+            "line": 1,
+            "text": "上海不错",
+            "who": "you"
+          },
+          {
+            "line": 2,
+            "text": "猫的事当我没说",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "我搬到上海了",
+                "fact": "甲甲甲",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "aboutThem",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "我搬到上海了",
+                "fact": "乙乙乙",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "我搬到上海了",
+                "fact": "丙丙丙",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": {
+                  "new": {
+                    "aliases": [],
+                    "name": "搬家"
+                  }
+                },
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "我搬到上海了",
+                "fact": "丁丁丁",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": {
+                  "offered": 3
+                },
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "each place a fact may go",
+      "output": {
+        "asked": [],
+        "letGo": [],
+        "putOnto": [],
+        "rests": [
+          {
+            "evidence": "我搬到上海了",
+            "first": 1790000000000000,
+            "lines": [
+              0
+            ]
+          }
+        ],
+        "said": [],
+        "updates": [
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "我搬到上海了",
+            "fact": "甲甲甲",
+            "from": [
+              0
+            ],
+            "standing": {},
+            "supersedes": [],
+            "topic": "aboutThem"
+          },
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "我搬到上海了",
+            "fact": "乙乙乙",
+            "from": [
+              0
+            ],
+            "standing": {},
+            "supersedes": [],
+            "topic": "nowhere"
+          },
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "我搬到上海了",
+            "fact": "丙丙丙",
+            "from": [
+              0
+            ],
+            "standing": {},
+            "supersedes": [],
+            "topic": {
+              "new": {
+                "aliases": [],
+                "name": "搬家"
+              }
+            }
+          },
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "我搬到上海了",
+            "fact": "丁丁丁",
+            "from": [
+              0
+            ],
+            "standing": {},
+            "supersedes": []
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000180000000,
+            "message": "7",
+            "text": "我周五考试，数学那门",
+            "theirs": true
+          },
+          {
+            "at": 1790000060000000,
+            "message": "8",
+            "text": "不是",
+            "theirs": true
+          },
+          {
+            "at": 1790000120000000,
+            "message": "9",
+            "text": "那件事不是这样的",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 0,
+            "text": "我周五考试，数学那门",
+            "who": "them"
+          },
+          {
+            "line": 1,
+            "text": "不是",
+            "who": "them"
+          },
+          {
+            "line": 2,
+            "text": "那件事不是这样的",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "我周五考试，数学 / 不是",
+                "fact": "周五考数学",
+                "from": [
+                  0,
+                  1,
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "told of the lines that say what it quotes",
+      "output": {
+        "asked": [],
+        "letGo": [],
+        "putOnto": [],
+        "rests": [
+          {
+            "evidence": "我周五考试，数学 / 不是",
+            "first": 1790000060000000,
+            "lines": [
+              0,
+              1
+            ]
+          }
+        ],
+        "said": [],
+        "updates": [
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "我周五考试，数学 / 不是",
+            "fact": "周五考数学",
+            "from": [
+              0,
+              1,
+              2
+            ],
+            "standing": {},
+            "supersedes": [],
+            "topic": "nowhere"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000180000000,
+            "message": "7",
+            "text": "我周五考试，数学那门",
+            "theirs": true
+          },
+          {
+            "at": 1790000060000000,
+            "message": "8",
+            "text": "不是",
+            "theirs": true
+          },
+          {
+            "at": 1790000120000000,
+            "message": "9",
+            "text": "那件事不是这样的",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 0,
+            "text": "我周五考试，数学那门",
+            "who": "them"
+          },
+          {
+            "line": 1,
+            "text": "不是",
+            "who": "them"
+          },
+          {
+            "line": 2,
+            "text": "那件事不是这样的",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "没有这句话",
+                "fact": "周五考数学",
+                "from": [
+                  2,
+                  0,
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "told of all its lines when none says it",
+      "output": {
+        "asked": [],
+        "letGo": [],
+        "putOnto": [],
+        "rests": [
+          {
+            "evidence": "没有这句话",
+            "first": 1790000120000000,
+            "lines": [
+              2,
+              0
+            ]
+          }
+        ],
+        "said": [],
+        "updates": [
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "没有这句话",
+            "fact": "周五考数学",
+            "from": [
+              2,
+              0
+            ],
+            "standing": {},
+            "supersedes": [],
+            "topic": "nowhere"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "我先说第一件事",
+            "theirs": true
+          },
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "再说第二件事",
+            "theirs": true
+          },
+          {
+            "at": 1790000060000000,
+            "message": "8",
+            "text": "嗯，就这样吧",
+            "theirs": true
+          },
+          {
+            "at": 1790000060000000,
+            "message": "8",
+            "text": "对",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 0,
+            "text": "我先说第一件事",
+            "who": "them"
+          },
+          {
+            "line": 1,
+            "text": "再说第二件事",
+            "who": "them"
+          },
+          {
+            "line": 2,
+            "text": "嗯，就这样吧",
+            "who": "them"
+          },
+          {
+            "line": 3,
+            "text": "对",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [
+            2
+          ],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "我先说第一件事 / 再说第二件事",
+                "fact": "说了两件事",
+                "from": [
+                  0,
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "the parts of a message are one message",
+      "output": {
+        "asked": [],
+        "letGo": [
+          2
+        ],
+        "putOnto": [],
+        "rests": [
+          {
+            "evidence": "我先说第一件事 / 再说第二件事",
+            "first": 1790000000000000,
+            "lines": [
+              0
+            ]
+          }
+        ],
+        "said": [],
+        "updates": [
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "我先说第一件事 / 再说第二件事",
+            "fact": "说了两件事",
+            "from": [
+              0,
+              1
+            ],
+            "standing": {},
+            "supersedes": [],
+            "topic": "nowhere"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "我先说第一件事",
+            "theirs": true
+          },
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "再说第二件事",
+            "theirs": true
+          },
+          {
+            "at": 1790000060000000,
+            "message": "8",
+            "text": "嗯，就这样吧",
+            "theirs": true
+          },
+          {
+            "at": 1790000060000000,
+            "message": "8",
+            "text": "对",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 0,
+            "text": "我先说第一件事",
+            "who": "them"
+          },
+          {
+            "line": 1,
+            "text": "再说第二件事",
+            "who": "them"
+          },
+          {
+            "line": 2,
+            "text": "嗯，就这样吧",
+            "who": "them"
+          },
+          {
+            "line": 3,
+            "text": "对",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [
+            0
+          ],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "taken back in part, a message stays",
+      "output": {
+        "asked": [],
+        "letGo": [],
+        "putOnto": [],
+        "rests": [],
+        "said": [],
+        "updates": []
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "我先说第一件事",
+            "theirs": true
+          },
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "再说第二件事",
+            "theirs": true
+          },
+          {
+            "at": 1790000060000000,
+            "message": "8",
+            "text": "嗯，就这样吧",
+            "theirs": true
+          },
+          {
+            "at": 1790000060000000,
+            "message": "8",
+            "text": "对",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 0,
+            "text": "我先说第一件事",
+            "who": "them"
+          },
+          {
+            "line": 1,
+            "text": "再说第二件事",
+            "who": "them"
+          },
+          {
+            "line": 2,
+            "text": "嗯，就这样吧",
+            "who": "them"
+          },
+          {
+            "line": 3,
+            "text": "对",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [
+            1,
+            0
+          ],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "taken back whole, a message goes once",
+      "output": {
+        "asked": [],
+        "letGo": [
+          1
+        ],
+        "putOnto": [],
+        "rests": [],
+        "said": [],
+        "updates": []
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "gone": true,
+            "message": "7",
+            "text": "早就说过的事",
+            "theirs": true
+          },
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "再说第二件事",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "before": true,
+            "line": 0,
+            "text": "早就说过的事",
+            "who": "them"
+          },
+          {
+            "line": 1,
+            "text": "再说第二件事",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [
+            1
+          ],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "a part gone over before keeps its message, unless taken back too",
+      "output": {
+        "asked": [],
+        "letGo": [],
+        "putOnto": [],
+        "rests": [],
+        "said": [],
+        "updates": []
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "看看这个\n下周三去上海看小姨",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 0,
+            "text": "看看这个\n",
+            "who": "them"
+          },
+          {
+            "line": 0,
+            "text": "下周三去上海看小姨",
+            "who": "passed"
+          }
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [
+            0
+          ],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "看看这个",
+                "fact": "转了一条消息",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "a line shown in parts, some of it passed on",
+      "output": {
+        "asked": [],
+        "letGo": [
+          0
+        ],
+        "putOnto": [],
+        "rests": [
+          {
+            "evidence": "看看这个",
+            "first": 1790000000000000,
+            "lines": [
+              0
+            ]
+          }
+        ],
+        "said": [],
+        "updates": [
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "看看这个",
+            "fact": "转了一条消息",
+            "from": [
+              0
+            ],
+            "standing": {},
+            "supersedes": [],
+            "topic": "nowhere"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "体重的事以后别记。",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 0,
+            "text": "体重的事以后别记。",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [
+            {
+              "evidence": "体重的事以后别记",
+              "fact": "别记  体重",
+              "replaces": [
+                "别记身材"
+              ],
+              "said": 0
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "a line only asking not to keep something goes",
+      "output": {
+        "asked": [
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "体重的事以后别记",
+            "fact": "别记 体重",
+            "from": [
+              0
+            ],
+            "standing": {},
+            "supersedes": [
+              "别记身材"
+            ]
+          }
+        ],
+        "letGo": [
+          0
+        ],
+        "putOnto": [],
+        "rests": [
+          {
+            "evidence": "体重的事以后别记",
+            "first": 1790000000000000,
+            "lines": [
+              0
+            ]
+          }
+        ],
+        "said": [],
+        "updates": []
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "今天累死了，体重的事以后别记",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 0,
+            "text": "今天累死了，体重的事以后别记",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [
+            {
+              "evidence": "体重的事以后别记",
+              "fact": "别记体重",
+              "replaces": [],
+              "said": 0
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "one that says more stays to be judged",
+      "output": {
+        "asked": [
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "体重的事以后别记",
+            "fact": "别记体重",
+            "from": [
+              0
+            ],
+            "standing": {},
+            "supersedes": []
+          }
+        ],
+        "letGo": [],
+        "putOnto": [],
+        "rests": [
+          {
+            "evidence": "体重的事以后别记",
+            "first": 1790000000000000,
+            "lines": [
+              0
+            ]
+          }
+        ],
+        "said": [],
+        "updates": []
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "体重的事以后别记",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 0,
+            "text": "体重的事以后别记",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [
+            {
+              "evidence": "体重的事以后别记",
+              "fact": "别记体重",
+              "replaces": [],
+              "said": 0
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "体重",
+                "fact": "在减肥",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "one something is kept of stays",
+      "output": {
+        "asked": [
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "体重的事以后别记",
+            "fact": "别记体重",
+            "from": [
+              0
+            ],
+            "standing": {},
+            "supersedes": []
+          }
+        ],
+        "letGo": [],
+        "putOnto": [],
+        "rests": [
+          {
+            "evidence": "体重",
+            "first": 1790000000000000,
+            "lines": [
+              0
+            ]
+          },
+          {
+            "evidence": "体重的事以后别记",
+            "first": 1790000000000000,
+            "lines": [
+              0
+            ]
+          }
+        ],
+        "said": [],
+        "updates": [
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "体重",
+            "fact": "在减肥",
+            "from": [
+              0
+            ],
+            "standing": {},
+            "supersedes": [],
+            "topic": "nowhere"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "体重的事以后别记",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 0,
+            "text": "体重的事以后别记",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [
+            {
+              "evidence": "体重的事以后别记",
+              "fact": "别记体重",
+              "replaces": []
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "asked in no line known of",
+      "output": {
+        "asked": [
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "体重的事以后别记",
+            "fact": "别记体重",
+            "from": [],
+            "standing": {},
+            "supersedes": []
+          }
+        ],
+        "letGo": [],
+        "putOnto": [],
+        "rests": [],
+        "said": [],
+        "updates": []
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "gone": true,
+            "message": "7",
+            "text": "推荐你看《海边》",
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "message": "8",
+            "text": "推荐你看《海边》",
+            "theirs": true
+          },
+          {
+            "at": 1790000120000000,
+            "message": "9",
+            "text": "推荐你看《海边》，真的",
+            "theirs": false
+          },
+          {
+            "at": 1790000180000000,
+            "message": "10",
+            "text": "推荐你看《海边》",
+            "theirs": false
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "before": true,
+            "line": 0,
+            "text": "推荐你看《海边》",
+            "who": "you"
+          },
+          {
+            "line": 1,
+            "text": "推荐你看《海边》",
+            "who": "them"
+          },
+          {
+            "line": 2,
+            "text": "推荐你看《海边》，真的",
+            "who": "you"
+          },
+          {
+            "line": 3,
+            "text": "推荐你看《海边》",
+            "who": "you"
+          }
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [
+            "一首歌"
+          ],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "推荐你看《海边》",
+              "hers": false,
+              "said": "我推荐了  《海边》"
+            },
+            {
+              "concepts": [
+                {
+                  "aliases": [],
+                  "name": "海边"
+                }
+              ],
+              "evidence": "真",
+              "hers": true,
+              "said": "我看过《海边》"
+            },
+            {
+              "concepts": null,
+              "evidence": "没有这句",
+              "hers": false,
+              "said": "我说过没有的"
+            }
+          ],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "what she said rests on her lines of this pass",
+      "output": {
+        "asked": [],
+        "letGo": [],
+        "putOnto": [
+          "一首歌"
+        ],
+        "rests": [
+          {
+            "evidence": "推荐你看《海边》",
+            "first": 1790000120000000,
+            "lines": [
+              2,
+              3
+            ]
+          },
+          {
+            "evidence": "真",
+            "first": 1790000120000000,
+            "lines": [
+              2
+            ]
+          }
+        ],
+        "said": [
+          {
+            "concepts": [],
+            "evidence": "推荐你看《海边》",
+            "hers": false,
+            "said": "我推荐了 《海边》"
+          },
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "海边"
+              }
+            ],
+            "evidence": "真",
+            "hers": true,
+            "said": "我看过《海边》"
+          },
+          {
+            "concepts": [],
+            "evidence": "没有这句",
+            "hers": false,
+            "said": "我说过没有的"
+          }
+        ],
+        "updates": []
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "我搬到上海了",
+            "theirs": true
+          },
+          {
+            "at": 1790000000000000,
+            "message": "8",
+            "text": "上海不错",
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "message": "9",
+            "text": "猫的事当我没说",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 0,
+            "text": "我搬到上海了",
+            "who": "them"
+          },
+          {
+            "line": 1,
+            "text": "上海不错",
+            "who": "you"
+          },
+          {
+            "line": 2,
+            "text": "猫的事当我没说",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [
+            {
+              "evidence": "我搬到上海了",
+              "fact": "别记住处",
+              "replaces": [],
+              "said": 2
+            }
+          ],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "我搬到上海了",
+                "fact": "搬到上海",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "a quote two things rest on is one",
+      "output": {
+        "asked": [
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "我搬到上海了",
+            "fact": "别记住处",
+            "from": [
+              2
+            ],
+            "standing": {},
+            "supersedes": []
+          }
+        ],
+        "letGo": [],
+        "putOnto": [],
+        "rests": [
+          {
+            "evidence": "我搬到上海了",
+            "first": 1790000000000000,
+            "lines": [
+              0,
+              2
+            ]
+          }
+        ],
+        "said": [],
+        "updates": [
+          {
+            "concepts": [],
+            "cues": [],
+            "evidence": "我搬到上海了",
+            "fact": "搬到上海",
+            "from": [
+              0
+            ],
+            "standing": {},
+            "supersedes": [],
+            "topic": "nowhere"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "我搬到上海了",
+            "theirs": true
+          },
+          {
+            "at": 1790000000000000,
+            "message": "8",
+            "text": "上海不错",
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "message": "9",
+            "text": "猫的事当我没说",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 3,
+            "text": "我",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "a part of no line",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "我搬到上海了",
+            "theirs": true
+          },
+          {
+            "at": 1790000000000000,
+            "message": "8",
+            "text": "上海不错",
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "message": "9",
+            "text": "猫的事当我没说",
+            "theirs": true
+          }
+        ],
+        "offered": [],
+        "parts": [
+          {
+            "line": 0,
+            "text": "我",
+            "who": "someone"
+          }
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "said by no one known",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "at": 1790000000000000,
+            "message": "7",
+            "text": "我搬到上海了",
+            "theirs": true
+          },
+          {
+            "at": 1790000000000000,
+            "message": "8",
+            "text": "上海不错",
+            "theirs": false
+          },
+          {
+            "at": 1790000060000000,
+            "message": "9",
+            "text": "猫的事当我没说",
+            "theirs": true
+          }
+        ],
+        "parts": [
+          {
+            "line": 0,
+            "text": "我搬到上海了",
+            "who": "them"
+          },
+          {
+            "line": 1,
+            "text": "上海不错",
+            "who": "you"
+          },
+          {
+            "line": 2,
+            "text": "猫的事当我没说",
+            "who": "them"
+          }
+        ],
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "the topics it was shown are not told",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

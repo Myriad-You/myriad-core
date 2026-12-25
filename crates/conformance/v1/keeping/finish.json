@@ -1,0 +1,1382 @@
+{
+  "call": "keeping.finish",
+  "cases": [
+    {
+      "input": {
+        "came": {
+          "how": "paused"
+        },
+        "holds": true,
+        "next": {
+          "from": 1790005940000000,
+          "waiting": 1
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 2,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790000600000000,
+            "times": 2
+          },
+          "from": 1790000600000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "put back while she is off: as before it was taken up, this try not counted",
+      "output": {
+        "after": [],
+        "counts": [],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "outcome": "paused",
+          "ready": 1790005400000000,
+          "unreadFrom": 1790000600000000,
+          "unreadTimes": 1
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "paused"
+        },
+        "holds": true,
+        "next": {
+          "from": 1790002400000000,
+          "waiting": 2
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "put back with an earlier line of theirs that came meanwhile",
+      "output": {
+        "after": [],
+        "counts": [],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790002400000000,
+          "outcome": "paused",
+          "ready": 1790005400000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "paused"
+        },
+        "holds": false,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790000600000000,
+            "times": 1
+          },
+          "from": 1790000600000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "what it was taken up under gone comes before putting back",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [
+          "broughtAlong"
+        ],
+        "do": "done",
+        "holds": "nothing",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "outcome": "stale",
+          "ready": 1790006000000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "allThere": false,
+        "came": {
+          "how": "settled",
+          "letsGo": true
+        },
+        "holds": false,
+        "next": {
+          "from": 1790005940000000,
+          "waiting": 1
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "what it was taken up under gone comes before a message gone",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [],
+        "do": "done",
+        "holds": "next",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790005940000000,
+          "outcome": "stale",
+          "ready": 1790006180000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "model",
+          "why": "model_invalid_output"
+        },
+        "holds": false,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "what it was taken up under gone comes before a failure",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [],
+        "do": "done",
+        "holds": "nothing",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "outcome": "stale",
+          "ready": 1790006000000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "stale"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790000600000000,
+            "times": 1
+          },
+          "from": 1790000600000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "stale before it was gone over",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [
+          "broughtAlong"
+        ],
+        "do": "done",
+        "holds": "nothing",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "outcome": "stale",
+          "ready": 1790006000000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "noChange"
+        },
+        "holds": true,
+        "next": {
+          "from": 1790004200000000,
+          "waiting": 3
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "nothing in it to go over",
+      "output": {
+        "after": [
+          "names",
+          "lookAgain"
+        ],
+        "counts": [],
+        "do": "done",
+        "holds": "next",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790004200000000,
+          "outcome": "no_change",
+          "ready": 1790006000000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "allThere": true,
+        "came": {
+          "how": "settled",
+          "letsGo": true
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "gone over: written first",
+      "output": {
+        "do": "write"
+      }
+    },
+    {
+      "input": {
+        "allThere": true,
+        "came": {
+          "how": "settled"
+        },
+        "holds": true,
+        "next": {
+          "from": 1790005940000000,
+          "waiting": 1
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790000600000000,
+            "times": 1
+          },
+          "from": 1790000600000000,
+          "ready": 1790005400000000,
+          "saidFrom": 1790000300000000,
+          "untold": {
+            "last": 1790005940000000,
+            "since": 1790004800000000,
+            "times": 2
+          }
+        },
+        "wrote": true
+      },
+      "name": "gone over and written: done, what came meanwhile next",
+      "output": {
+        "after": [
+          "names",
+          "lookAgain",
+          "nodes"
+        ],
+        "counts": [
+          "broughtAlong"
+        ],
+        "do": "done",
+        "holds": "next",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790005940000000,
+          "outcome": "applied",
+          "ready": 1790006180000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "allThere": true,
+        "came": {
+          "how": "settled",
+          "letsGo": true
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        },
+        "wrote": false
+      },
+      "name": "gone over, nothing written, lines taken back",
+      "output": {
+        "after": [
+          "names",
+          "lookAgain",
+          "hide",
+          "nodes"
+        ],
+        "counts": [],
+        "do": "done",
+        "holds": "nothing",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "outcome": "no_change",
+          "ready": 1790006000000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "allThere": true,
+        "came": {
+          "how": "settled"
+        },
+        "holds": true,
+        "next": {
+          "from": 1790005940000000,
+          "waiting": 12
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        },
+        "wrote": true
+      },
+      "name": "what came meanwhile fills the box: next at once",
+      "output": {
+        "after": [
+          "names",
+          "lookAgain",
+          "nodes"
+        ],
+        "counts": [],
+        "do": "done",
+        "holds": "next",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790005940000000,
+          "outcome": "applied",
+          "ready": 1790006000000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "allThere": true,
+        "came": {
+          "how": "settled"
+        },
+        "holds": true,
+        "next": {
+          "from": 1790005940000000,
+          "group": true,
+          "waiting": 12
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        },
+        "wrote": true
+      },
+      "name": "a group's box is never full",
+      "output": {
+        "after": [
+          "names",
+          "lookAgain",
+          "nodes"
+        ],
+        "counts": [],
+        "do": "done",
+        "holds": "next",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790005940000000,
+          "outcome": "applied",
+          "ready": 1790006180000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "allThere": false,
+        "came": {
+          "how": "settled"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "a message it read forgotten: tried again without it",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [
+          "askedAgain"
+        ],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "outcome": "storage_failed",
+          "ready": 1790006005000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "allThere": true,
+        "came": {
+          "how": "settled",
+          "rest": 1790003600000000
+        },
+        "holds": true,
+        "next": {
+          "from": 1790005940000000,
+          "waiting": 1
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000,
+          "untold": {
+            "last": 1790005940000000,
+            "since": 1790004800000000,
+            "times": 1
+          }
+        },
+        "wrote": true
+      },
+      "name": "gone over in part, more said meanwhile",
+      "output": {
+        "after": [
+          "lookAgain",
+          "nodes"
+        ],
+        "counts": [],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790003600000000,
+          "outcome": "applied",
+          "ready": 1790006180000000,
+          "saidFrom": 1790003000000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "allThere": true,
+        "came": {
+          "how": "settled",
+          "rest": 1790001800000000
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790000600000000,
+            "times": 2
+          },
+          "from": 1790000600000000,
+          "ready": 1790005400000000
+        },
+        "wrote": true
+      },
+      "name": "gone over in part, within what it brought along",
+      "output": {
+        "after": [
+          "lookAgain",
+          "nodes"
+        ],
+        "counts": [],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 0,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790001800000000,
+            "times": 2
+          },
+          "from": 1790001800000000,
+          "outcome": "applied",
+          "ready": 1790006000000000,
+          "saidFrom": 1790000600000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "allThere": true,
+        "came": {
+          "how": "settled",
+          "letsGo": true,
+          "rest": 1790003000000000
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790000600000000,
+            "times": 2
+          },
+          "from": 1790000600000000,
+          "ready": 1790005400000000,
+          "saidFrom": 1790000300000000
+        },
+        "wrote": false
+      },
+      "name": "gone over in part, past what it brought along",
+      "output": {
+        "after": [
+          "lookAgain",
+          "hide",
+          "nodes"
+        ],
+        "counts": [
+          "broughtAlong"
+        ],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790003000000000,
+          "outcome": "no_change",
+          "ready": 1790006000000000,
+          "saidFrom": 1790000300000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "model",
+          "why": "model_timeout"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "timed out: a moment later",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [
+          "askedAgain"
+        ],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "outcome": "model_timeout",
+          "ready": 1790006005000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "model",
+          "why": "model_invalid_output"
+        },
+        "holds": true,
+        "next": {
+          "from": 1790005940000000,
+          "waiting": 1
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 2,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "unreadable the second time: longer after",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [
+          "unreadable",
+          "askedAgain"
+        ],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 2,
+          "from": 1790003000000000,
+          "outcome": "model_invalid_output",
+          "ready": 1790006030000000,
+          "unreadTimes": 0,
+          "untold": {
+            "last": 1790006000000000,
+            "since": 1790006000000000,
+            "times": 1
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "model",
+          "why": "model_invalid_output"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 3,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "unreadable the third time: left unread",
+      "output": {
+        "after": [
+          "names",
+          "lookAgain"
+        ],
+        "counts": [
+          "unreadable",
+          "leftUnread"
+        ],
+        "do": "done",
+        "holds": "nothing",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "outcome": "model_invalid_output",
+          "ready": 1790006000000000,
+          "unreadFrom": 1790003000000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "model",
+          "why": "model_rejected"
+        },
+        "holds": true,
+        "next": {
+          "from": 1790005940000000,
+          "waiting": 1
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "rejected: left unread at once",
+      "output": {
+        "after": [
+          "names",
+          "lookAgain"
+        ],
+        "counts": [
+          "leftUnread"
+        ],
+        "do": "done",
+        "holds": "next",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790005940000000,
+          "outcome": "model_rejected",
+          "ready": 1790006180000000,
+          "unreadFrom": 1790003000000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "model",
+          "why": "model_quota"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000,
+          "unreadFrom": 1790001200000000,
+          "unreadTimes": 1
+        }
+      },
+      "name": "left unread after an earlier one that still waits",
+      "output": {
+        "after": [
+          "names",
+          "lookAgain"
+        ],
+        "counts": [
+          "leftUnread"
+        ],
+        "do": "done",
+        "holds": "nothing",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "outcome": "model_quota",
+          "ready": 1790006000000000,
+          "unreadFrom": 1790001200000000,
+          "unreadTimes": 1
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "storage"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 3,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790000600000000,
+            "times": 1
+          },
+          "from": 1790000600000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "brought along once and unread: it waits on",
+      "output": {
+        "after": [
+          "names",
+          "lookAgain"
+        ],
+        "counts": [
+          "leftUnread",
+          "broughtAlong"
+        ],
+        "do": "done",
+        "holds": "nothing",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "outcome": "storage_failed",
+          "ready": 1790006000000000,
+          "unreadFrom": 1790000600000000,
+          "unreadTimes": 1
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "model",
+          "why": "model_upstream"
+        },
+        "holds": true,
+        "next": {
+          "from": 1790005940000000,
+          "waiting": 1
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 3,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790000600000000,
+            "times": 2
+          },
+          "from": 1790000600000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "brought along twice and unread: given back, or all of it waits",
+      "output": {
+        "after": [
+          "names",
+          "lookAgain",
+          "givenBack"
+        ],
+        "counts": [
+          "leftUnread",
+          "broughtAlong"
+        ],
+        "do": "done",
+        "giveBack": {
+          "otherwise": {
+            "attempts": 0,
+            "from": 1790005940000000,
+            "outcome": "model_upstream",
+            "ready": 1790006180000000,
+            "unreadFrom": 1790000600000000,
+            "unreadTimes": 2
+          },
+          "since": 1790000600000000,
+          "until": 1790003000000000
+        },
+        "holds": "next",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790005940000000,
+          "outcome": "model_upstream",
+          "ready": 1790006180000000,
+          "unreadFrom": 1790003000000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "unreached",
+          "shown": "model_refused",
+          "why": "model_timeout"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "not all asked about: tried again as the one, counted as the other",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [
+          "askedAgain"
+        ],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "outcome": "model_timeout",
+          "ready": 1790006005000000,
+          "unreadTimes": 0,
+          "untold": {
+            "last": 1790006000000000,
+            "since": 1790006000000000,
+            "times": 0
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "notTold",
+          "why": "model_invalid_output"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 3,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "not told, asked and unreadable: its try not spent",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [
+          "askedAgain"
+        ],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 2,
+          "from": 1790003000000000,
+          "outcome": "not_told_model_invalid_output",
+          "ready": 1790006005000000,
+          "unreadTimes": 0,
+          "untold": {
+            "last": 1790006000000000,
+            "since": 1790006000000000,
+            "times": 1
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "notTold",
+          "why": "model_rate_limited"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "not told, could not be asked: ten minutes",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [
+          "askedAgain"
+        ],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790003000000000,
+          "outcome": "not_told_model_rate_limited",
+          "ready": 1790006600000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "notTold",
+          "why": "model_refused"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "outcome": "not_told_model_refused",
+          "ready": 1790005400000000,
+          "untold": {
+            "last": 1790005940000000,
+            "since": 1790004800000000,
+            "times": 1
+          }
+        }
+      },
+      "name": "not told twice: an hour",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [
+          "askedAgain"
+        ],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790003000000000,
+          "outcome": "not_told_model_refused",
+          "ready": 1790009600000000,
+          "unreadTimes": 0,
+          "untold": {
+            "last": 1790006000000000,
+            "since": 1790004800000000,
+            "times": 1
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "notTold",
+          "why": "model_cut_off"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "outcome": "not_told_model_cut_off",
+          "ready": 1790005400000000,
+          "untold": {
+            "last": 1790005940000000,
+            "since": 1790004800000000,
+            "times": 3
+          }
+        }
+      },
+      "name": "not told so often: an hour",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [
+          "askedAgain"
+        ],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790003000000000,
+          "outcome": "not_told_model_cut_off",
+          "ready": 1790009600000000,
+          "unreadTimes": 0,
+          "untold": {
+            "last": 1790006000000000,
+            "since": 1790004800000000,
+            "times": 4
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "notTold",
+          "why": "model_cut_off"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000,
+          "untold": {
+            "last": 1789880000000000,
+            "since": 1789820000000000,
+            "times": 3
+          }
+        }
+      },
+      "name": "not told after more than a day away: counted from the start",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [
+          "askedAgain"
+        ],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790003000000000,
+          "outcome": "not_told_model_cut_off",
+          "ready": 1790006005000000,
+          "unreadTimes": 0,
+          "untold": {
+            "last": 1790006000000000,
+            "since": 1790006000000000,
+            "times": 1
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "notTold",
+          "why": "model_invalid_output"
+        },
+        "givesUp": true,
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000,
+          "untold": {
+            "last": 1790005940000000,
+            "since": 1790004800000000,
+            "times": 9
+          }
+        }
+      },
+      "name": "not told and given up on: left unread",
+      "output": {
+        "after": [
+          "names",
+          "lookAgain"
+        ],
+        "counts": [
+          "leftUnread"
+        ],
+        "do": "done",
+        "holds": "nothing",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "outcome": "not_told_model_invalid_output",
+          "ready": 1790006000000000,
+          "unreadFrom": 1790003000000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "notTold",
+          "why": "model_unavailable"
+        },
+        "givesUp": true,
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000,
+          "untold": {
+            "last": 1790005940000000,
+            "since": 1790004800000000,
+            "times": 9
+          }
+        }
+      },
+      "name": "given up on, but it could not be asked now: tried on",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [
+          "askedAgain"
+        ],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790003000000000,
+          "outcome": "not_told_model_unavailable",
+          "ready": 1790006600000000,
+          "unreadTimes": 0,
+          "untold": {
+            "last": 1790005940000000,
+            "since": 1790004800000000,
+            "times": 9
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "model",
+          "why": "model_transport"
+        },
+        "holds": true,
+        "now": 1790006000999999,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000007,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "the queue's clock is whole seconds",
+      "output": {
+        "after": [
+          "lookAgain"
+        ],
+        "counts": [
+          "askedAgain"
+        ],
+        "do": "done",
+        "holds": "same",
+        "judge": false,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000007,
+          "outcome": "model_transport",
+          "ready": 1790006005000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "model",
+          "why": "model_asleep"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "refused: a failure with no such word",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "model"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "refused: a failure with none said",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "forgotten"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "refused: an end there is none of",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "paused",
+          "rest": 1790003600000000
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "refused: a rest of what was not gone over",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "settled"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "refused: gone over, not said whether its messages are all there",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "came": {
+          "how": "paused"
+        },
+        "holds": true,
+        "now": 1790006000000000,
+        "owner": 7,
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "refused: an unknown field",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}
