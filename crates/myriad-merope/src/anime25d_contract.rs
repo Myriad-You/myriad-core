@@ -10,6 +10,10 @@ const FIGURE_VERSION: u64 = 8;
 /// Version 9 has version 8's identity and axes; what it adds (a figure split into
 /// pieces: the layers' `piece`, the playback's piece table) is not checked here.
 const PIECES_VERSION: u64 = 9;
+/// Version 10 has version 9's identity and axes; what it adds (the playback's
+/// `drawing`: draw order, clips, eyes and a mouth of the figure's own) is not
+/// checked here either.
+const DRAWING_VERSION: u64 = 10;
 const MAX_CREDITS: usize = 16;
 /// Credit texts are measured in UTF-16 code units, as the players measure them.
 const MAX_CREDIT_UNITS: usize = 512;
@@ -34,7 +38,7 @@ impl PackageFormat {
     }
 }
 
-const FORMATS: [PackageFormat; 3] = [
+const FORMATS: [PackageFormat; 4] = [
     PackageFormat {
         version: PLAYBACK_VERSION,
         kind: PLAYBACK_KIND,
@@ -51,6 +55,13 @@ const FORMATS: [PackageFormat; 3] = [
     },
     PackageFormat {
         version: PIECES_VERSION,
+        kind: FIGURE_KIND,
+        engine: None,
+        axes: ["headYaw", "headPitch", "lidCloseL", "lidCloseR", "jaw"],
+        credits: true,
+    },
+    PackageFormat {
+        version: DRAWING_VERSION,
         kind: FIGURE_KIND,
         engine: None,
         axes: ["headYaw", "headPitch", "lidCloseL", "lidCloseR", "jaw"],
@@ -792,7 +803,7 @@ mod tests {
             "v7 still requires its engine"
         );
 
-        for version in [6, 10] {
+        for version in [6, 11] {
             for mut package in [sample_playback(), sample_figure()] {
                 package["version"] = serde_json::json!(version);
                 assert!(!playback_is_valid(&package), "{version}");
@@ -801,33 +812,35 @@ mod tests {
     }
 
     #[test]
-    fn version_9_has_the_identity_and_axes_of_8() {
-        let mut figure = sample_figure();
-        figure["version"] = serde_json::json!(PIECES_VERSION);
-        assert!(playback_is_valid(&figure));
+    fn versions_9_and_10_have_the_identity_and_axes_of_8() {
+        for version in [PIECES_VERSION, DRAWING_VERSION] {
+            let mut figure = sample_figure();
+            figure["version"] = serde_json::json!(version);
+            assert!(playback_is_valid(&figure));
 
-        let mut playback = sample_playback();
-        playback["version"] = serde_json::json!(PIECES_VERSION);
-        assert!(!playback_is_valid(&playback), "v9 with the v7 kind");
+            let mut playback = sample_playback();
+            playback["version"] = serde_json::json!(version);
+            assert!(!playback_is_valid(&playback), "v{version} with the v7 kind");
 
-        let mut bare = figure.clone();
-        bare.as_object_mut().unwrap().remove("credits");
-        assert!(!playback_is_valid(&bare), "v9 requires its credits");
+            let mut bare = figure.clone();
+            bare.as_object_mut().unwrap().remove("credits");
+            assert!(!playback_is_valid(&bare), "v{version} requires its credits");
 
-        let mut with_v7_axes = figure.clone();
-        with_v7_axes["shellProfile"]["poseCorrections"] = serde_json::json!([v7_correction()]);
-        assert!(!playback_is_valid(&with_v7_axes), "v9 with v7 axes");
+            let mut with_v7_axes = figure.clone();
+            with_v7_axes["shellProfile"]["poseCorrections"] = serde_json::json!([v7_correction()]);
+            assert!(!playback_is_valid(&with_v7_axes), "v{version} with v7 axes");
 
-        let mut package = figure.clone();
-        assert!(replace_anime25d_pose_corrections(
-            &mut package,
-            &serde_json::json!([v8_correction()])
-        ));
-        assert_eq!(package["version"], serde_json::json!(PIECES_VERSION));
-        assert!(!replace_anime25d_pose_corrections(
-            &mut figure,
-            &serde_json::json!([v7_correction()])
-        ));
+            let mut package = figure.clone();
+            assert!(replace_anime25d_pose_corrections(
+                &mut package,
+                &serde_json::json!([v8_correction()])
+            ));
+            assert_eq!(package["version"], serde_json::json!(version));
+            assert!(!replace_anime25d_pose_corrections(
+                &mut figure,
+                &serde_json::json!([v7_correction()])
+            ));
+        }
     }
 
     #[test]
