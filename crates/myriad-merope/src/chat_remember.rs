@@ -1,8 +1,14 @@
 //! Keeping what someone tells her, the rules of it: whether a line is worth
 //! extracting from, what she is asked, and the shape of what she keeps.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
+
+mod words;
+pub use words::{
+    memory_user_text, persona_remember_insert, should_extract_chat_remember,
+    should_extract_chat_remember_against, words_of,
+};
 
 pub const EXTRACT_SCHEMA_NAME: &str = "merope_chat_remember";
 
@@ -334,7 +340,8 @@ pub const MAX_ASKED: usize = 4;
 /// for good. Going over a private talk is shown all of it, for that is
 /// where they take it back or narrow it; nothing else that keeps what they
 /// say is, and the host holds what that gives to it (`not_to_keep`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Asked {
     pub fact: String,
     pub evidence: String,
@@ -713,7 +720,8 @@ pub(crate) fn one_spaced(text: &str) -> String {
 }
 
 /// One fact a stretch of talk gives to keep for good.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Lasting {
     pub fact: String,
     pub evidence: String,
@@ -738,7 +746,8 @@ pub struct Lasting {
 }
 
 /// An entry of what she knew for good they took back ([`Settled::took_back`]).
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TookBack {
     /// The entry, verbatim.
     pub entry: String,
@@ -746,11 +755,13 @@ pub struct TookBack {
     /// the answer gave none, or one out of the stretch or not theirs. The
     /// host can ask again about that line before letting go of anything
     /// for good: with none, there is nothing to ask about.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub said: Option<usize>,
 }
 
 /// What going over a stretch gives ([`parse_settle`]).
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Settled {
     /// Facts to keep for good, each with what it replaces.
     pub lasting: Vec<Lasting>,

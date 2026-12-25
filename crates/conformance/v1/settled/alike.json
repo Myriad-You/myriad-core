@@ -1,0 +1,284 @@
+{
+  "call": "settled.alike",
+  "cases": [
+    {
+      "input": {
+        "unshown": [
+          {
+            "text": "喜欢喝咖啡"
+          },
+          {
+            "text": "周五要考试"
+          },
+          {
+            "text": "周六要考试了"
+          },
+          {
+            "text": "周六考试"
+          }
+        ],
+        "updates": [
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "考试"
+              }
+            ],
+            "fact": "周六考试"
+          }
+        ]
+      },
+      "name": "the two most alike, first the most",
+      "output": {
+        "pairs": [
+          {
+            "known": "周六考试",
+            "update": 0
+          },
+          {
+            "known": "周六要考试了",
+            "update": 0
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "unshown": [
+          {
+            "text": "喜欢喝咖啡"
+          },
+          {
+            "text": "周五要考试"
+          },
+          {
+            "text": "周六要考试了"
+          },
+          {
+            "text": "周六考试"
+          }
+        ],
+        "updates": [
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "考试"
+              }
+            ],
+            "fact": "周六考试"
+          },
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "考试"
+              }
+            ],
+            "fact": "周六考试"
+          },
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "考试"
+              }
+            ],
+            "fact": "周六考试"
+          },
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "考试"
+              }
+            ],
+            "fact": "周六考试"
+          }
+        ]
+      },
+      "name": "six at most",
+      "output": {
+        "pairs": [
+          {
+            "known": "周六考试",
+            "update": 0
+          },
+          {
+            "known": "周六要考试了",
+            "update": 0
+          },
+          {
+            "known": "周六考试",
+            "update": 1
+          },
+          {
+            "known": "周六要考试了",
+            "update": 1
+          },
+          {
+            "known": "周六考试",
+            "update": 2
+          },
+          {
+            "known": "周六要考试了",
+            "update": 2
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "unshown": [
+          {
+            "text": "喜欢喝咖啡"
+          },
+          {
+            "text": "周五要考试"
+          },
+          {
+            "text": "周六要考试了"
+          },
+          {
+            "text": "周六考试"
+          }
+        ],
+        "updates": [
+          {
+            "fact": "在学吉他"
+          },
+          {}
+        ]
+      },
+      "name": "a taking back is like nothing",
+      "output": {
+        "pairs": []
+      }
+    },
+    {
+      "input": {
+        "unshown": [
+          {
+            "concepts": [
+              {
+                "aliases": [
+                  "牙医"
+                ],
+                "name": "看牙"
+              }
+            ],
+            "text": "周五要去医院看牙"
+          }
+        ],
+        "updates": [
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "复查"
+              }
+            ],
+            "fact": "周五要去医院复查"
+          }
+        ]
+      },
+      "name": "about different things",
+      "output": {
+        "pairs": []
+      }
+    },
+    {
+      "input": {
+        "unshown": [
+          {
+            "concepts": [
+              {
+                "aliases": [
+                  "复查"
+                ],
+                "name": "看牙"
+              }
+            ],
+            "text": "周五要去医院看牙"
+          },
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "医院"
+              }
+            ],
+            "text": "周五去医院"
+          }
+        ],
+        "updates": [
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "复查"
+              }
+            ],
+            "fact": "周五要去医院复查"
+          }
+        ]
+      },
+      "name": "a name in common, or one naming the other",
+      "output": {
+        "pairs": [
+          {
+            "known": "周五去医院",
+            "update": 0
+          },
+          {
+            "known": "周五要去医院看牙",
+            "update": 0
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "unshown": [
+          {
+            "text": "周五要考试"
+          }
+        ],
+        "updates": [
+          {
+            "concepts": [
+              {
+                "aliases": [],
+                "name": "考试"
+              }
+            ],
+            "fact": "考试改到周六下午"
+          },
+          {
+            "fact": "考试改到周六下午"
+          }
+        ]
+      },
+      "name": "the same subject needs less in common",
+      "output": {
+        "pairs": [
+          {
+            "known": "周五要考试",
+            "update": 0
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "updates": []
+      },
+      "name": "no unshown",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

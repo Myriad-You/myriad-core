@@ -46,6 +46,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use myriad_persona_sync::canonical::sha256_hex;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -1542,7 +1543,7 @@ pub fn step_batch_read(input: BatchStepReadInput) -> Result<BatchStepRead, NodeE
 
 /// One of a node's `node.standing` rows, as far as [`build_due`] needs:
 /// who wrote it (`her`, `rule`, …).
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct StandingRowIn {
     pub author: String,
@@ -1555,7 +1556,7 @@ pub struct StandingRowIn {
 
 /// A node a stretch's facts are put on, and its `node.standing` rows:
 /// every one not forgotten, ended ones too.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DueNodeIn {
     pub node: String,
@@ -1618,6 +1619,18 @@ pub fn build_due(input: &BuildDueInput) -> BuildDue {
         due: !nodes.is_empty(),
         nodes,
     }
+}
+
+/// Which entries `folded` (a node as folded) holds: a digest of their row
+/// ids, those a merge brought in too. Kept with a node built to nothing: it
+/// is built again only once this is another.
+pub fn seen(folded: &Value) -> String {
+    let entries = folded["entries"].as_array().into_iter().flatten();
+    let mut rows: Vec<&str> = entries
+        .map(|entry| entry["row"].as_str().unwrap_or_default())
+        .collect();
+    rows.sort_unstable();
+    sha256_hex(rows.join("\n").as_bytes())[..24].to_string()
 }
 
 /// One node to build: the node, which of the memories on it she still holds

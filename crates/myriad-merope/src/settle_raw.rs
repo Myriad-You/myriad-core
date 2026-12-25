@@ -15,6 +15,7 @@
 //!
 //! All of them go over the same way; only who asks differs.
 
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::chat_remember::{
@@ -23,7 +24,10 @@ use crate::chat_remember::{
     read_requests, read_settle, settle_evidence_holds, settle_schema, strip_json_fence, taken_back,
 };
 
+mod again;
 pub mod stretch;
+
+pub use again::asked_for_again;
 
 pub const RAW_SETTLE_SCHEMA_NAME: &str = "merope_chat_settle_raw";
 
@@ -407,7 +411,8 @@ pub fn raw_settle_schema() -> serde_json::Value {
 
 /// Something she said worth keeping having said, as going over gives it:
 /// `hers` when it is about herself (`own`), with what it is about.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SaidLine {
     pub said: String,
     pub evidence: String,
@@ -417,7 +422,8 @@ pub struct SaidLine {
 
 /// Counts of items in a raw-settle answer dropped during parsing, by reason
 /// (counts only, never words).
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RawDropped {
     pub raw_lasting: usize,
     pub empty_or_too_long: usize,
@@ -431,17 +437,18 @@ pub struct RawDropped {
 }
 
 impl RawDropped {
-    /// Add `other`'s counts into `self`.
+    /// Add `other`'s counts into `self`; a count from outside that would run
+    /// over stays at the most.
     pub fn merge(&mut self, other: &Self) {
-        self.raw_lasting += other.raw_lasting;
-        self.empty_or_too_long += other.empty_or_too_long;
-        self.bad_evidence += other.bad_evidence;
-        self.changed_language += other.changed_language;
-        self.outside_only += other.outside_only;
-        self.let_go += other.let_go;
-        self.over_limit += other.over_limit;
-        self.said_dropped += other.said_dropped;
-        self.put_onto_dropped += other.put_onto_dropped;
+        self.raw_lasting = self.raw_lasting.saturating_add(other.raw_lasting);
+        self.empty_or_too_long = self.empty_or_too_long.saturating_add(other.empty_or_too_long);
+        self.bad_evidence = self.bad_evidence.saturating_add(other.bad_evidence);
+        self.changed_language = self.changed_language.saturating_add(other.changed_language);
+        self.outside_only = self.outside_only.saturating_add(other.outside_only);
+        self.let_go = self.let_go.saturating_add(other.let_go);
+        self.over_limit = self.over_limit.saturating_add(other.over_limit);
+        self.said_dropped = self.said_dropped.saturating_add(other.said_dropped);
+        self.put_onto_dropped = self.put_onto_dropped.saturating_add(other.put_onto_dropped);
     }
 
     /// Whether anything in the answer was dropped during parsing.
@@ -458,7 +465,8 @@ impl RawDropped {
 }
 
 /// What going over a stretch from its lines gives ([`parse_raw_settle`]).
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RawSettled {
     /// Facts to keep for good, what of `known` they replace, and what of it
     /// they took back. Each fact's `from` is indexes of their lines.
@@ -493,7 +501,8 @@ pub struct RawSettled {
 }
 
 /// A fact kept from lines they took back ([`RawSettled::doubted`]).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Doubted {
     /// Its place among the facts kept.
     pub fact: usize,

@@ -28,6 +28,8 @@ mod filter;
 mod grants;
 mod group;
 mod handoff;
+mod keeping;
+mod keeping_steps;
 mod link;
 mod log;
 mod memory;
@@ -48,6 +50,7 @@ mod screen;
 mod self_state;
 mod serial;
 mod settle;
+mod settled;
 mod soup;
 mod speaking;
 mod speech;
@@ -194,6 +197,16 @@ const CALLS: &[(&str, Call)] = &[
     ("inner.system", prompts::inner_system),
     ("inner.system_for", prompts::inner_system_for),
     ("inner.system_for_group", prompts::inner_system_for_group),
+    ("keeping.apply_one", keeping::apply_one),
+    ("keeping.finish", keeping::finish),
+    ("keeping.nodes_begin", keeping_steps::nodes_begin),
+    (
+        "keeping.not_to_keep_begin",
+        keeping_steps::not_to_keep_begin,
+    ),
+    ("keeping.pass_begin", keeping_steps::pass_begin),
+    ("keeping.step", keeping_steps::step),
+    ("keeping.take_up", keeping::take_up),
     ("lease.behind", log::lease_behind),
     ("lease.here", log::lease_here),
     ("lease.move", log::lease_move),
@@ -441,6 +454,15 @@ const CALLS: &[(&str, Call)] = &[
     ("settle.pass", settle::pass),
     ("settle.read_with", settle::read_with),
     ("settle.up_to", settle::up_to),
+    ("settled.alike", settled::alike),
+    ("settled.already", settled::already),
+    ("settled.asked_again", settled::asked_again),
+    ("settled.given", settled::given),
+    ("settled.items", settled::items),
+    ("settled.leave_out", settled::leave_out),
+    ("settled.put_together", settled::put_together),
+    ("settled.quotes", settled::quotes),
+    ("settled.words", settled::words),
     (
         "sharing.come_back_reason",
         prompts::sharing_come_back_reason,

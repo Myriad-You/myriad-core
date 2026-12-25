@@ -1,0 +1,72 @@
+{
+  "call": "settled.asked_again",
+  "cases": [
+    {
+      "input": {
+        "asked": [
+          "别记体重"
+        ],
+        "newly": []
+      },
+      "name": "nothing newly asked",
+      "output": {
+        "asked": [
+          "别记体重"
+        ]
+      }
+    },
+    {
+      "input": {
+        "asked": [
+          "别记体重",
+          "别记工作"
+        ],
+        "newly": [
+          {
+            "evidence": "身材的事别记",
+            "fact": "别记身材",
+            "replaces": [
+              "别记体重"
+            ],
+            "said": 0
+          },
+          {
+            "evidence": "工作别记",
+            "fact": "别记工作",
+            "replaces": [],
+            "said": 1
+          },
+          {
+            "evidence": "身材别记",
+            "fact": "别记身材",
+            "replaces": [],
+            "said": 2
+          }
+        ]
+      },
+      "name": "one narrowed, one asked already, one new twice",
+      "output": {
+        "asked": [
+          "别记工作",
+          "别记身材"
+        ]
+      }
+    },
+    {
+      "input": {
+        "asked": [],
+        "newly": [
+          {
+            "evidence": "工作别记",
+            "fact": "别记工作"
+          }
+        ]
+      },
+      "name": "no replaces",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

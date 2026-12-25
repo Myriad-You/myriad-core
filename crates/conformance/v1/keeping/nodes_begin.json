@@ -1,0 +1,210 @@
+{
+  "call": "keeping.nodes_begin",
+  "cases": [
+    {
+      "input": {
+        "audience": "personal:7",
+        "of": {
+          "committed": {
+            "facts": [
+              {
+                "fact": "每周六去学陶艺",
+                "topic": {
+                  "new": {
+                    "aliases": [],
+                    "name": "陶艺"
+                  }
+                }
+              },
+              {
+                "fact": "生日是三月一日",
+                "standing": {
+                  "happened": {
+                    "from": "2026-03-01"
+                  }
+                },
+                "topic": "aboutThem"
+              }
+            ],
+            "theirKey": "person:7"
+          }
+        },
+        "owner": 7
+      },
+      "name": "what a stretch kept: her mind held first",
+      "output": {
+        "state": {
+          "nodes": {
+            "begun": {
+              "audience": "personal:7",
+              "of": {
+                "committed": {
+                  "facts": [
+                    {
+                      "fact": "每周六去学陶艺",
+                      "topic": {
+                        "new": {
+                          "aliases": [],
+                          "name": "陶艺"
+                        }
+                      }
+                    },
+                    {
+                      "fact": "生日是三月一日",
+                      "standing": {
+                        "happened": {
+                          "from": "2026-03-01"
+                        }
+                      },
+                      "topic": "aboutThem"
+                    }
+                  ],
+                  "theirKey": "person:7"
+                }
+              },
+              "owner": 7
+            },
+            "got": []
+          }
+        },
+        "turn": {
+          "lane": "nodes",
+          "nth": 0
+        },
+        "wants": [
+          {
+            "want": "holdMind"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "of": {
+          "put": [
+            {
+              "memory": "m1",
+              "replaced": true,
+              "text": "每周六去学陶艺"
+            }
+          ]
+        },
+        "owner": 7
+      },
+      "name": "facts put before: only how things stand, her mind held already",
+      "output": {
+        "state": {
+          "nodes": {
+            "begun": {
+              "audience": "personal:7",
+              "of": {
+                "put": [
+                  {
+                    "memory": "m1",
+                    "replaced": true,
+                    "text": "每周六去学陶艺"
+                  }
+                ]
+              },
+              "owner": 7
+            },
+            "got": []
+          }
+        },
+        "turn": {
+          "lane": "nodes",
+          "nth": 0
+        },
+        "wants": [
+          {
+            "audience": "personal:7",
+            "want": "write",
+            "what": "takenBack"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "of": {
+          "committed": {
+            "facts": [
+              {
+                "fact": "每周六去学陶艺",
+                "topic": {
+                  "new": {
+                    "aliases": [],
+                    "name": "陶艺"
+                  }
+                }
+              }
+            ],
+            "theirKey": "person:7"
+          }
+        },
+        "owner": 0
+      },
+      "name": "of no one, nothing",
+      "output": {
+        "done": {
+          "how": "onNodes",
+          "placed": 0,
+          "written": 0
+        },
+        "wants": []
+      }
+    },
+    {
+      "input": {
+        "audience": "group:7:telegram:1",
+        "of": {
+          "put": []
+        },
+        "owner": 7
+      },
+      "name": "a group's is not taken",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "of": {
+          "committed": {
+            "facts": [
+              {
+                "fact": "每周六去学陶艺",
+                "topic": {
+                  "new": {
+                    "aliases": [],
+                    "name": "陶艺"
+                  }
+                }
+              }
+            ],
+            "theirKey": "her"
+          }
+        },
+        "owner": 7
+      },
+      "name": "their node goes by a person's key",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "audience": "personal:7",
+        "owner": 7
+      },
+      "name": "told neither of the two",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

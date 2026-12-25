@@ -18,6 +18,7 @@ mod grants;
 mod group;
 mod habits;
 mod handoff;
+mod keeping;
 mod known;
 mod link;
 mod log;
@@ -39,6 +40,7 @@ mod remembering;
 mod screen;
 mod self_state;
 mod settle;
+mod settled;
 mod speech;
 mod sync;
 mod visual;
@@ -144,6 +146,7 @@ fn every_call_is_tested_and_version_lists_them() {
     .chain(group::TESTED.iter().copied())
     .chain(habits::TESTED.iter().copied())
     .chain(handoff::TESTED.iter().copied())
+    .chain(keeping::TESTED.iter().copied())
     .chain(known::TESTED.iter().copied())
     .chain(link::TESTED.iter().copied())
     .chain(log::TESTED.iter().copied())
@@ -162,6 +165,7 @@ fn every_call_is_tested_and_version_lists_them() {
     .chain(screen::TESTED.iter().copied())
     .chain(self_state::TESTED.iter().copied())
     .chain(settle::TESTED.iter().copied())
+    .chain(settled::TESTED.iter().copied())
     .chain(speech::TESTED.iter().copied())
     .chain(sync::TESTED.iter().copied())
     .chain(visual::TESTED.iter().copied())

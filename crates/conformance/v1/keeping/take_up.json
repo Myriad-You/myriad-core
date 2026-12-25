@@ -1,0 +1,247 @@
+{
+  "call": "keeping.take_up",
+  "cases": [
+    {
+      "input": {
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "taken up for the first time",
+      "output": {
+        "do": "take",
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "next": {
+          "from": 1790005940000000,
+          "waiting": 1
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790003000000000,
+          "ready": 1790005400000000,
+          "unreadFrom": 1790000600000000,
+          "unreadTimes": 1
+        }
+      },
+      "name": "taken up with what one before it left unread",
+      "output": {
+        "do": "take",
+        "stretch": {
+          "attempts": 1,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790000600000000,
+            "times": 2
+          },
+          "from": 1790000600000000,
+          "ready": 1790005400000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 2,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790000600000000,
+            "times": 1
+          },
+          "from": 1790000600000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "taken up again, what it brought along still with it",
+      "output": {
+        "do": "take",
+        "stretch": {
+          "attempts": 3,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790000600000000,
+            "times": 1
+          },
+          "from": 1790000600000000,
+          "ready": 1790005400000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 3,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "its tries spent: whether it holds is asked",
+      "output": {
+        "do": "askHolds"
+      }
+    },
+    {
+      "input": {
+        "holds": true,
+        "next": {
+          "from": 1790005940000000,
+          "waiting": 1
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 3,
+          "from": 1790003000000000,
+          "outcome": "model_timeout",
+          "ready": 1790005400000000,
+          "saidFrom": 1790002700000000
+        }
+      },
+      "name": "its tries spent, and it holds: left unread",
+      "output": {
+        "after": [],
+        "counts": [
+          "leftUnread"
+        ],
+        "do": "done",
+        "holds": "next",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790005940000000,
+          "outcome": "attempts_exhausted",
+          "ready": 1790006180000000,
+          "unreadFrom": 1790003000000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "holds": true,
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 3,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790000600000000,
+            "times": 2
+          },
+          "from": 1790000600000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "its tries spent, brought along twice: given back",
+      "output": {
+        "after": [
+          "givenBack"
+        ],
+        "counts": [
+          "leftUnread",
+          "broughtAlong"
+        ],
+        "do": "done",
+        "giveBack": {
+          "otherwise": {
+            "attempts": 0,
+            "outcome": "attempts_exhausted",
+            "ready": 1790006000000000,
+            "unreadFrom": 1790000600000000,
+            "unreadTimes": 2
+          },
+          "since": 1790000600000000,
+          "until": 1790003000000000
+        },
+        "holds": "nothing",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "outcome": "attempts_exhausted",
+          "ready": 1790006000000000,
+          "unreadFrom": 1790003000000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "holds": false,
+        "next": {
+          "from": 1790005940000000,
+          "waiting": 1
+        },
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 3,
+          "brought": {
+            "own": 1790003000000000,
+            "since": 1790000600000000,
+            "times": 2
+          },
+          "from": 1790000600000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "its tries spent, and it no longer holds: nothing of it waits",
+      "output": {
+        "after": [],
+        "counts": [
+          "broughtAlong"
+        ],
+        "do": "done",
+        "holds": "next",
+        "judge": true,
+        "stretch": {
+          "attempts": 0,
+          "from": 1790005940000000,
+          "outcome": "attempts_exhausted",
+          "ready": 1790006180000000,
+          "unreadTimes": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "stretch": {
+          "attempts": 1,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "refused: no now",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "now": 1790006000000000,
+        "stretch": {
+          "attempts": 300,
+          "from": 1790003000000000,
+          "ready": 1790005400000000
+        }
+      },
+      "name": "refused: tries past what a job counts",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

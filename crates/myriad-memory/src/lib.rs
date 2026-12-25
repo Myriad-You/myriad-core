@@ -5,6 +5,8 @@
 
 pub mod ends;
 pub mod fade;
+pub mod keep;
+pub mod quoted;
 pub mod recall;
 pub mod record;
 pub mod shown;

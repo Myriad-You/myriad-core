@@ -1,0 +1,182 @@
+{
+  "call": "settled.items",
+  "cases": [
+    {
+      "input": {
+        "settled": {
+          "asked": [],
+          "doubted": [
+            {
+              "fact": 0,
+              "replaces": []
+            },
+            {
+              "fact": 2,
+              "replaces": [
+                "旧的"
+              ]
+            }
+          ],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [
+            4
+          ],
+          "letGo": [],
+          "putOnto": [
+            "一部片",
+            "一首歌"
+          ],
+          "said": [
+            {
+              "concepts": null,
+              "evidence": "说过一",
+              "hers": false,
+              "said": "我说过一"
+            },
+            {
+              "concepts": [
+                {
+                  "aliases": [],
+                  "name": "书"
+                }
+              ],
+              "evidence": "说过二",
+              "hers": true,
+              "said": "我说过二"
+            }
+          ],
+          "settled": {
+            "lasting": [
+              {
+                "concepts": [],
+                "evidence": "甲事",
+                "fact": "甲事",
+                "from": [
+                  0
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "乙事",
+                "fact": "乙事",
+                "from": [
+                  1
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              },
+              {
+                "concepts": [],
+                "evidence": "丙事",
+                "fact": "丙事",
+                "from": [
+                  2
+                ],
+                "replaces": [],
+                "standing": {},
+                "topic": "nowhere",
+                "whenFor": []
+              }
+            ],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "facts, then what she said, then what they suggested",
+      "output": {
+        "items": [
+          "甲事",
+          "乙事",
+          "丙事",
+          "我说过一",
+          "我说过二",
+          "一部片",
+          "一首歌"
+        ]
+      }
+    },
+    {
+      "input": {
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "nothing",
+      "output": {
+        "items": []
+      }
+    },
+    {
+      "input": {
+        "settled": {
+          "asked": [],
+          "doubted": [],
+          "dropped": {
+            "badEvidence": 0,
+            "changedLanguage": 0,
+            "emptyOrTooLong": 0,
+            "letGo": 0,
+            "outsideOnly": 0,
+            "overLimit": 0,
+            "putOntoDropped": 0,
+            "rawLasting": 0,
+            "saidDropped": 0
+          },
+          "left": [],
+          "letGo": [],
+          "more": 1,
+          "putOnto": [],
+          "said": [],
+          "settled": {
+            "lasting": [],
+            "tookBack": [],
+            "unkeptReplaces": 0
+          }
+        }
+      },
+      "name": "a field it does not know",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,198 @@
+{
+  "call": "settled.quotes",
+  "cases": [
+    {
+      "input": {
+        "evidence": "我周五有考试",
+        "lines": [
+          "对了我周五有考试呢",
+          "周五"
+        ]
+      },
+      "name": "one excerpt, in the line that says it",
+      "output": {
+        "quotes": [
+          {
+            "lines": [
+              0
+            ],
+            "text": "我周五有考试",
+            "whole": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "evidence": "我周五有考试 / 不是",
+        "lines": [
+          "我周五有考试",
+          "这不是我的",
+          "不是。"
+        ]
+      },
+      "name": "several joined: a few words are a whole line",
+      "output": {
+        "quotes": [
+          {
+            "lines": [],
+            "text": "我周五有考试 / 不是",
+            "whole": false
+          },
+          {
+            "lines": [
+              0
+            ],
+            "text": "我周五有考试",
+            "whole": false
+          },
+          {
+            "lines": [
+              2
+            ],
+            "text": "不是",
+            "whole": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "evidence": "不是",
+        "lines": [
+          "这不是我的",
+          "好的"
+        ]
+      },
+      "name": "a few words in one line only are of it",
+      "output": {
+        "quotes": [
+          {
+            "lines": [
+              0
+            ],
+            "text": "不是",
+            "whole": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "evidence": "不是",
+        "lines": [
+          "这不是我的",
+          "那不是他的"
+        ]
+      },
+      "name": "a few words in several lines are of none",
+      "output": {
+        "quotes": [
+          {
+            "lines": [],
+            "text": "不是",
+            "whole": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "evidence": "打 9 / 10 分",
+        "lines": [
+          "我给它打 9 / 10 分吧",
+          "还差 10 分"
+        ]
+      },
+      "name": "a line with the mark in its own words",
+      "output": {
+        "quotes": [
+          {
+            "lines": [
+              0
+            ],
+            "text": "打 9 / 10 分",
+            "whole": false
+          },
+          {
+            "lines": [],
+            "text": "打 9",
+            "whole": true
+          },
+          {
+            "lines": [],
+            "text": "10 分",
+            "whole": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "evidence": "上周养了一只猫 / 叫年糕 / 嗯 / 叫年糕",
+        "lines": [
+          "上周养了一只猫，\n叫年糕",
+          "叫年糕"
+        ]
+      },
+      "name": "the same said twice is quoted once",
+      "output": {
+        "quotes": [
+          {
+            "lines": [],
+            "text": "上周养了一只猫 / 叫年糕 / 嗯 / 叫年糕",
+            "whole": false
+          },
+          {
+            "lines": [
+              0
+            ],
+            "text": "上周养了一只猫",
+            "whole": false
+          },
+          {
+            "lines": [
+              1
+            ],
+            "text": "叫年糕",
+            "whole": true
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "evidence": "{\"day\":\"2026-10-01\"}",
+        "lines": [
+          "{\"day\":\"2026-10-01\"}"
+        ]
+      },
+      "name": "a record quotes nothing",
+      "output": {
+        "quotes": []
+      }
+    },
+    {
+      "input": {
+        "evidence": " 嗯 ",
+        "lines": [
+          "嗯"
+        ]
+      },
+      "name": "one character quotes nothing",
+      "output": {
+        "quotes": []
+      }
+    },
+    {
+      "input": {
+        "evidence": "我周五有考试"
+      },
+      "name": "no lines given",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}

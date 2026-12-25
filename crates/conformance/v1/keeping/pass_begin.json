@@ -1,0 +1,164 @@
+{
+  "call": "keeping.pass_begin",
+  "cases": [
+    {
+      "input": {
+        "from": 1790000000000000,
+        "last": 1790000060000000,
+        "owner": 7,
+        "placing": {
+          "schema": {
+            "type": "object"
+          },
+          "system": "Where each goes."
+        }
+      },
+      "name": "the time it has begins first",
+      "output": {
+        "state": {
+          "pass": {
+            "begun": {
+              "from": 1790000000000000,
+              "last": 1790000060000000,
+              "owner": 7,
+              "placing": {
+                "schema": {
+                  "type": "object"
+                },
+                "system": "Where each goes."
+              },
+              "read": []
+            },
+            "got": {
+              "pass": []
+            }
+          }
+        },
+        "turn": {
+          "lane": "pass",
+          "nth": 0
+        },
+        "wants": [
+          {
+            "after": 90000000,
+            "deadline": "pass",
+            "want": "startDeadline"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "from": 1790000000000000,
+        "last": 1790000060000000,
+        "owner": 7,
+        "partway": {
+          "message": "m1",
+          "parts": 2
+        },
+        "placing": {
+          "schema": {
+            "type": "object"
+          },
+          "system": "Where each goes."
+        },
+        "read": [
+          {
+            "at": 1789999970000000,
+            "message": "m1"
+          }
+        ]
+      },
+      "name": "with lines read lately, and a message ended within",
+      "output": {
+        "state": {
+          "pass": {
+            "begun": {
+              "from": 1790000000000000,
+              "last": 1790000060000000,
+              "owner": 7,
+              "partway": {
+                "message": "m1",
+                "parts": 2
+              },
+              "placing": {
+                "schema": {
+                  "type": "object"
+                },
+                "system": "Where each goes."
+              },
+              "read": [
+                {
+                  "at": 1789999970000000,
+                  "message": "m1"
+                }
+              ]
+            },
+            "got": {
+              "pass": []
+            }
+          }
+        },
+        "turn": {
+          "lane": "pass",
+          "nth": 0
+        },
+        "wants": [
+          {
+            "after": 90000000,
+            "deadline": "pass",
+            "want": "startDeadline"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "from": 1790000000000000,
+        "last": 1790000000000000,
+        "placing": {
+          "schema": {
+            "type": "object"
+          },
+          "system": "Where each goes."
+        }
+      },
+      "name": "no one's",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "from": 1790000000000000,
+        "last": 1790000060000000,
+        "owner": 7,
+        "partway": {
+          "parts": 1
+        },
+        "placing": {
+          "schema": {
+            "type": "object"
+          },
+          "system": "Where each goes."
+        }
+      },
+      "name": "a part of no message",
+      "output": {
+        "error": "bad_input"
+      }
+    },
+    {
+      "input": {
+        "from": 1790000000000000,
+        "last": 1790000060000000,
+        "owner": 7
+      },
+      "name": "no words to ask where it goes in",
+      "output": {
+        "error": "bad_input"
+      }
+    }
+  ],
+  "version": 1
+}
