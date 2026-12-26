@@ -240,7 +240,7 @@ fn what_the_host_checks_first_is_what_the_wire_checks() {
     for evidence in [
         r#"{"password":"hunter22"}"#,
         r#"{"session_token":"abcdef123"}"#,
-        r#"{"output":"已保存到/Users/hitomi/a.md"}"#,
+        r#"{"output":"已保存到/Users/me/a.md"}"#,
         "读了/Users/me/plan.md",
         r#"{"q":"放在 /Users/me/x","q":"好"}"#,
         r#"{"output":{"grewFrom":[{"id":"0123456789abcdef0123456789abcdef"}]}}"#,

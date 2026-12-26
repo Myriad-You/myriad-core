@@ -119,7 +119,9 @@ pub struct Retired {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct State {
     /// What her log has of it: `memory:<words>` in use, `retired:<words>`
-    /// not, `skipped:<words>` when the log would not take those words.
+    /// not, `skipped:<words>` when the log would not take those words, and
+    /// `skipped:<words>|memory:<words>` (or `|retired:<words>`) when it has
+    /// others of it: those are what it was told.
     pub digest: String,
     /// Which rows were taken in: `3|<seen>|<back>`, where `<seen>` is what
     /// [`seen`] answers for them. One in another form is from before, and
@@ -600,8 +602,15 @@ fn in_log(digest: &str) -> Option<(bool, &str)> {
     match digest.split_once(':')? {
         ("memory", words) => Some((false, words)),
         ("retired", words) => Some((true, words)),
+        ("skipped", rest) => in_log(rest.split_once('|')?.1),
         _ => None,
     }
+}
+
+/// The digest of the words her log would not take, when a digest says that.
+fn not_taken(digest: &str) -> Option<&str> {
+    let rest = digest.strip_prefix("skipped:")?;
+    Some(rest.split_once('|').map_or(rest, |(words, _)| words))
 }
 
 fn in_use(retired: bool, words: &str) -> String {
@@ -1090,8 +1099,9 @@ pub enum Compared {
         #[serde(skip_serializing_if = "is_false")]
         look_again: bool,
     },
-    /// Her log would not take it (it says nothing): only the state is
-    /// written, and it is not looked at again until it says something else.
+    /// Her log would not take its words, and nothing else of it is to be
+    /// said: only the state is written, and it is not looked at again until
+    /// it says something else.
     Skip { state: State },
 }
 
@@ -1159,7 +1169,10 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
     let mut out = outgoing(local, speaker);
     let mut words = out_digest(&out);
     let as_said = |words: &str| {
-        had.is_some_and(|had| had == in_use(retired, words) || had == format!("skipped:{words}"))
+        had.is_some_and(|had| {
+            had == in_use(retired, words)
+                || (not_taken(had) == Some(words) && said.is_none_or(|(there, _)| there == retired))
+        })
     };
     if as_said(&words) {
         return Ok(Compared::Nothing);
@@ -1173,6 +1186,8 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
     let mut was_retired = said.is_some_and(|(retired, _)| retired);
     let mut look_again = false;
     let mut follow_log = false;
+    // The digest of the words her log has, when it would not take these.
+    let mut stays_there: Option<String> = None;
     if !known {
         let Some(given) = &input.rows else {
             return Ok(Compared::NeedRows);
@@ -1271,6 +1286,8 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
             look_again = true;
         }
         if !known {
+            // Her log was told it is retired, but has no such row.
+            was_retired &= log.turned;
             let (evidence, refs, happened) = said_now;
             rows.push(out_row(
                 "memory.write",
@@ -1289,25 +1306,35 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
                     words_at: Some(at),
                 },
             ));
-            words_at = (local.words_at != Some(at)).then_some(at);
             if payloads::check(&rows[0].kind, &rows[0].payload).is_err() {
-                return Ok(Compared::Skip {
-                    state: State {
-                        digest: format!("skipped:{words}"),
-                        mark,
-                    },
-                });
+                // Not said. What her log has of it stays, and whether that is
+                // in use is said all the same.
+                rows.clear();
+                stays_there = said
+                    .map(|(_, words)| words.to_string())
+                    .or_else(|| there.as_ref().map(out_digest));
+                if stays_there.is_none() {
+                    return Ok(Compared::Skip {
+                        state: State {
+                            digest: format!("skipped:{words}"),
+                            mark,
+                        },
+                    });
+                }
+            } else {
+                words_at = (local.words_at != Some(at)).then_some(at);
             }
-            if version.is_some_and(|there| {
-                key < there.key && !same_words(&local.text, &local.kind, &there.text, &there.kind)
-            }) {
+            if stays_there.is_none()
+                && version.is_some_and(|there| {
+                    key < there.key
+                        && !same_words(&local.text, &local.kind, &there.text, &there.kind)
+                })
+            {
                 // Said, and still the log's are the later: every end keeps
                 // those, and this one is to look again too.
                 mark = None;
                 look_again = true;
             }
-            // Her log was told it is retired, but has no such row.
-            was_retired &= log.turned;
         }
     }
     match &local.retired {
@@ -1320,12 +1347,21 @@ pub fn compare(input: Compare) -> Result<Compared, EndsError> {
         }
         _ => {}
     }
+    let digest = match stays_there {
+        None => in_use(retired, &words),
+        Some(there) => {
+            let digest = format!("skipped:{words}|{}", in_use(retired, &there));
+            if rows.is_empty() && !look_again {
+                return Ok(Compared::Skip {
+                    state: State { digest, mark },
+                });
+            }
+            digest
+        }
+    };
     Ok(Compared::Write {
         rows,
-        state: State {
-            digest: in_use(retired, &words),
-            mark,
-        },
+        state: State { digest, mark },
         words_at,
         look_again,
     })

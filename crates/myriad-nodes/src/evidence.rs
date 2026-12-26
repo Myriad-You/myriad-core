@@ -273,7 +273,7 @@ mod tests {
         ] {
             assert_eq!(check(words), Err(Why::LocalRef), "{words}");
         }
-        let saved = json!({"output": "已保存到/Users/hitomi/a.md"});
+        let saved = json!({"output": "已保存到/Users/me/a.md"});
         assert_eq!(check(&saved.to_string()), Err(Why::LocalRef));
         // A key of a known shape, wherever.
         let key = json!({"grewFrom": [{"id": "sk-proj-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789", "what": "x"}]});

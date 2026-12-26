@@ -8,7 +8,7 @@ use myriad_merope::views::{self, Experience, HeldView};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{Nothing, at, input};
+use super::{Nothing, at, input, quiet_input};
 use crate::Failure;
 
 /// `{}` → `{name, schema}`: the going-over's answer shape.
@@ -124,7 +124,7 @@ impl Rows {
 /// what was given), whether it is worth asking (when not, the night is done),
 /// and what it is given.
 pub(super) fn material(raw: &[u8]) -> Result<Value, Failure> {
-    let rows: Rows = input(raw)?;
+    let rows: Rows = quiet_input(raw)?;
     let (now, experiences, held) = rows.read()?;
     Ok(json!(views::material(now, &experiences, &held)))
 }
@@ -142,7 +142,7 @@ pub(super) fn plan(raw: &[u8]) -> Result<Value, Failure> {
         held: Vec<HeldIn>,
         answer: String,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     let rows = Rows {
         now: req.now,
         experiences: req.experiences,

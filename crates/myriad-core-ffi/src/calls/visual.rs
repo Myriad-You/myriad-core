@@ -29,7 +29,7 @@ use myriad_merope::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{Nothing, input, text};
+use super::{Nothing, input, quiet_input, text};
 use crate::Failure;
 
 /// The fixed words and numbers of her pictures: the visual school and its
@@ -401,7 +401,7 @@ pub(super) fn persona_meets_quality(raw: &[u8]) -> Result<Value, Failure> {
         #[serde(default)]
         language: Option<String>,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     Ok(json!({
         "full": persona_draft_meets_generation_quality(&req.value),
         "inLanguage": req
@@ -418,7 +418,7 @@ pub(super) fn persona_list_items(raw: &[u8]) -> Result<Value, Failure> {
     struct In {
         value: Value,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     Ok(json!({ "items": persona_list(&req.value) }))
 }
 
