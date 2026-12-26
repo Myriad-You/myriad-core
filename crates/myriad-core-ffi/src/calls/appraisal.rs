@@ -6,7 +6,7 @@ use myriad_merope::appraisal::{self, Hint, Input, Said};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::{Nothing, input, text};
+use super::{Nothing, input, quiet_input, text};
 use crate::Failure;
 
 /// `{}` → `{text}`: the prompt.
@@ -46,7 +46,7 @@ pub(super) fn music_input(raw: &[u8]) -> Result<Value, Failure> {
         #[serde(default)]
         personality: Option<String>,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     let built = appraisal::music_input(
         &req.heard,
         req.seconds,
@@ -91,7 +91,7 @@ pub(super) fn build(raw: &[u8]) -> Result<Value, Failure> {
         remembered: Vec<String>,
         sent_images: usize,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     let built = Input::new(
         &req.user_text,
         &req.history,
@@ -111,7 +111,7 @@ pub(super) fn read(raw: &[u8]) -> Result<Value, Failure> {
     struct In {
         output: String,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     Ok(match Hint::parse(&req.output) {
         None => Value::Null,
         Some(hint) => json!({ "valence": hint.valence, "arousal": hint.arousal }),

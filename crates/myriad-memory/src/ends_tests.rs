@@ -2242,6 +2242,82 @@ fn what_they_asked_her_not_to_keep_and_what_says_nothing_are_not_written() {
     );
 }
 
+/// Words her log would not take, of one it has already: gone from here, put
+/// away or put back, that is said all the same.
+#[test]
+fn what_becomes_of_one_whose_new_words_were_not_taken_is_still_said() {
+    let rows = vec![write("w1", T, "site", "甲", Some(T))];
+    let had = said_of(&local("甲", Some(T)));
+    let old = in_log(&had.digest).unwrap().1.to_string();
+    let mut bad = local("乙", Some(T + 9));
+    bad.cues = vec!["  ".into()];
+
+    let skip = |state: Option<State>| {
+        let answer = compare(weigh(Some(rows.clone()), Some(bad.clone()), state)).unwrap();
+        let Compared::Skip { state } = answer else {
+            panic!("an empty cue is not written: {answer:?}")
+        };
+        state
+    };
+    // With a state from before or none, what the log has is kept beside.
+    let state = skip(Some(had.clone()));
+    assert_eq!(skip(None), state);
+    assert!(state.digest.starts_with("skipped:"));
+    assert_eq!(in_log(&state.digest), Some((false, old.as_str())));
+    // Not looked at again as it is.
+    assert_eq!(
+        compare(weigh(None, Some(bad.clone()), Some(state.clone()))).unwrap(),
+        Compared::Nothing
+    );
+
+    // Gone from here.
+    let (out, after, _) = written(compare(weigh(None, None, Some(state.clone()))).unwrap());
+    assert_eq!(kinds(&out), ["memory.retire"]);
+    assert_eq!(out[0].payload["why"], "deleted");
+    assert_eq!(after.digest, in_use(true, &old));
+    // Taken in before that was said, it is not brought back where she lives.
+    let mut gone_here = take(rows.clone(), None, Some(state.clone()));
+    gone_here.follows = false;
+    assert!(!matches!(take_in(gone_here).unwrap(), Taken::Keep { .. }));
+
+    // Put away: said once, without its words.
+    let mut away = bad.clone();
+    away.retired = gone(T + 20, "faded");
+    let (out, after, words_at) =
+        written(compare(weigh(Some(rows.clone()), Some(away.clone()), Some(state))).unwrap());
+    assert_eq!(kinds(&out), ["memory.retire"]);
+    assert_eq!(words_at, None);
+    assert_eq!(in_log(&after.digest), Some((true, old.as_str())));
+    assert_eq!(
+        compare(weigh(None, Some(away.clone()), Some(after.clone()))).unwrap(),
+        Compared::Nothing
+    );
+
+    // Put back, and then in words the log takes.
+    let mut told = rows.clone();
+    told.push(retire("r1", T + 20, "site", "faded"));
+    let (out, after, _) =
+        written(compare(weigh(Some(told.clone()), Some(bad.clone()), Some(after))).unwrap());
+    assert_eq!(kinds(&out), ["memory.restore"]);
+    assert_eq!(in_log(&after.digest), Some((false, old.as_str())));
+    told.push(restore("s1", T + 30, "site"));
+    let good = local("丙", Some(T + 40));
+    let (out, after, _) =
+        written(compare(weigh(Some(told), Some(good.clone()), Some(after))).unwrap());
+    assert_eq!(kinds(&out), ["memory.write"]);
+    assert_eq!(after.digest, said_of(&good).digest);
+}
+
+/// A state from before that says only what was not taken reads as it did.
+#[test]
+fn a_skipped_state_from_before_says_nothing_of_the_log() {
+    assert_eq!(in_log("skipped:abc"), None);
+    assert_eq!(not_taken("skipped:abc"), Some("abc"));
+    assert_eq!(not_taken("skipped:abc|retired:def"), Some("abc"));
+    assert_eq!(in_log("skipped:abc|retired:def"), Some((true, "def")));
+    assert_eq!(not_taken("memory:abc"), None);
+}
+
 #[test]
 fn a_row_with_no_clock_is_refused_without_a_word_of_it() {
     let mut bad = write("w1", T, "dev_mac", "甲", Some(T));

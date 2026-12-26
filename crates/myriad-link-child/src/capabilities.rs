@@ -155,7 +155,7 @@ pub const RULES: &[Rule] = &[
     bare("log6", Kind::Fields),
     // A `segment.line`'s `passed`: a core below 7 withholds the line's body.
     bare("log7", Kind::Fields),
-    // A memory's `evidence`, `refs` and `happened`, and what is on her mind
+    // A memory's `evidence`, `refs`, `happened` and `wordsAt`, and what is on her mind
     // (`state:on_mind:*`, format 4): a core below 8 withholds the memory's
     // body, refuses the batch with her mind's rows, keeps format 4 back.
     bare("log8", Kind::Fields),

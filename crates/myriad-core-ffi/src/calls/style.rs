@@ -5,7 +5,7 @@ use myriad_merope::{contrast, style};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::{Nothing, at, input, text};
+use super::{Nothing, at, input, quiet_input, text};
 use crate::Failure;
 
 pub(super) fn pieces(raw: &[u8]) -> Result<Value, Failure> {
@@ -145,7 +145,7 @@ pub(super) fn as_typed(raw: &[u8]) -> Result<Value, Failure> {
     struct In {
         line: String,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     Ok(text(style::as_typed(&req.line)))
 }
 
@@ -166,7 +166,7 @@ pub(super) fn likeness(raw: &[u8]) -> Result<Value, Failure> {
         lines: Vec<Line>,
         now: i64,
     }
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     let lines = req
         .lines
         .into_iter()

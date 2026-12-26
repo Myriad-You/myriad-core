@@ -5,7 +5,7 @@
 - 线上的协议：`shared/her_link_contract.json`（下面叫「契约」）。每种帧的说明在 `frames.<类型>.description`。
 - 核心的调用和各端要照做的规矩：`docs/SHARED_CORE.md`（下面叫「核心文档」）。
 
-这一页对着核心 main 的 `eab8055e0` 核过，那时 `ABI_VERSION` 是 5；后来是 6（卡片的回答多了得失、能否撤回、图名，卡多了「没人回答会怎样」），后来是 7（伙伴的一句话可以说出其中哪几段是转来的别人的话，`segment.line` 的 `passed`），现在是 8（记忆的 `memory.write` 多了证据 `evidence`、原话 `refs`、发生日 `happened`，多了「她心里挂着的事」`state:on_mind:*` 的行，`state.write` 可以是 `myriad.her` 第 4 版，见[共用核心](SHARED_CORE.md)），这一页里跟着改的有三处：能力表多了 `log6`、`log7`、`log8`，`peerAbi` 的算法多了「有 `log8` 是 8」「有 `log7` 是 7」「有 `log6` 是 6」，核对清单里的能力改成 `log2` 到 `log8`。契约 `protocol` 是 2、`schemaVersion` 是 3。你钉哪个提交，就以那个提交上的契约和核心文档为准。
+这一页对着核心 main 的 `eab8055e0` 核过，那时 `ABI_VERSION` 是 5；后来是 6（卡片的回答多了得失、能否撤回、图名，卡多了「没人回答会怎样」），后来是 7（伙伴的一句话可以说出其中哪几段是转来的别人的话，`segment.line` 的 `passed`），现在是 8（记忆的 `memory.write` 多了证据 `evidence`、原话 `refs`、发生日 `happened`、改字时刻 `wordsAt`，多了「她心里挂着的事」`state:on_mind:*` 的行，`state.write` 可以是 `myriad.her` 第 4 版，见[共用核心](SHARED_CORE.md)），这一页里跟着改的有三处：能力表多了 `log6`、`log7`、`log8`，`peerAbi` 的算法多了「有 `log8` 是 8」「有 `log7` 是 7」「有 `log6` 是 6」，核对清单里的能力改成 `log2` 到 `log8`。契约 `protocol` 是 2、`schemaVersion` 是 3。你钉哪个提交，就以那个提交上的契约和核心文档为准。
 
 这个仓库里核实不了的是别的仓库的做法，都注明了出处。站点一侧：标着「站点线核过」的几处，是站点线 2026-11-20 对着站点 `preview` 分支的 `2004e7794` 读代码得出的，我没有自己核，站点改了它们就会过时。标着「工程管理转述」的几处，是工程管理 2026-11-21 转述的已定决定和站点提交，同样不在这个仓库里。标着「App 线核过」的，是 App 线 2026-11-21 对着 macOS 端 `preview` 的 `03bee290` 读代码得出的。
 
@@ -85,7 +85,7 @@ hello 里的 `capabilities` 是这一端能做什么。主机照它发帧，所�
 | `calls` | 调用（第 6 节） |
 | `streams` | 能报值和事；这一端读不了的帧自动报给主机（`link.dropped`） |
 | `partner` | `welcome` 里带伙伴的 id |
-| `log2` 到 `log8` | 这一端的核心读得懂哪一代的日志行。说你钉的核心的 `ABI_VERSION` 对应的那几项（ABI 5 就说 `log2` 到 `log5` 四项，ABI 6 说到 `log6`，ABI 7 说到 `log7`，ABI 8 七项都说；`log6` 是读得懂说了回答会带来什么的卡，`log7` 是读得懂说了哪几段是转来的话的 `segment.line`，`log8` 是读得懂带证据、原话、发生日的 `memory.write`、她心里挂着的事和第 4 版的 `state.write`）。只有存日志的端说：站点靠它分辨一条连接存不存日志（工程管理转述）。对方按你说的最高一项决定发不发新种类的行（`nodes.wire_send` 的 `peerAbi`） |
+| `log2` 到 `log8` | 这一端的核心读得懂哪一代的日志行。说你钉的核心的 `ABI_VERSION` 对应的那几项（ABI 5 就说 `log2` 到 `log5` 四项，ABI 6 说到 `log6`，ABI 7 说到 `log7`，ABI 8 七项都说；`log6` 是读得懂说了回答会带来什么的卡，`log7` 是读得懂说了哪几段是转来的话的 `segment.line`，`log8` 是读得懂带证据、原话、发生日、改字时刻的 `memory.write`（经 `memory.ends_compare` 写的每条都带改字时刻，所以都要 ABI 8）、她心里挂着的事和第 4 版的 `state.write`）。只有存日志的端说：站点靠它分辨一条连接存不存日志（工程管理转述）。对方按你说的最高一项决定发不发新种类的行（`nodes.wire_send` 的 `peerAbi`） |
 | `log.pages` | 日志一页一页地同步（第 4 节） |
 | `log.full` | 第一次全量同步可以走 HTTPS 下载（契约 `frames.log.full`） |
 | `deputy` | 这一端能当临时主机；`lease.grant`、`lease.deputy` 要用 `lease.taken` 回执（第 5 节） |

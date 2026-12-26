@@ -23,8 +23,8 @@ mod calls;
 /// the owner's, and her log reads as in 4; 6: a card's `effects`, `undo`,
 /// `icon` and `idle`, which a core below 6 refuses with the whole card; 7:
 /// a `segment.line`'s `passed`, whose line's body a core below 7 withholds;
-/// 8: a `memory.write`'s `evidence`, `refs` and `happened`, whose body a
-/// core below 8 withholds, the entity kind `on_mind`, whose rows it refuses
+/// 8: a `memory.write`'s `evidence`, `refs`, `happened` and `wordsAt`, whose
+/// body a core below 8 withholds, the entity kind `on_mind`, whose rows it refuses
 /// with the whole batch, and `state.write` in `myriad.her` format 4, which
 /// it keeps back for good).
 /// Adding a call or an optional field an older core takes does not bump it.

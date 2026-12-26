@@ -149,22 +149,34 @@ pub fn bounded_evidence(evidence: &str) -> String {
         return evidence.to_string();
     }
     if let Ok(serde_json::Value::Object(mut record)) = serde_json::from_str(evidence) {
-        loop {
-            let text = serde_json::Value::Object(record.clone()).to_string();
-            if text.chars().count() <= MAX_EVIDENCE_CHARS {
-                return text;
+        // Each field written once: how long it is by itself, and what it
+        // takes of the whole (`"field":value,`).
+        let mut whole = 1;
+        let mut fields: Vec<(usize, String, usize)> = Vec::new();
+        for (field, value) in &record {
+            let value = value.to_string();
+            let takes = serde_json::Value::from(field.as_str())
+                .to_string()
+                .chars()
+                .count()
+                + value.chars().count()
+                + 2;
+            whole += takes;
+            if !matches!(field.as_str(), "key" | "thing") {
+                fields.push((value.len(), field.clone(), takes));
             }
-            let largest = record
-                .iter()
-                .filter(|(field, _)| !matches!(field.as_str(), "key" | "thing"))
-                .max_by_key(|(_, value)| value.to_string().len())
-                .map(|(field, _)| field.clone());
-            match largest {
-                Some(field) => {
-                    record.remove(&field);
-                }
-                None => break,
-            }
+        }
+        // The largest last, of two as large the one named later.
+        fields.sort_unstable();
+        while whole > MAX_EVIDENCE_CHARS
+            && let Some((_, field, takes)) = fields.pop()
+        {
+            record.remove(&field);
+            whole -= takes;
+        }
+        let text = serde_json::Value::Object(record).to_string();
+        if text.chars().count() <= MAX_EVIDENCE_CHARS {
+            return text;
         }
     }
     evidence.chars().take(MAX_EVIDENCE_CHARS).collect()
@@ -275,6 +287,74 @@ mod tests {
         let cleaned = clean_concepts(many);
         assert_eq!(cleaned.len(), MAX_CONCEPTS);
         assert_eq!(cleaned[0].aliases.len(), MAX_ALIASES);
+    }
+
+    /// As it was first written: the whole made again for each field let go.
+    fn one_at_a_time(evidence: &str) -> String {
+        if evidence.chars().count() <= MAX_EVIDENCE_CHARS {
+            return evidence.to_string();
+        }
+        if let Ok(serde_json::Value::Object(mut record)) = serde_json::from_str(evidence) {
+            loop {
+                let text = serde_json::Value::Object(record.clone()).to_string();
+                if text.chars().count() <= MAX_EVIDENCE_CHARS {
+                    return text;
+                }
+                let largest = record
+                    .iter()
+                    .filter(|(field, _)| !matches!(field.as_str(), "key" | "thing"))
+                    .max_by_key(|(_, value)| value.to_string().len())
+                    .map(|(field, _)| field.clone());
+                let Some(field) = largest else { break };
+                record.remove(&field);
+            }
+        }
+        evidence.chars().take(MAX_EVIDENCE_CHARS).collect()
+    }
+
+    #[test]
+    fn evidence_is_cut_to_the_same_bytes_as_field_by_field() {
+        let mut given: Vec<serde_json::Value> = Vec::new();
+        // As large as each other, in one, two and three bytes a letter, and
+        // names and values that are written longer than they are.
+        for (letters, long) in [("a", 900), ("é", 450), ("猫", 330), ("\"\n", 260)] {
+            let mut record = serde_json::Map::new();
+            for at in 0..12 {
+                record.insert(format!("字段\"{at}"), letters.repeat(long + at % 3).into());
+            }
+            record.insert("key".into(), "run_1".into());
+            given.push(record.into());
+        }
+        // Around the cap, a letter at a time.
+        for more in 0..12 {
+            let long = MAX_EVIDENCE_CHARS / 2 - 12 + more;
+            given
+                .push(serde_json::json!({"a": "x".repeat(long), "b": "猫".repeat(long), "n": 1.5}));
+            given.push(serde_json::json!({"key": "x".repeat(MAX_EVIDENCE_CHARS - 14 + more), "b": [1, {"c": null}]}));
+        }
+        given.push(serde_json::json!({"key": "x".repeat(5000), "thing": "y", "b": "z"}));
+        given.push(serde_json::json!(["x".repeat(5000)]));
+        for record in given {
+            let text = record.to_string();
+            assert_eq!(
+                bounded_evidence(&text),
+                one_at_a_time(&text),
+                "{}",
+                &text[..40]
+            );
+        }
+    }
+
+    #[test]
+    fn evidence_of_very_many_fields_is_cut_at_once() {
+        let record: serde_json::Map<String, serde_json::Value> = (0..40_000)
+            .map(|at| (format!("f{at}"), "短".repeat(at % 9).into()))
+            .collect();
+        let text = serde_json::Value::Object(record).to_string();
+        let started = std::time::Instant::now();
+        assert!(bounded_evidence(&text).chars().count() <= MAX_EVIDENCE_CHARS);
+        // Made again for each field this takes many minutes.
+        assert!(started.elapsed() < std::time::Duration::from_secs(20));
     }
 
     #[test]

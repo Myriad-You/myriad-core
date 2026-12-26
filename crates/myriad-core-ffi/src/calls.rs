@@ -675,7 +675,7 @@ struct Nothing {}
 
 fn at(micros: i64) -> Result<DateTime<Utc>, Failure> {
     DateTime::from_timestamp_micros(micros)
-        .ok_or_else(|| Failure::BadInput(format!("time {micros} is out of range")))
+        .ok_or_else(|| Failure::BadInput("a time is out of range".into()))
 }
 
 fn opt_at(micros: Option<i64>) -> Result<Option<DateTime<Utc>>, Failure> {

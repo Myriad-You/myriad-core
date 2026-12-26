@@ -157,6 +157,33 @@ fn a_refusal_quotes_nothing_of_what_was_to_be_kept() {
     }
 }
 
+/// So with the other calls that take what people said.
+#[test]
+fn a_refusal_quotes_nothing_of_what_was_said() {
+    let secret = "体重六十二公斤";
+    for call in [
+        "appraisal.input",
+        "appraisal.music_input",
+        "appraisal.read",
+        "persona.list",
+        "persona.meets_quality",
+        "self_story.records",
+        "style.as_typed",
+        "style.likeness",
+        "views.material",
+        "views.plan",
+    ] {
+        let (status, out) = ffi(call, &json!(secret));
+        assert_eq!(status, STATUS_BAD_INPUT, "{call}");
+        assert!(!out.to_string().contains("体重"), "{call}: {out}");
+    }
+    // Nor a time that is none.
+    let given = json!({"lines": [], "now": 9_223_372_036_854_775_807i64});
+    let (status, out) = ffi("style.likeness", &given);
+    assert_eq!(status, STATUS_BAD_INPUT, "{out}");
+    assert!(!out.to_string().contains("9223372036854775807"), "{out}");
+}
+
 #[test]
 fn the_table_of_sources_is_the_crates() {
     let got = ok("memory.sources", json!({}));

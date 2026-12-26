@@ -14,7 +14,7 @@ use myriad_merope::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::{Nothing, at, input, text};
+use super::{Nothing, at, input, quiet_input, text};
 use crate::Failure;
 
 pub(super) fn home(raw: &[u8]) -> Result<Value, Failure> {
@@ -428,7 +428,7 @@ pub(super) fn self_story_records(raw: &[u8]) -> Result<Value, Failure> {
             })
             .collect()
     };
-    let req: In = input(raw)?;
+    let req: In = quiet_input(raw)?;
     let gathered = self_story::Gathered {
         experiences: req
             .experiences
